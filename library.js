@@ -9,6 +9,11 @@ export async function list() {
   return (await auth.rest(`study_sets?select=${LIST_FIELDS}&order=updated_at.desc&limit=100`)) || [];
 }
 
+/** Everything the progress page needs, for every saved set. */
+export async function progressList() {
+  return (await auth.rest("study_sets?select=id,title,updated_at,total:progress->total,srs:progress->srs,mastered:progress->mastered,exams:progress->exams,exam_date:progress->plan->>examDate&order=updated_at.desc&limit=100")) || [];
+}
+
 export async function open(id) {
   const rows = await auth.rest(`study_sets?id=eq.${encodeURIComponent(id)}&select=*`);
   const r = rows?.[0];

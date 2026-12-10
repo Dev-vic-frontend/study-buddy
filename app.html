@@ -93,7 +93,7 @@
           <div><b id="due-count"></b><small id="due-sub"></small></div>
           <button class="btn" id="due-go" type="button">Start review</button>
         </div>
-        <h2 id="lib-title">My study sets <span id="lib-count"></span></h2>
+        <div class="lib-head"><h2 id="lib-title">My study sets <span id="lib-count"></span></h2><button class="btn btn-ghost btn-sm" id="lib-progress" type="button">📊 My progress</button></div>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
         <ul class="lib-list" id="lib-list"></ul>
       </section>
@@ -116,6 +116,8 @@
   </section>
 
   <!-- 3. Study -->
+  <section id="view-progress" class="progress-page" hidden></section>
+
   <section id="view-study" hidden>
     <div class="doc-head">
       <div class="doc-ico" aria-hidden="true">📄</div>
@@ -126,6 +128,7 @@
       <div class="doc-btns">
         <button class="btn btn-ghost btn-sm" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course">📚 Add PDF</button>
         <button class="btn btn-ghost btn-sm" id="new-doc" type="button">＋ New PDF</button>
+        <button class="btn btn-ghost btn-sm" id="progress-btn" type="button" title="All your study sets, scores and weak topics">📊 Progress</button>
         <input class="sr-only" type="file" id="add-file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
       </div>
     </div>

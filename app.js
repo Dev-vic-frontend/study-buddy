@@ -12,6 +12,8 @@ import * as pdf from "./pdf.js";
 import * as plans from "./plan.js";
 import { PastPapers } from "./past.js";
 import * as reminder from "./reminder.js";
+import { explainBox } from "./explain.js";
+import { ProgressPage } from "./progress.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -29,7 +31,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 /* ---------------- views ---------------- */
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
-  for (const v of ["upload", "work", "study"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
 }
@@ -135,13 +137,14 @@ async function renderLibrary() {
   }));
 }
 
-async function openSaved(id, btn, tab) {
+async function openSaved(id, btn, tab, question = "") {
   btn.disabled = true;
   try {
     state = await library.open(id);
     save();
     openStudy();
     if (tab) selectTab(tab);
+    if (question) { ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); }
   } catch (e) {
     toast(e.message, "⚠️");
   } finally {
@@ -1320,6 +1323,7 @@ const quiz = {
     if (answered) {
       const right = picked === q.answer_index;
       kids.push(el("div", { className: "explain " + (right ? "good" : "bad"), role: "status" }, el("strong", { textContent: right ? "✅ Correct! " : "❌ Not quite. " }), q.explanation));
+      if (!right) kids.push(explainBox(explainOpts, { kind: "mcq", question: q.question, options: q.options, correct: q.options[q.answer_index], picked: q.options[picked], explanation: q.explanation || "" }));
       const next = el("button", { className: "btn", type: "button", textContent: this.i + 1 < this.qs.length ? "Next question →" : "See my score" });
       next.addEventListener("click", () => { this.i++; this.render(); });
       kids.push(el("div", { className: "q-nav" }, next));
@@ -1369,7 +1373,16 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------------- practice exam ---------------- */
+/* "Explain my mistake" under wrong quiz and exam answers */
+const explainOpts = {
+  fetcher: auth.authFetch,
+  getState: () => state,
+  onNeedSignIn: (body) => handleAuthError(body),
+  onUsed: () => renderAccount(),
+};
+
 const exam = new ExamMode($("exam"), {
+  explain: (q) => explainBox(explainOpts, q),
   getState: () => state,
   fetcher: auth.authFetch,
   onNeedSignIn: (body) => handleAuthError(body),
@@ -1748,6 +1761,37 @@ const pastQs = new PastPapers($("past"), {
   onUsed: () => { studied(); renderAccount(); },
   photoToPage: (f) => scan.photoToPage(f),
 });
+
+/* ---------------- my progress: every study set at a glance ---------------- */
+let beforeProgress = "upload";
+const courseOf = (s) => ({ id: s.id, title: s.title || "Study set", total: s.set?.flashcards?.length || 0, srs: s.srs, mastered: s.mastered, exams: s.exams || [], examDate: s.plan?.examDate || null });
+const progressPage = new ProgressPage($("view-progress"), {
+  streak: () => getStreak(),
+  async load() {
+    const local = state?.set && !state.sample ? courseOf(state) : null;
+    if (!library.available()) return local ? [local] : [];
+    const rows = (await library.progressList()).map((r) => ({ id: r.id, title: r.title, total: r.total || 0, srs: r.srs, mastered: r.mastered, exams: r.exams || [], examDate: r.exam_date || null }));
+    if (!local) return rows;
+    // the open set's own numbers are the newest (its progress is saved to the account a moment later)
+    const i = rows.findIndex((r) => r.id === local.id);
+    if (i >= 0) rows[i] = local; else rows.unshift(local);
+    return rows;
+  },
+  onBack: () => (beforeProgress === "study" && state?.set ? show("study") : show("upload")),
+  onOpen: (course, tab, question, btn) => {
+    if (course.id && course.id !== state?.id) return openSaved(course.id, btn, tab, question);
+    show("study");
+    selectTab(tab);
+    if (question) { ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); }
+  },
+});
+function openProgress() {
+  beforeProgress = !$("view-study").hidden ? "study" : "upload";
+  show("progress");
+  progressPage.show();
+}
+$("progress-btn").addEventListener("click", openProgress);
+$("lib-progress").addEventListener("click", openProgress);
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }

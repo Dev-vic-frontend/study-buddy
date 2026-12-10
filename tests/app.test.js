@@ -728,3 +728,55 @@ test("photo check: marks handwritten working step by step, counted once, only wh
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("explain my mistake: an explanation and a similar question, counted once, only when it works", async () => {
+  const { POST, cleanExplain } = await import("../api/explain.js");
+  const body = { title: "T", text: TEXT, kind: "mcq", question: "Where does the Calvin cycle happen?", options: ["Stroma", "Thylakoid", "Nucleus", "Cell wall"], correct: "Stroma", picked: "Thylakoid", explanation: "In the stroma." };
+  const demo = await (await POST(post(body))).json();
+  assert.equal(demo.demo, true);
+  assert.match(demo.explanation, /Thylakoid/);
+  assert.equal((await POST(post({ ...body, kind: "essay" }))).status, 400);
+  assert.equal(cleanExplain({ explanation: "" }), null);
+  assert.equal(cleanExplain({ explanation: "E", similar: { question: "Q", options: ["a", "b"], answer_index: 0 } }).similar, null);
+
+  const good = { explanation: "Because…", similar: { question: "Q2", options: ["a", "b", "c", "d"], answer_index: 2, explanation: "c" } };
+  let gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(good) }] }, finishReason: "STOP" }] });
+  const realFetch = globalThis.fetch;
+  const used = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes("/rpc/quota_check")) return Response.json({ studies: 0, chats: 0 });
+    if (url.includes("/rpc/quota_use")) { used.push(JSON.parse(init.body).kind); return new Response(null, { status: 204 }); }
+    return gemini();
+  };
+  try {
+    const res = await (await POST(authed(body))).json();
+    assert.equal(res.similar.answer_index, 2);
+    assert.deepEqual(used, ["chat"]);
+    gemini = () => new Response("busy", { status: 503 });
+    assert.equal((await POST(authed(body))).status, 503);
+    assert.equal(used.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});
+
+test("progress: course numbers, score change, and the weakest topics across exams", async () => {
+  const { courseStats, weakTopicsAcross } = await import("../progress.js");
+  const q = (topic, right) => ({ type: "tf", question: topic, answer_bool: true, topic, _a: right });
+  const exam = (at, score, qs) => ({ at, score, n: qs.length, qs, answers: qs.map((x) => x._a), marks: [] });
+  const bio = { id: "b", title: "Bio", total: 10, mastered: [0, 1, 2], examDate: "2026-12-20",
+    exams: [exam(2, 80, [q("Cells", true), q("Osmosis", false), q("Osmosis", false)]), exam(1, 50, [q("Cells", false), q("Osmosis", false)])] };
+  const s = courseStats(bio, new Date(2026, 11, 10, 12).getTime());
+  assert.equal(s.learned, 3);
+  assert.equal(s.best, 80);
+  assert.equal(s.latest, 80);
+  assert.equal(s.change, 30); // first exam 50 -> latest 80
+  assert.equal(s.daysLeft, 10);
+  const weak = weakTopicsAcross([bio]);
+  assert.equal(weak[0].topic, "Osmosis");
+  assert.equal(weak[0].asked, 3);
+  assert.deepEqual(weak.map((t) => t.topic), ["Osmosis", "Cells"]); // 3 of 3 missed, then 1 of 2
+});

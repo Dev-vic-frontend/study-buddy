@@ -423,7 +423,12 @@ export class ExamMode {
         s < 1 || q.type === "short" ? el("p", { className: "rv-line" }, el("span", { textContent: q.type === "short" ? "Model answer: " : "Correct answer: " }), right(q)) : "",
         m?.feedback ? el("p", { className: "rv-fb", textContent: `${m.ai ? "🧑‍🏫 " : ""}${m.feedback}` }) : "",
         q.explanation && s < 1 ? el("p", { className: "rv-ex", textContent: q.explanation }) : "",
-        el("small", { className: "rv-mark", textContent: `${s} / 1 mark · ${q.topic}` }));
+        el("small", { className: "rv-mark", textContent: `${s} / 1 mark · ${q.topic}` }),
+        s < 1 && this.o.explain ? this.o.explain({
+          kind: q.type, question: q.question, options: q.type === "mcq" ? q.options : undefined, correct: right(q),
+          picked: this.answers[i] == null || this.answers[i] === "" ? "" : String(answerText(q, this.answers[i])),
+          explanation: q.explanation || "",
+        }) : "");
     });
     const ring = el("div", { className: "ring", style: "--p:0" }, el("b", { textContent: `${this.pct}%` }));
     const when = this.past ? new Date(this.past.at) : null;
@@ -453,7 +458,11 @@ export class ExamMode {
       <p class="muted">Taken ${pdf.esc(date)}</p>
       ${topics ? topics.outerHTML.replace(/class="chips"/, 'class="muted"').replace(/<\/span><span/g, "</span> · <span") : ""}
       <h2>Your answers</h2>
-      ${[...results.querySelectorAll(".review > div")].map((d) => `<div class="box ${d.className}">${d.innerHTML}</div>`).join("")}`;
+      ${[...results.querySelectorAll(".review > div")].map((d) => {
+        const c = d.cloneNode(true);
+        c.querySelectorAll(".xm").forEach((x) => x.remove()); // the "Explain my mistake" button isn't printed
+        return `<div class="box ${d.className}">${c.innerHTML}</div>`;
+      }).join("")}`;
     await pdf.savePdf({ title: st.title || "Study set", kind: "Exam results", body, toast: this.o.toast });
   }
 }
