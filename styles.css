@@ -1534,3 +1534,12 @@ span.rm-badge.ok { cursor: default; }
 .rm-share-item:hover:not(:disabled) { border-color: var(--accent); }
 .rm-share-btns { display: flex; justify-content: flex-end; }
 @media (max-width: 560px) { .rm-list { height: 58vh; padding: 10px; } .rm-msg { max-width: 94%; } .rm-room-code { min-width: 64px; } }
+/* Make class chat easy to find */
+.nav-chat { white-space: nowrap; }
+.nav-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .62rem; font-weight: 800; letter-spacing: .04em; line-height: 1.5; vertical-align: middle; background: #fff; color: var(--accent-ink); }
+.nav-new[hidden] { display: none; }
+.chat-pill .nav-new, .chat-card .nav-new { margin-left: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+.chat-card .nav-new { margin-left: 6px; }
+.chat-card { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
+@media (max-width: 600px) { .nav-chat .nav-new { margin-left: 4px; padding: 0 5px; } }
+@media (max-width: 560px) { .doc-head .doc-btns { flex-wrap: wrap; } .doc-head .doc-btns .discuss-btn { flex: 1 1 100%; order: -1; } }

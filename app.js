@@ -17,7 +17,7 @@ import { ProgressPage } from "./progress.js";
 import { LecturePage } from "./lecture.js";
 import { SummaryViews } from "./sumviews.js";
 import { CgpaPage } from "./cgpa.js";
-import { RoomsPage } from "./rooms.js";
+import { RoomsPage, normCode } from "./rooms.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -2029,13 +2029,22 @@ var roomsPage = new RoomsPage($("view-rooms"), {
     return answer;
   },
 });
-function openRooms() {
+/** Opens class chat; with a course code (e.g. from a study set's title), straight into that course's room. */
+function openRooms(code) {
   if ($("view-rooms").hidden) beforeRooms = !$("view-study").hidden ? "study" : "upload";
+  localStorage.setItem("sb-chat-seen", "1");
+  $("chat-new").hidden = true;
   show("rooms");
-  ready.then(() => roomsPage.show());
+  ready.then(() => roomsPage.show(typeof code === "string" ? code : undefined));
 }
-$("nav-rooms").addEventListener("click", openRooms);
-$("rooms-btn").addEventListener("click", openRooms);
+$("nav-rooms").addEventListener("click", () => openRooms());
+$("rooms-btn").addEventListener("click", () => openRooms());
+$("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.title || "").match(/^[A-Za-z]{2,5}\s*-?\s*\d{3}[A-Za-z]?\b/)?.[0])));
+// Let people know class chat exists: a NEW tag on its button until they open it, and one notice.
+if (!localStorage.getItem("sb-chat-seen")) {
+  $("chat-new").hidden = false;
+  if (location.hash !== "#rooms") setTimeout(() => toast("New: Class chat! Tap 💬 at the top to talk with your classmates.", "🆕"), 2500);
+}
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }

@@ -84,10 +84,17 @@ export class RoomsPage {
     try { return JSON.parse(localStorage.getItem("sb-cgpa")) || {}; } catch { return {}; }
   }
 
-  show(room) {
+  /** Shows the rooms list, or straight into one course's room (it's added to the list if it's new). */
+  show(code) {
     this.visible = true;
     if (!this.s.school) this.s.school = schoolKey(this.cgpa().find?.uni);
-    if (room) this.openRoom(room); else this.renderHome();
+    code = normCode(code);
+    if (code && this.s.school && auth.user()) {
+      if (!this.codes().has(code)) { this.s.extra.push(code); this.save(); }
+      this.openRoom(code);
+    } else {
+      this.renderHome();
+    }
   }
   hide() {
     this.visible = false;

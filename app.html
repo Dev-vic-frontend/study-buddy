@@ -41,7 +41,7 @@
       <a class="link hide-sm" href="index.html#how">How it works</a>
       <span class="quota-chip hide-sm" id="quota" hidden></span>
       <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
-      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-rooms" type="button" title="Chat with classmates in your course rooms" aria-label="Class chat"><span aria-hidden="true">💬</span><span class="nav-word"> Chat</span></button>
+      <button class="btn btn-sm nav-chat" id="nav-rooms" type="button" title="Chat with classmates in your course rooms" aria-label="Class chat"><span aria-hidden="true">💬</span><span class="nav-word"> Class chat</span><span class="nav-new" id="chat-new" hidden>NEW</span></button>
       <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-cgpa" type="button" title="Work out your CGPA and plan your exams"><span aria-hidden="true">🧮</span> CGPA</button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
@@ -105,14 +105,14 @@
       <ul class="you-get" aria-label="What you get">
         <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>📝</span>Exam</li><li><span>💬</span>AI tutor</li>
       </ul>
+      <button class="sample-card chat-card" id="rooms-btn" type="button">
+        <span class="sc-ico" aria-hidden="true">💬</span>
+        <span class="sc-txt"><b>Class chat <span class="nav-new">NEW</span></b><small>A room for each of your courses: ask classmates, help others, and get AI answers</small></span>
+        <span class="sc-go" aria-hidden="true">→</span>
+      </button>
       <button class="sample-card lecturer-card" id="lecturer-btn" type="button">
         <span class="sc-ico" aria-hidden="true">🎓</span>
         <span class="sc-txt"><b>Are you a lecturer?</b><small>Turn your rough notes into a professional lecture note</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
-      <button class="sample-card cgpa-card" id="rooms-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">💬</span>
-        <span class="sc-txt"><b>Class chat</b><small>A room for each of your courses: ask classmates, help others, and get AI answers</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
       <button class="sample-card cgpa-card" id="cgpa-btn" type="button">
@@ -174,6 +174,7 @@
       <div class="doc-btns">
         <button class="btn btn-ghost btn-sm" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course">📚 Add PDF</button>
         <button class="btn btn-ghost btn-sm" id="new-doc" type="button">＋ New PDF</button>
+        <button class="btn btn-sm discuss-btn" id="discuss-btn" type="button" title="Open this course's class chat room">💬 Discuss with classmates</button>
         <button class="btn btn-ghost btn-sm" id="progress-btn" type="button" title="All your study sets, scores and weak topics">📊 Progress</button>
         <input class="sr-only" type="file" id="add-file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
       </div>
