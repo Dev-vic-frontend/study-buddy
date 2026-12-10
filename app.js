@@ -418,8 +418,9 @@ async function extractText(buffer, title, onScanProgress) {
   if (scanned.length) {
     const todo = scanned.slice(0, scan.MAX_SCAN_PAGES);
     note = scanLimitNote(scanned.length);
+    onScanProgress(0, todo.length);
     const texts = await scan.readPages(todo.length, async (k) => scan.pdfPageToPage(await doc.getPage(todo[k] + 1)), {
-      title, fetcher: auth.authFetch, onProgress: (d) => onScanProgress(d, todo.length),
+      title, fetcher: auth.authFetch, onProgress: (d) => onScanProgress(d, todo.length), onDevice: readingOnDevice,
     });
     todo.forEach((p, k) => { pages[p] = texts[k]; });
   }
@@ -439,12 +440,18 @@ function joinPages(pages) {
 /** Photos of notes: the AI reads each one. */
 async function readPhotos(files, title, onProgress) {
   const todo = files.slice(0, scan.MAX_SCAN_PAGES);
-  const texts = await scan.readPages(todo.length, (k) => scan.photoToPage(todo[k]), { title, fetcher: auth.authFetch, onProgress });
+  const texts = await scan.readPages(todo.length, (k) => scan.photoToPage(todo[k]), { title, fetcher: auth.authFetch, onProgress, onDevice: readingOnDevice });
   return { ...joinPages(texts), pages: todo.length, scanned: todo.length, note: scanLimitNote(files.length) };
+}
+
+// No AI can read the pictures right now, so this device reads them itself (slower, printed text works best).
+function readingOnDevice() {
+  $("work-hint").textContent = "The AI is busy, so your device is reading the pages itself. This is slower (a few seconds per page), and handwriting may not come out well.";
 }
 
 function readError(err) {
   console.error(err);
+  if (err?.message === "ocr-load") return "The AI is busy and the built-in reader couldn't load. Check your internet connection and try again.";
   if (err?.body && handleAuthError(err.body)) return "Please sign in first, then upload again.";
   if (err?.body) return err.message;
   if (err?.message === "Failed to fetch") return "Couldn't reach the server. Check your internet connection.";

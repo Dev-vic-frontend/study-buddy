@@ -1,5 +1,7 @@
 // Photos of notes and scanned PDF pages: shrink each page to a small JPEG in the browser,
 // then send a few at a time to /api/read, where the AI writes out the text.
+// If no AI can read them (all busy, or the day's limit is used), the browser reads them itself
+// with Tesseract (free text recognition that runs on the student's own device, no AI needed).
 
 export const MAX_SCAN_PAGES = 30; // pages read by the AI per study set
 const BATCH = 4; // pages per request (matches the server)
@@ -61,13 +63,39 @@ export async function pdfPageToPage(page) {
   return { data: await canvasToBase64(c), mimeType: "image/jpeg" };
 }
 
+/* ---------------- reading pages on the device (no AI) ---------------- */
+const OCR_SCRIPT = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+let ocr = null;
+function ocrWorker() {
+  ocr ??= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = OCR_SCRIPT;
+    s.crossOrigin = "anonymous";
+    s.onload = () => window.Tesseract.createWorker("eng").then(resolve, reject);
+    s.onerror = () => reject(new Error("ocr-load"));
+    document.head.append(s);
+  });
+  ocr.catch(() => { ocr = null; });
+  return ocr;
+}
+/** Reads the words in one page image on this device. Slower than the AI and weak with handwriting. */
+export async function readOnDevice(image) {
+  const w = await ocrWorker();
+  const { data } = await w.recognize(`data:${image.mimeType};base64,${image.data}`);
+  return (data.text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+/** True when the AI can't read pages right now but the device can: busy, down, not set up or the day's limit used. */
+const aiUnavailable = (err) => !err.status || err.status === 429 || err.status === 501 || err.status >= 500;
+
 /**
- * Sends the pages to the AI a few at a time (two requests at once).
+ * Sends the pages to the AI a few at a time (two requests at once). If the AI can't read them,
+ * the rest are read on the device instead (onDevice() is called once when that starts).
  * getPage(i) returns a promise for page i's image, so only a few images are in memory.
  * onProgress(done, total) after each batch. Returns the text of every page, in order.
  */
-export async function readPages(count, getPage, { title, fetcher, onProgress = () => {} }) {
+export async function readPages(count, getPage, { title, fetcher, onProgress = () => {}, onDevice = () => {} }) {
   const texts = new Array(count).fill("");
+  let local = false;
   const batches = [];
   for (let i = 0; i < count; i += BATCH) batches.push([i, Math.min(count, i + BATCH)]);
   let done = 0;
@@ -77,19 +105,34 @@ export async function readPages(count, getPage, { title, fetcher, onProgress = (
       const [a, b] = batches[next++];
       const images = [];
       for (let i = a; i < b; i++) images.push(await getPage(i));
-      const res = await fetcher("/api/read", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, images }),
-      });
-      const body = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try fewer at a time." : "The server sent an unexpected answer. Please try again." }));
-      if (!res.ok || body.error) throw Object.assign(new Error(body.error || "Something went wrong."), { body });
-      body.pages.forEach((t, k) => { texts[a + k] = t; });
+      let pages = null;
+      if (!local) {
+        try {
+          const res = await fetcher("/api/read", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, images }),
+          });
+          const body = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try fewer at a time." : "The server sent an unexpected answer. Please try again." }));
+          if (!res.ok || body.error) throw Object.assign(new Error(body.error || "Something went wrong."), { body, status: res.status });
+          pages = body.pages;
+        } catch (err) {
+          if (!aiUnavailable(err)) throw err; // e.g. not signed in, or a bad picture
+          console.warn("AI can't read the pages, reading them on this device:", err.message);
+          if (!local) { local = true; onDevice(err); }
+        }
+      }
+      if (!pages) {
+        pages = [];
+        for (const img of images) pages.push(await readOnDevice(img));
+      }
+      pages.forEach((t, k) => { texts[a + k] = t; });
       done += b - a;
       onProgress(done, count);
     }
   };
   await Promise.all([worker(), worker()]);
+  texts.onDevice = local;
   return texts;
 }
 

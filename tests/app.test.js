@@ -525,3 +525,53 @@ test("worked examples and the formula sheet are kept in the study set", async ()
   assert.deepEqual(set.summary.chapters[0].worked_examples[0].steps, ["Square root both sides"]);
   assert.equal(set.summary.formulas.length, 1);
 });
+
+test("when every Gemini model is busy, a backup AI (Mistral) writes the study set", async () => {
+  process.env.MISTRAL_API_KEY = "m-key";
+  try {
+    await withFakeGemini((url) => {
+      if (url.includes("mistral.ai")) return Response.json({ choices: [{ message: { content: JSON.stringify(MINI_SET) } }] });
+      return new Response("busy", { status: 503 });
+    }, async (calls) => {
+      const { POST } = await import("../api/study.js");
+      const set = await (await POST(post({ title: "P", text: TEXT }))).json();
+      assert.equal(set.backup, undefined, "not the quick version");
+      assert.ok(set.flashcards.length > 0);
+      const m = calls.find((c) => c.url.includes("mistral.ai"));
+      assert.equal(m.init.headers.Authorization, "Bearer m-key");
+      assert.equal(JSON.parse(m.init.body).response_format.type, "json_object");
+    });
+  } finally {
+    delete process.env.MISTRAL_API_KEY;
+  }
+});
+
+test("if the backup AIs fail too, the app still makes its own quick summary", async () => {
+  process.env.GROQ_API_KEY = "g-key";
+  try {
+    await withFakeGemini(() => new Response("busy", { status: 503 }), async (calls) => {
+      const { POST } = await import("../api/study.js");
+      const set = await (await POST(post({ title: "P", text: TEXT }))).json();
+      assert.equal(set.backup, true);
+      assert.ok(set.summary.chapters.length > 0);
+      assert.ok(calls.some((c) => c.url.includes("groq.com")), "Groq was tried");
+    });
+  } finally {
+    delete process.env.GROQ_API_KEY;
+  }
+});
+
+test("chat falls back to a backup AI when Gemini is busy", async () => {
+  process.env.OPENROUTER_API_KEY = "o-key";
+  try {
+    await withFakeGemini((url) => (url.includes("openrouter.ai")
+      ? Response.json({ choices: [{ message: { content: "Backup answer about \\(x^2\\)." } }] })
+      : new Response("busy", { status: 503 })), async () => {
+      const { POST } = await import("../api/chat.js");
+      const res = await POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "What is it?" }] }));
+      assert.match(await res.text(), /Backup answer about/);
+    });
+  } finally {
+    delete process.env.OPENROUTER_API_KEY;
+  }
+});

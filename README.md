@@ -44,6 +44,16 @@ vercel deploy --prod
 
 Then add `ANTHROPIC_API_KEY` in the Vercel project's **Settings → Environment Variables** and redeploy. Never put the key in the code.
 
+Optional backup AIs, used when every Gemini model is busy (each has a free plan; add only the keys you have):
+
+| Key | Service | Used for |
+|---|---|---|
+| `MISTRAL_API_KEY` | Mistral (console.mistral.ai) | study sets, exams, chat, photos and scans |
+| `GROQ_API_KEY` | Groq (console.groq.com) | study sets (shorter PDFs), exams, chat, voice notes |
+| `OPENROUTER_API_KEY` | OpenRouter (openrouter.ai) | study sets, exams, chat, photos and scans |
+
+If no AI is available at all, the app still works: it builds a quick study set from the PDF's own sentences, and reads photos and scans on the student's device.
+
 ## Cost (with AI on)
 
 Roughly $0.10–0.30 to build a study set from a 20-page PDF, and about 1–3 cents per chat question (less when the document is cached).
