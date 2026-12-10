@@ -45,7 +45,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.6 "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 a { color: var(--accent-ink); }
 button { font: inherit; }
@@ -250,3 +250,38 @@ button { font: inherit; }
   .chat { height: 72vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- polish ---------- */
+body { background:
+  radial-gradient(900px 500px at 10% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+  radial-gradient(800px 500px at 100% 0%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 70%),
+  var(--bg); background-attachment: fixed; }
+h1, h2, h3 { font-weight: 800; }
+.brand .logo { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent); }
+.mock { transform: rotate(1.5deg); animation: float 6s ease-in-out infinite; overflow: visible; }
+.mock { box-shadow: var(--shadow), 0 30px 80px -10px color-mix(in srgb, var(--accent) 35%, transparent); }
+@keyframes float { 50% { transform: rotate(1.5deg) translateY(-8px); } }
+.chip { position: absolute; z-index: 2; padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.chip-a { top: -16px; right: 18px; }
+.chip-b { bottom: -16px; left: -12px; color: var(--good); }
+@media (max-width: 560px) { .chip-b { left: 8px; } .mock { transform: none; animation: none; } }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; margin: 24px 0 8px; }
+.stats div { background: var(--card); padding: 20px 16px; text-align: center; }
+.stats b { display: block; font-size: 1.6rem; letter-spacing: -.02em; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stats span { color: var(--muted); font-size: .88rem; }
+@media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.feature, .step { transition: transform .18s, box-shadow .18s, border-color .18s; }
+.feature:hover, .step:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.feature .ico { background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-2) 20%, var(--card))); }
+.faq { display: grid; gap: 10px; max-width: 760px; }
+.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; }
+.faq details[open] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.faq summary { cursor: pointer; font-weight: 700; padding: 12px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--accent); font-size: 1.3rem; line-height: 1; transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq p { margin: 0 0 14px; color: var(--muted); }
+.cta { position: relative; overflow: hidden; box-shadow: 0 20px 50px color-mix(in srgb, var(--accent) 30%, transparent); }
+.cta::after { content: ""; position: absolute; width: 320px; height: 320px; right: -80px; top: -140px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
+.drop { box-shadow: var(--shadow); }
+.tab[aria-selected="true"] { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }

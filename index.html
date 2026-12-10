@@ -7,6 +7,9 @@
 <meta name="description" content="Upload your notes or a textbook chapter and get a clear summary, flashcards, a practice quiz and an AI tutor that answers your questions about it.">
 <meta name="theme-color" content="#5b4ce6">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 </head>
@@ -38,6 +41,8 @@
       <div class="trust"><span>📄 Works with any text PDF</span><span>🔒 Your files aren't stored</span><span>🌙 Dark mode</span></div>
     </div>
     <div class="mock" aria-hidden="true">
+      <span class="chip chip-a">🃏 12 flashcards ready</span>
+      <span class="chip chip-b">🎯 Quiz score 9/10</span>
       <div class="tabs-mini"><span>📝 Summary</span><span class="on">🃏 Flashcards</span><span>✅ Quiz</span><span>💬 Ask</span></div>
       <div class="mock-card">Where does the Calvin cycle take place?</div>
       <div class="mock-q">
@@ -46,6 +51,13 @@
         <div>C. In the stomata</div>
       </div>
     </div>
+  </section>
+
+  <section class="stats" aria-label="At a glance">
+    <div><b>4</b><span>study modes</span></div>
+    <div><b>~1 min</b><span>from PDF to study set</span></div>
+    <div><b>50 MB</b><span>max PDF size</span></div>
+    <div><b>0</b><span>files stored on our servers</span></div>
   </section>
 
   <section class="section" id="features">
@@ -66,6 +78,17 @@
       <div class="step"><h3>Upload your PDF</h3><p>Drag in notes, slides saved as PDF, or a chapter. The text is read right in your browser.</p></div>
       <div class="step"><h3>AI builds your study set</h3><p>Claude, an AI model by Anthropic, reads it and writes your summary, flashcards and quiz.</p></div>
       <div class="step"><h3>Study your way</h3><p>Flip cards, take the quiz, and ask questions until it clicks. Come back anytime on this device.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <h2>Questions</h2>
+    <p class="sub">The short answers.</p>
+    <div class="faq">
+      <details><summary>Is it free?</summary><p>Yes, it is free to use. Just upload a PDF and start studying.</p></details>
+      <details><summary>What kind of PDF works?</summary><p>Any PDF with real text in it: lecture notes, slides saved as PDF, book chapters, handouts. Scanned photos of pages without text can't be read yet.</p></details>
+      <details><summary>Do you keep my files?</summary><p>No. The PDF is read in your browser and only its text is sent to make your study set. Nothing is saved on our servers.</p></details>
+      <details><summary>Can I trust the answers?</summary><p>Answers come from your own document, but AI can still make mistakes. Always double-check important facts with your teacher or textbook.</p></details>
     </div>
   </section>
 
