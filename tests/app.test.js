@@ -117,3 +117,14 @@ test("gemini chat streams text and rate limits get a friendly message", async ()
     assert.match((await res.json()).error, /busy/);
   });
 });
+
+test("gemini retries a busy model, then falls back to the lighter one", async () => {
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: { overview: "Hi.", key_points: [], key_terms: [] }, flashcards: [], quiz: [] }) }] }, finishReason: "STOP" }] };
+  await withFakeGemini((url) => (url.includes("flash-lite") ? Response.json(ok) : new Response("busy", { status: 503 })), async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(post({ title: "P", text: TEXT }));
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 3);
+    assert.match(calls[2].url, /gemini-flash-lite-latest/);
+  });
+});

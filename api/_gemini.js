@@ -22,14 +22,29 @@ function request(instructions, title, text, messages) {
   };
 }
 
+// Free-tier models are sometimes overloaded (503) or rate limited (429): retry once,
+// then fall back to the lighter Flash-Lite model before giving up.
+const FALLBACK = "gemini-flash-lite-latest";
+const RETRY = new Set([429, 500, 503]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function call(path, body) {
-  const res = await fetch(`${BASE}/${model()}:${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new GeminiError(res.status, (await res.text()).slice(0, 300));
-  return res;
+  const models = [...new Set([model(), FALLBACK])];
+  let last;
+  for (const m of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`${BASE}/${m}:${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) return res;
+      last = new GeminiError(res.status, (await res.text()).slice(0, 300));
+      if (!RETRY.has(res.status)) throw last;
+      if (attempt === 0) await sleep(1500);
+    }
+  }
+  throw last;
 }
 
 const partsText = (data) => (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
@@ -75,7 +90,7 @@ export async function geminiChat(instructions, title, text, messages, write) {
 
 export function geminiErrorMessage(error) {
   if (!(error instanceof GeminiError)) return null;
-  if (error.status === 429) return ["The free AI is busy right now (too many requests). Please try again in a minute.", 429];
+  if (error.status === 429 || error.status === 503) return ["The free AI is busy right now (too many requests). Please try again in a minute.", 429];
   if (error.status === 400 || error.status === 401 || error.status === 403) return ["The AI service isn't set up correctly (check the Gemini key).", 500];
   if (error.status === 422) return ["The AI declined to work with this document.", 422];
   if (error.status === 413) return ["The study set came out too long. Try a shorter PDF.", 422];
