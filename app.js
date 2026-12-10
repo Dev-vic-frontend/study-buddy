@@ -36,6 +36,11 @@ $("sample").addEventListener("click", async () => {
   const res = await fetch("samples/photosynthesis.pdf");
   handleFile(new File([await res.blob()], "Photosynthesis – study guide.pdf", { type: "application/pdf" }));
 });
+// The landing page's "Try the sample" button links to app.html#sample.
+if (location.hash === "#sample") {
+  history.replaceState(null, "", location.pathname);
+  queueMicrotask(() => $("sample").click());
+}
 $("new-doc").addEventListener("click", () => {
   if (!confirm("Start with a new PDF? Your current study set will be cleared.")) return;
   state = null;
@@ -123,13 +128,13 @@ async function handleFile(file) {
 function openStudy() {
   const { title, pages, truncatedAt, set } = state;
   $("doc-title").textContent = title;
-  $("doc-meta").textContent = [
-    `${pages} page${pages === 1 ? "" : "s"}`,
-    truncatedAt ? `first ${truncatedAt} used` : null,
-    `${set.flashcards.length} flashcards`,
-    `${set.quiz.length} quiz questions`,
-    set.demo ? "demo mode" : null,
-  ].filter(Boolean).join(" · ");
+  $("doc-meta").replaceChildren(...[
+    `📄 ${pages} page${pages === 1 ? "" : "s"}`,
+    truncatedAt ? `✂️ first ${truncatedAt} used` : null,
+    `🃏 ${set.flashcards.length} flashcards`,
+    `✅ ${set.quiz.length} questions`,
+    set.demo ? "🧪 demo mode" : null,
+  ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
   renderSummary(set.summary);
   cards.start(set.flashcards);
   quiz.start(set.quiz);
