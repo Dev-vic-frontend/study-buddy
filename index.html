@@ -22,6 +22,7 @@
   <div class="wrap top-inner">
     <a class="brand" href="index.html"><span class="logo" aria-hidden="true">📖</span> Study Buddy</a>
     <nav class="nav" aria-label="Main">
+      <a class="link hide-sm" href="#try">Try it</a>
       <a class="link hide-sm" href="#features">Features</a>
       <a class="link hide-sm" href="#how">How it works</a>
       <a class="link hide-sm" href="#faq">FAQ</a>
@@ -97,6 +98,36 @@
             <div class="bub me">Quiz me on that</div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRY IT LIVE -->
+  <section class="section wrap" id="try">
+    <div class="center-head">
+      <span class="kicker">Try it right here</span>
+      <h2>Go on, <em class="serif">have a go.</em></h2>
+      <p class="sub" style="margin:14px auto 36px">These were made from our sample PDF on photosynthesis. Yours will be made from your own notes.</p>
+    </div>
+    <div class="try">
+      <div class="try-card reveal">
+        <div class="try-head"><b>🃏 Flashcards</b><small id="tc-count">1 / 3</small></div>
+        <button class="flip" id="tc-flip" type="button" aria-label="Flip the card">
+          <div class="flip-inner">
+            <div class="face front"><span class="tag">Question</span><div class="txt" id="tc-front"></div><span class="tap">Tap to flip</span></div>
+            <div class="face back"><span class="tag">Answer</span><div class="txt" id="tc-back"></div></div>
+          </div>
+        </button>
+        <div class="try-row">
+          <button class="btn btn-ghost know-no" id="tc-no" type="button">↺ Still learning</button>
+          <button class="btn btn-ghost know-yes" id="tc-yes" type="button">✓ Got it</button>
+        </div>
+      </div>
+      <div class="try-card reveal">
+        <div class="try-head"><b>✅ Quick quiz</b><small id="tq-count">Question 1 of 3</small></div>
+        <p class="q-text" id="tq-q"></p>
+        <div class="options" id="tq-opts"></div>
+        <div class="try-result" id="tq-res" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -249,6 +280,76 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 })();
+</script>
+<script type="module">
+// "Try it right here": a tiny live flashcard deck and quiz.
+import { confetti, toast } from "./fun.js";
+const $ = (id) => document.getElementById(id);
+const deck = [
+  ["What does a plant need for photosynthesis?", "Light, water, carbon dioxide and chlorophyll."],
+  ["Where does the Calvin cycle take place?", "In the stroma of the chloroplast."],
+  ["Why do leaves look green?", "Chlorophyll reflects green light instead of absorbing it."],
+];
+let c = 0, got = 0;
+const flip = $("tc-flip");
+const showCard = () => {
+  flip.classList.remove("flipped");
+  $("tc-front").textContent = deck[c][0];
+  $("tc-back").textContent = deck[c][1];
+  $("tc-count").textContent = `${c + 1} / ${deck.length}`;
+};
+flip.addEventListener("click", () => flip.classList.toggle("flipped"));
+const next = (knew) => {
+  if (knew) got++;
+  c = (c + 1) % deck.length;
+  if (c === 0) { if (got === deck.length) { confetti(); toast("You got all 3! Imagine this with your own notes.", "🎉"); } got = 0; }
+  showCard();
+};
+$("tc-yes").addEventListener("click", () => next(true));
+$("tc-no").addEventListener("click", () => next(false));
+showCard();
+
+const qs = [
+  { q: "Which gas do plants release during photosynthesis?", o: ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"], a: 1, e: "Oxygen is released as a by-product when water is split." },
+  { q: "Which part of the cell does photosynthesis happen in?", o: ["Nucleus", "Mitochondria", "Chloroplast", "Ribosome"], a: 2, e: "Chloroplasts hold the chlorophyll that captures light." },
+  { q: "What sugar does photosynthesis make?", o: ["Glucose", "Sucrose", "Lactose", "Fructose"], a: 0, e: "Plants make glucose, then use it for energy and growth." },
+];
+let qi = 0, score = 0;
+const showQ = () => {
+  const item = qs[qi];
+  $("tq-count").textContent = `Question ${qi + 1} of ${qs.length}`;
+  $("tq-q").textContent = item.q;
+  $("tq-res").replaceChildren();
+  $("tq-opts").replaceChildren(...item.o.map((text, k) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = `<span class="letter">${"ABCD"[k]}</span><span></span>`;
+    b.lastChild.textContent = text;
+    b.addEventListener("click", () => answer(k, b));
+    return b;
+  }));
+};
+const answer = (k, btn) => {
+  const item = qs[qi], right = k === item.a;
+  if (right) score++;
+  [...$("tq-opts").children].forEach((b, i) => { b.disabled = true; if (i === item.a) b.classList.add("correct"); });
+  if (!right) btn.classList.add("wrong");
+  const res = document.createElement("div");
+  res.className = "explain " + (right ? "good" : "bad");
+  res.innerHTML = `<strong>${right ? "✅ Correct! " : "❌ Not quite. "}</strong>`;
+  res.append(item.e + " ");
+  const more = document.createElement("button");
+  more.type = "button"; more.className = "linklike";
+  more.textContent = qi + 1 < qs.length ? "Next question →" : "Play again ↺";
+  more.addEventListener("click", () => {
+    if (qi + 1 < qs.length) qi++; else { qi = 0; score = 0; }
+    showQ();
+  });
+  res.append(more);
+  $("tq-res").replaceChildren(res);
+  if (qi + 1 === qs.length && score === qs.length) { const r = btn.getBoundingClientRect(); confetti({ origin: { x: r.left + r.width / 2, y: r.top } }); toast("3 out of 3! You're a natural.", "🏆"); }
+};
+showQ();
 </script>
 </body>
 </html>

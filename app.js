@@ -1,4 +1,5 @@
 import { renderMarkdown } from "./markdown.js";
+import { confetti, toast, getStreak, markStudied } from "./fun.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -127,6 +128,8 @@ async function handleFile(file) {
 /* ---------------- study view ---------------- */
 function openStudy() {
   const { title, pages, truncatedAt, set } = state;
+  state.mastered ??= [];
+  state.best ??= null;
   $("doc-title").textContent = title;
   $("doc-meta").replaceChildren(...[
     `📄 ${pages} page${pages === 1 ? "" : "s"}`,
@@ -135,6 +138,7 @@ function openStudy() {
     `✅ ${set.quiz.length} questions`,
     set.demo ? "🧪 demo mode" : null,
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
+  renderProgress();
   renderSummary(set.summary);
   cards.start(set.flashcards);
   quiz.start(set.quiz);
@@ -172,68 +176,129 @@ function renderSummary(s) {
   $("terms").replaceChildren(...s.key_terms.map((t) => el("div", {}, el("dt", { textContent: t.term }), el("dd", { textContent: t.definition }))));
 }
 
-/* ---------------- flashcards ---------------- */
+/* ---------------- progress: streak, mastery, best score ---------------- */
+function renderProgress() {
+  const s = getStreak();
+  $("ps-streak").textContent = `${s.count} day${s.count === 1 ? "" : "s"}`;
+  const total = state.set.flashcards.length;
+  const done = state.mastered.length;
+  $("ps-mastered").textContent = `${done} / ${total}`;
+  $("ps-bar").style.width = total ? `${(done / total) * 100}%` : "0";
+  $("ps-best").textContent = state.best == null ? "–" : `${state.best}%`;
+}
+function studied() {
+  const s = markStudied();
+  if (!s) return;
+  renderProgress();
+  toast(s.count > 1 ? `${s.count}-day study streak! Keep it going.` : "Day 1 of your study streak. Nice start!", "🔥");
+  const ico = document.querySelector(".streak-ico");
+  ico.classList.remove("pop"); void ico.offsetWidth; ico.classList.add("pop");
+}
+
+/* ---------------- flashcards ----------------
+   Smart review: a card you're still learning comes back a few cards later,
+   and keeps coming back until you mark it "Got it". */
 const cards = {
-  all: [], deck: [], i: 0, flipped: false, learning: new Set(),
-  start(list, subset) {
+  all: [], queue: [], seen: 0, flipped: false, missed: new Set(),
+  start(list) {
     this.all = list;
-    this.deck = subset ?? list.map((_, k) => k);
-    this.i = 0; this.flipped = false; this.learning = new Set();
+    this.queue = list.map((_, k) => k).filter((k) => !state.mastered.includes(k));
+    if (!this.queue.length) this.queue = list.map((_, k) => k); // all mastered: practise everything again
+    this.seen = 0; this.flipped = false; this.missed = new Set();
     this.render();
   },
   render() {
     const root = $("fc");
     if (!this.all.length) { root.replaceChildren(el("div", { className: "card fc-done" }, el("p", { textContent: "No flashcards were made for this document." }))); return; }
-    if (this.i >= this.deck.length) return this.renderDone(root);
-    const card = this.all[this.deck[this.i]];
-    const pct = (this.i / this.deck.length) * 100;
+    if (!this.queue.length) return this.renderDone(root);
+    const card = this.all[this.queue[0]];
+    const left = new Set(this.queue).size;
+    const total = this.all.length;
+    const pct = (state.mastered.length / total) * 100;
+    const isRetry = this.missed.has(this.queue[0]);
     const flip = el("button", { className: "flip" + (this.flipped ? " flipped" : ""), type: "button", ariaLabel: this.flipped ? "Show question" : "Show answer" },
       el("div", { className: "flip-inner" },
-        el("div", { className: "face front", ariaHidden: String(this.flipped) }, el("span", { className: "tag", textContent: "Question" }), el("div", { className: "txt", textContent: card.front }), el("span", { className: "tap", textContent: "Tap to see the answer" })),
+        el("div", { className: "face front", ariaHidden: String(this.flipped) }, el("span", { className: "tag", textContent: isRetry ? "Question · again" : "Question" }), el("div", { className: "txt", textContent: card.front }), el("span", { className: "tap", textContent: "Tap to see the answer" })),
         el("div", { className: "face back", ariaHidden: String(!this.flipped) }, el("span", { className: "tag", textContent: "Answer" }), el("div", { className: "txt", textContent: card.back }))));
     flip.addEventListener("click", () => this.flip());
     const shuffle = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "🔀 Shuffle" });
-    shuffle.addEventListener("click", () => { this.deck.sort(() => Math.random() - 0.5); this.i = 0; this.flipped = false; this.render(); });
-    const back = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "← Back", disabled: this.i === 0 });
-    back.addEventListener("click", () => this.move(-1));
-    const no = el("button", { className: "btn btn-ghost btn-sm know-no", type: "button", textContent: "Still learning" });
-    no.addEventListener("click", () => { this.learning.add(this.deck[this.i]); this.move(1); });
-    const yes = el("button", { className: "btn btn-ghost btn-sm know-yes", type: "button", textContent: "Got it ✓" });
-    yes.addEventListener("click", () => { this.learning.delete(this.deck[this.i]); this.move(1); });
+    shuffle.addEventListener("click", () => { this.queue.sort(() => Math.random() - 0.5); this.flipped = false; this.render(); });
+    const no = el("button", { className: "btn btn-ghost know-no", type: "button" }, el("span", { textContent: "↺ Still learning" }), el("kbd", { textContent: "1" }));
+    no.addEventListener("click", () => this.answer(false));
+    const yes = el("button", { className: "btn btn-ghost know-yes", type: "button" }, el("span", { textContent: "✓ Got it" }), el("kbd", { textContent: "2" }));
+    yes.addEventListener("click", () => this.answer(true));
     root.replaceChildren(
-      el("div", { className: "fc-top" }, el("span", { textContent: `Card ${this.i + 1} of ${this.deck.length}` }), shuffle),
-      el("div", { className: "fc-bar" }, el("i", { style: `width:${pct}%` })),
+      el("div", { className: "fc-top" }, el("span", { textContent: `${left} card${left === 1 ? "" : "s"} left in this round` }), shuffle),
+      el("div", { className: "fc-bar", title: "Cards mastered" }, el("i", { style: `width:${pct}%` })),
       flip,
-      el("div", { className: "fc-actions" }, back, el("div", { className: "mid" }, no, yes)),
-      el("p", { className: "keyhint", textContent: "Keyboard: Space to flip · ← → to move" }),
+      el("div", { className: "fc-actions fc-actions2" }, no, yes),
+      el("p", { className: "keyhint", textContent: "Keyboard: Space to flip · 1 still learning · 2 got it" }),
     );
   },
+  answer(knew) {
+    const k = this.queue.shift();
+    studied();
+    if (knew) {
+      this.missed.delete(k);
+      if (!state.mastered.includes(k)) state.mastered.push(k);
+    } else {
+      this.missed.add(k);
+      state.mastered = state.mastered.filter((m) => m !== k);
+      this.queue.splice(Math.min(3, this.queue.length), 0, k); // comes back 3 cards later
+    }
+    save();
+    renderProgress();
+    this.flipped = false;
+    this.render();
+    const card = document.querySelector(".flip");
+    if (card) { card.classList.add(knew ? "slide-yes" : "slide-no"); }
+  },
   renderDone(root) {
-    const n = this.learning.size;
-    const again = el("button", { className: "btn", type: "button", textContent: `Review the ${n} I'm still learning` });
-    again.addEventListener("click", () => this.start(this.all, [...this.learning]));
-    const restart = el("button", { className: "btn btn-ghost", type: "button", textContent: "Start over" });
-    restart.addEventListener("click", () => this.start(this.all));
+    const total = this.all.length;
+    const all = state.mastered.length === total;
+    if (all) confetti();
+    const restart = el("button", { className: "btn", type: "button", textContent: "Practise all cards again" });
+    restart.addEventListener("click", () => { state.mastered = []; save(); renderProgress(); this.start(this.all); });
+    const quizBtn = el("button", { className: "btn btn-ghost", type: "button", textContent: "Take the quiz →" });
+    quizBtn.addEventListener("click", () => selectTab("tab-quiz"));
     root.replaceChildren(el("div", { className: "card fc-done" },
-      el("div", { className: "big", textContent: n ? "💪" : "🎉" }),
-      el("h2", { textContent: n ? "Nice work! Keep going." : "You know them all!" }),
-      el("p", { textContent: n ? `${this.deck.length - n} of ${this.deck.length} cards marked "Got it".` : `All ${this.deck.length} cards marked "Got it".` }),
-      el("div", { className: "hero-actions", style: "justify-content:center" }, ...(n ? [again, restart] : [restart]))));
+      el("div", { className: "big", textContent: "🎉" }),
+      el("h2", { textContent: all ? "You've mastered every card!" : "Round complete!" }),
+      el("p", { textContent: `${state.mastered.length} of ${total} cards mastered. Come back tomorrow to keep your streak going.` }),
+      el("div", { className: "hero-actions", style: "justify-content:center" }, quizBtn, restart)));
   },
   flip() { this.flipped = !this.flipped; this.render(); document.querySelector(".flip")?.focus(); },
-  move(d) { this.i = Math.max(0, this.i + d); this.flipped = false; this.render(); },
 };
 document.addEventListener("keydown", (e) => {
   if ($("p-cards").hidden || $("view-study").hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
-  if (e.key === " " && cards.i < cards.deck.length) { e.preventDefault(); cards.flip(); }
-  else if (e.key === "ArrowRight" && cards.i < cards.deck.length && document.activeElement?.role !== "tab") cards.move(1);
-  else if (e.key === "ArrowLeft" && cards.i > 0 && document.activeElement?.role !== "tab") cards.move(-1);
+  if (!cards.queue.length) return;
+  if (e.key === " ") { e.preventDefault(); cards.flip(); }
+  else if (e.key === "1") cards.answer(false);
+  else if (e.key === "2") cards.answer(true);
 });
 
 /* ---------------- quiz ---------------- */
 const quiz = {
-  qs: [], i: 0, picks: [],
-  start(qs) { this.qs = qs; this.i = 0; this.picks = []; this.render(); },
+  all: [], qs: [], i: 0, picks: [], combo: 0,
+  start(qs, subset) {
+    this.all = qs;
+    this.qs = subset ?? qs;
+    this.i = 0; this.picks = []; this.combo = 0;
+    this.render();
+  },
+  pick(k) {
+    const q = this.qs[this.i];
+    this.picks[this.i] = k;
+    studied();
+    const right = k === q.answer_index;
+    this.combo = right ? this.combo + 1 : 0;
+    this.render();
+    if (right) {
+      const b = $("quiz").querySelector(".opt.correct");
+      const r = b?.getBoundingClientRect();
+      if (this.combo >= 3) { confetti({ count: 60, origin: r && { x: r.left + r.width / 2, y: r.top } }); }
+    }
+  },
   render() {
     const root = $("quiz");
     if (!this.qs.length) { root.replaceChildren(el("p", { textContent: "No quiz questions were made for this document." })); return; }
@@ -245,20 +310,23 @@ const quiz = {
       const b = el("button", { className: "opt", type: "button", disabled: answered }, el("span", { className: "letter", textContent: "ABCD"[k] }), el("span", { textContent: o }));
       if (answered && k === q.answer_index) b.classList.add("correct");
       if (answered && k === picked && picked !== q.answer_index) b.classList.add("wrong");
-      b.addEventListener("click", () => { this.picks[this.i] = k; this.render(); });
+      b.addEventListener("click", () => this.pick(k));
       return b;
     });
-    const kids = [
+    const dots = el("div", { className: "q-dots", ariaHidden: "true" }, ...this.qs.map((qq, k) => el("i", {
+      className: k === this.i ? "now" : this.picks[k] === undefined ? "" : this.picks[k] === qq.answer_index ? "ok" : "no" })));
+    const head = el("div", { className: "q-head" },
       el("div", { className: "q-count", textContent: `Question ${this.i + 1} of ${this.qs.length}` }),
-      el("p", { className: "q-text", textContent: q.question }),
-      el("div", { className: "options" }, ...opts),
-    ];
+      this.combo >= 2 ? el("span", { className: "combo", textContent: `🔥 ${this.combo} in a row` }) : "");
+    const kids = [head, dots, el("p", { className: "q-text", textContent: q.question }), el("div", { className: "options" }, ...opts)];
     if (answered) {
       const right = picked === q.answer_index;
-      kids.push(el("div", { className: "explain", role: "status" }, el("strong", { textContent: right ? "✅ Correct! " : "❌ Not quite. " }), q.explanation));
+      kids.push(el("div", { className: "explain " + (right ? "good" : "bad"), role: "status" }, el("strong", { textContent: right ? "✅ Correct! " : "❌ Not quite. " }), q.explanation));
       const next = el("button", { className: "btn", type: "button", textContent: this.i + 1 < this.qs.length ? "Next question →" : "See my score" });
       next.addEventListener("click", () => { this.i++; this.render(); });
       kids.push(el("div", { className: "q-nav" }, next));
+    } else {
+      kids.push(el("p", { className: "keyhint", textContent: "Keyboard: press A, B, C or D" }));
     }
     root.replaceChildren(...kids);
     if (answered) root.querySelector(".q-nav .btn").focus();
@@ -266,20 +334,40 @@ const quiz = {
   renderScore(root) {
     const right = this.qs.filter((q, k) => this.picks[k] === q.answer_index).length;
     const pct = Math.round((right / this.qs.length) * 100);
+    const full = this.qs === this.all;
+    if (full && (state.best == null || pct > state.best)) {
+      const first = state.best == null;
+      state.best = pct; save(); renderProgress();
+      if (!first) toast(`New best score: ${pct}%!`, "🏆");
+    }
+    if (pct >= 80) confetti();
     const msg = pct >= 80 ? "Excellent! You really know this." : pct >= 50 ? "Good effort! Review the ones you missed." : "Keep going! Try the flashcards, then retake the quiz.";
-    const retake = el("button", { className: "btn", type: "button", textContent: "Retake quiz" });
-    retake.addEventListener("click", () => this.start(this.qs));
+    const wrong = this.qs.filter((q, k) => this.picks[k] !== q.answer_index);
+    const retake = el("button", { className: wrong.length ? "btn btn-ghost" : "btn", type: "button", textContent: "Retake full quiz" });
+    retake.addEventListener("click", () => this.start(this.all));
+    const retry = el("button", { className: "btn", type: "button", textContent: `Retry the ${wrong.length} I missed` });
+    retry.addEventListener("click", () => this.start(this.all, wrong));
     const review = this.qs.map((q, k) => {
       const ok = this.picks[k] === q.answer_index;
       return el("div", { className: ok ? "ok" : "no" }, el("strong", { textContent: `${ok ? "✅" : "❌"} ${q.question}` }), el("br"), `Answer: ${q.options[q.answer_index]}`);
     });
+    const ring = el("div", { className: "ring", style: "--p:0" }, el("b", { textContent: `${right}/${this.qs.length}` }));
     root.replaceChildren(el("div", { className: "score" },
-      el("div", { className: "ring", style: `--p:${pct}` }, el("b", { textContent: `${right}/${this.qs.length}` })),
+      ring,
       el("h2", { textContent: `${pct}%: ${msg}` }),
-      retake,
+      el("div", { className: "hero-actions", style: "justify-content:center" }, ...(wrong.length ? [retry, retake] : [retake])),
       el("div", { className: "review" }, ...review)));
+    // animate the ring filling up
+    let p = 0;
+    const tick = () => { p = Math.min(pct, p + 2); ring.style.setProperty("--p", p); if (p < pct) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
   },
 };
+document.addEventListener("keydown", (e) => {
+  if ($("p-quiz").hidden || $("view-study").hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  const k = "abcd".indexOf(e.key.toLowerCase());
+  if (k >= 0 && quiz.i < quiz.qs.length && quiz.picks[quiz.i] === undefined && k < quiz.qs[quiz.i].options.length) quiz.pick(k);
+});
 
 /* ---------------- chat ---------------- */
 const chat = {
