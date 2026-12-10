@@ -3,6 +3,7 @@ import { confetti, toast, getStreak, markStudied } from "./fun.js";
 import * as auth from "./auth.js";
 import * as library from "./library.js";
 import { VideoLesson } from "./video.js";
+import * as voice from "./voice.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -496,6 +497,7 @@ const video = new VideoLesson($("video"), { onFinish: () => studied() });
 const tabs = [...document.querySelectorAll(".tab")];
 function selectTab(id) {
   if (id !== "tab-video") video.pause();
+  if (id !== "tab-chat") { voice.stopSpeaking(); mic.stop(); }
   for (const t of tabs) {
     const on = t.id === id;
     t.setAttribute("aria-selected", on);
@@ -722,7 +724,27 @@ const chat = {
     $("msgs").replaceChildren($("chat-empty"));
     $("chat-empty").hidden = state.chat.length > 0;
     $("suggest").hidden = state.chat.length > 0;
-    for (const m of state.chat) this.bubble(m.role, m.content);
+    for (const m of state.chat) {
+      const b = this.bubble(m.role, m.content);
+      if (m.role !== "user") this.listenButton(b, m.content);
+    }
+  },
+  /** A "Listen" button under an answer; reads it aloud, or stops if it's already reading. */
+  listenButton(b, content, autoplay = false) {
+    if (!voice.canSpeak || !content || content.startsWith("⚠️")) return;
+    const btn = el("button", { type: "button", className: "listen" });
+    const idle = () => { btn.textContent = "🔊 Listen"; btn.setAttribute("aria-label", "Read this answer aloud"); btn.classList.remove("on"); };
+    const play = () => {
+      document.querySelectorAll(".listen.on").forEach((x) => x.click());
+      btn.textContent = "⏹ Stop";
+      btn.setAttribute("aria-label", "Stop reading");
+      btn.classList.add("on");
+      voice.speak(content, idle);
+    };
+    idle();
+    btn.addEventListener("click", () => (btn.classList.contains("on") ? voice.stopSpeaking() : play()));
+    b.append(btn);
+    if (autoplay) play();
   },
   bubble(role, content) {
     $("chat-empty").hidden = true;
@@ -732,12 +754,14 @@ const chat = {
     $("msgs").scrollTop = $("msgs").scrollHeight;
     return b;
   },
-  async send(question) {
+  async send(question, { spoken = false } = {}) {
     question = question.trim();
     if (!question || this.busy) return;
     this.busy = true;
     $("send").disabled = true;
+    $("mic").disabled = true;
     $("suggest").hidden = true;
+    voice.stopSpeaking();
     state.chat.push({ role: "user", content: question });
     this.bubble("user", question);
     const bot = this.bubble("assistant", "");
@@ -770,15 +794,18 @@ const chat = {
       bot.classList.remove("typing");
       this.busy = false;
       $("send").disabled = false;
+      $("mic").disabled = false;
       save();
       return;
     }
     bot.classList.remove("typing");
     state.chat.push({ role: "assistant", content: answer || "…" });
+    this.listenButton(bot, answer, spoken); // asked out loud -> answered out loud
     save();
     renderAccount();
     this.busy = false;
     $("send").disabled = false;
+    $("mic").disabled = false;
   },
 };
 const ask = $("ask");
@@ -786,6 +813,45 @@ $("composer").addEventListener("submit", (e) => { e.preventDefault(); const q = 
 ask.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } });
 ask.addEventListener("input", () => { ask.style.height = "auto"; ask.style.height = Math.min(ask.scrollHeight, 140) + "px"; });
 $("suggest").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") chat.send(e.target.textContent); });
+
+/* Voice questions: tap the mic, speak, and the question is sent when you pause. */
+const mic = {
+  session: null,
+  status(text, kind = "") {
+    const s = $("voice-status");
+    s.hidden = !text;
+    s.textContent = text || "";
+    s.className = `voice-status ${kind}`;
+  },
+  start() {
+    if (chat.busy) return;
+    if (!voice.canListen) return this.status(voice.listenError("unsupported"), "err");
+    const before = ask.value.trim();
+    $("mic").classList.add("on");
+    $("mic").setAttribute("aria-pressed", "true");
+    $("mic").setAttribute("aria-label", "Stop and send");
+    this.status("🎤 Listening… ask your question, then pause. Tap the mic again to send.", "live");
+    this.session = voice.listen({
+      onText: (text) => { ask.value = (before ? before + " " : "") + text; ask.dispatchEvent(new Event("input")); },
+      onEnd: (text, error) => {
+        this.session = null;
+        $("mic").classList.remove("on");
+        $("mic").setAttribute("aria-pressed", "false");
+        $("mic").setAttribute("aria-label", "Ask with your voice");
+        const q = ask.value.trim();
+        if (text && q) {
+          this.status("");
+          ask.value = "";
+          ask.style.height = "";
+          chat.send(q, { spoken: true });
+        } else this.status(voice.listenError(error), "err");
+      },
+    });
+  },
+  stop() { this.session?.stop(); },
+};
+$("mic").addEventListener("click", () => (mic.session ? mic.stop() : mic.start()));
+if (!voice.canListen) $("mic").title = "Voice questions need Chrome, Edge or Safari";
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }

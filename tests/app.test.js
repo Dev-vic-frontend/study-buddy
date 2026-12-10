@@ -286,3 +286,9 @@ test("the video lesson covers the summary, slide by slide", async () => {
   assert.equal(bare.at(-1).heading, "Well done!");
   assert.ok(!bare.some((s) => s.heading === "Words to know"));
 });
+
+test("voice answers are read out as plain words, without markdown symbols", async () => {
+  const { toSpeech } = await import("../voice.js");
+  const said = toSpeech("Here are the passages:\n\n- **One** thing\n- Two `code`\n\n### Heading\n[link](http://x.y) done 🎉");
+  assert.equal(said, "Here are the passages: One thing. Two code. Heading. link done");
+});

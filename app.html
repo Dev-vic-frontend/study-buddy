@@ -163,7 +163,7 @@
         <div class="msgs" id="msgs" aria-live="polite">
           <div class="empty-chat" id="chat-empty">
             <div class="big" aria-hidden="true">🎓</div>
-            <p><strong>Ask anything about your document.</strong><br>I'll explain it simply, give examples, or quiz you.</p>
+            <p><strong>Ask anything about your document.</strong><br>I'll explain it simply, give examples, or quiz you.<br><span class="voice-tip">🎤 Tap the mic to ask out loud. I'll answer out loud too.</span></p>
           </div>
         </div>
         <div class="suggest" id="suggest">
@@ -174,10 +174,14 @@
         <form class="composer" id="composer">
           <label class="sr-only" for="ask">Your question</label>
           <textarea id="ask" rows="1" maxlength="2000" placeholder="Ask a question about your PDF…"></textarea>
+          <button class="mic" id="mic" type="button" aria-label="Ask with your voice" title="Ask with your voice" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+          </button>
           <button class="btn" id="send" type="submit" aria-label="Send">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </form>
+        <p class="voice-status" id="voice-status" role="status" hidden></p>
       </div>
     </div>
   </section>

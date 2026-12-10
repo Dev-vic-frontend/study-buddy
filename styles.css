@@ -430,6 +430,19 @@ button { font: inherit; }
 .composer textarea { flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; background: var(--bg-2); color: var(--ink); max-height: 140px; transition: border-color .15s, box-shadow .15s; }
 .composer textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
 .empty-chat { margin: auto; text-align: center; color: var(--muted); max-width: 360px; }
+.voice-tip { display: inline-block; margin-top: 8px; font-size: .88rem; }
+.mic { flex: none; width: 48px; align-self: stretch; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line-2); background: var(--card); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.mic:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.mic:disabled { opacity: .45; cursor: not-allowed; }
+.mic.on { background: #e5484d; border-color: #e5484d; color: #fff; animation: micpulse 1.3s ease-out infinite; }
+@keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.55); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
+.voice-status { margin: 0; padding: 0 16px 12px; font-size: .86rem; color: var(--muted); background: var(--card); }
+.voice-status.live { color: #c62f35; font-weight: 700; }
+.voice-status.err { color: var(--bad); }
+.listen { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--accent-ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.listen:hover { border-color: var(--accent); background: var(--accent-soft); }
+.listen.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }
 .empty-chat .big { width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 22px; display: grid; place-items: center; font-size: 34px; background: var(--accent-soft); }
 
 @media (max-width: 560px) {
