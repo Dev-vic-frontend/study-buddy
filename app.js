@@ -11,6 +11,7 @@ import { ExamMode } from "./exam.js";
 import * as pdf from "./pdf.js";
 import * as plans from "./plan.js";
 import { PastPapers } from "./past.js";
+import * as reminder from "./reminder.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -1051,7 +1052,7 @@ function renderPlan() {
         save();
         renderPlan();
         toast("Your study plan is ready!", "📅");
-      }, "Make my plan")));
+      }, "Make my plan")), reminderCard(null));
     return;
   }
 
@@ -1119,7 +1120,37 @@ function renderPlan() {
     el("li", { className: "exam-day" }, el("div", { className: "plan-day" }, el("b", { textContent: plans.niceDate(p.examDate) })), el("ul", {}, el("li", { textContent: "🎯 Exam day. Good luck!" }))));
   const all = el("details", { className: "card plan-all", open: planAllOpen }, el("summary", {}, el("h2", { textContent: "Your whole plan" }), el("small", { textContent: `${p.days.length} study day${p.days.length === 1 ? "" : "s"}` })), days);
   all.addEventListener("toggle", () => { planAllOpen = all.open; });
-  box.replaceChildren(head, todayCard, all);
+  box.replaceChildren(head, todayCard, st.left > 0 ? reminderCard(p) : "", all);
+}
+
+/** "Daily reminder": the phone's own calendar reminds the student every day at the time they pick. */
+function reminderCard(p) {
+  const saved = localStorage.getItem("sb-remind-time");
+  const time = el("input", { type: "time", value: reminder.goodTime(saved) ? saved : "18:00", className: "rm-time" });
+  time.addEventListener("change", () => { if (reminder.goodTime(time.value)) localStorage.setItem("sb-remind-time", time.value); });
+  const opts = () => ({ title: state.title || "My study set", url: `${location.origin}/app`, time: reminder.goodTime(time.value) ? time.value : "18:00", plan: p });
+  const google = el("button", { className: "btn btn-primary btn-sm", type: "button", textContent: "📅 Add to Google Calendar" });
+  google.addEventListener("click", () => {
+    window.open(reminder.googleLink(opts()), "_blank", "noopener");
+    toast("In Google Calendar, tap Save. You'll get a notification every day at that time.", "🔔");
+  });
+  const other = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "⬇️ Other calendars (iPhone, Samsung, Outlook)" });
+  other.addEventListener("click", () => {
+    const blob = new Blob([reminder.icsFile(opts())], { type: "text/calendar;charset=utf-8" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `${(state.title || "study").replace(/[^\w\- ]+/g, "").replace(/\s+/g, " ").trim() || "study"} reminders.ics` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    toast("Open the downloaded file and add it to your calendar.", "🔔");
+  });
+  const until = p ? `every day until your exam (${plans.niceDate(p.examDate, { day: "numeric", month: "short" })})` : "every day for the next 30 days";
+  return el("div", { className: "card rm-card" },
+    el("h2", { textContent: "🔔 Daily reminder" }),
+    el("p", { className: "rm-lead", textContent: `Your phone's calendar will remind you to study ${until}.` + (p ? " The file for other calendars lists each day's tasks from your plan." : "") }),
+    el("label", { className: "rm-row" }, el("span", { textContent: "Remind me at" }), time),
+    el("div", { className: "rm-btns" }, google, other),
+    el("p", { className: "rm-note", textContent: p ? "If you change your exam date, add the reminder again (and delete the old one in your calendar)." : "Make a study plan above to get reminders that list each day's tasks." }));
 }
 
 /* ---------------- progress: streak, mastery, best score ---------------- */
@@ -1715,6 +1746,7 @@ const pastQs = new PastPapers($("past"), {
   toast,
   listenButton,
   onUsed: () => { studied(); renderAccount(); },
+  photoToPage: (f) => scan.photoToPage(f),
 });
 
 /* ---------------- start ---------------- */

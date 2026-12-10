@@ -2,7 +2,7 @@
 // Used when GEMINI_API_KEY is set and ANTHROPIC_API_KEY is not.
 
 import { fixLatex } from "./_math.js";
-import { backupChat, backupJson, backupReadPages, backupTranscribe, hasBackup } from "./_backup.js";
+import { backupChat, backupJson, backupReadPages, backupTranscribe, backupVisionJson, hasBackup } from "./_backup.js";
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // "gemini-flash-latest" always points at Google's current Flash model, which has a free tier.
 // Set GEMINI_MODEL in Vercel to pin a specific model instead.
@@ -319,4 +319,41 @@ export function geminiErrorMessage(error) {
   if (error.status === 502) return ["The AI's answer couldn't be read. Please try again.", 502];
   if (error.status === 413) return ["The study set came out too long. Try a shorter PDF.", 422];
   return ["The AI service had a problem. Please try again.", 502];
+}
+
+/**
+ * A JSON answer about photos (for example marking a student's handwritten working).
+ * images: [{ data: base64, mimeType }]. check(parsed) returns the result or null if unusable.
+ * Falls back to a backup AI that can see images when Gemini is busy.
+ */
+export async function geminiVisionJson(images, prompt, schema, check, ask) {
+  const start = Date.now();
+  const vision = hasBackup() && Boolean(process.env.MISTRAL_API_KEY || process.env.OPENROUTER_API_KEY);
+  const body = {
+    systemInstruction: { parts: [{ text: prompt }] },
+    contents: [{
+      role: "user",
+      parts: [...images.flatMap((img, i) => [{ text: `Photo ${i + 1}:` }, { inline_data: { mime_type: img.mimeType, data: img.data } }]), { text: ask }],
+    }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 16384, responseMimeType: "application/json", responseJsonSchema: schema },
+  };
+  try {
+    const data = await (await call("generateContent", body, model(), vision
+      ? { budget: 20_000, timeout: 60_000, deadline: start + 65_000 }
+      : { budget: 30_000, timeout: 90_000, deadline: start + 110_000 })).json();
+    const reason = data.candidates?.[0]?.finishReason;
+    if (!data.candidates?.length || reason === "SAFETY" || reason === "PROHIBITED_CONTENT") throw new GeminiError(422, "blocked");
+    const out = check(parseJsonReply(partsText(data)));
+    if (!out) throw new GeminiError(502, "unreadable");
+    return out;
+  } catch (e) {
+    if (!vision || (e instanceof GeminiError && e.status === 422)) throw e;
+    console.error("gemini vision failed, trying the backup AIs:", e.message.slice(0, 200));
+    try {
+      return await backupVisionJson(images, `${prompt}\n\n${ask}`, schema, check, start + 110_000);
+    } catch (b) {
+      console.error("backup AIs failed too:", b.message.slice(0, 200));
+      throw e;
+    }
+  }
 }

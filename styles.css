@@ -1026,3 +1026,28 @@ section[id] { scroll-margin-top: 84px; }
   .tab { flex: 0 0 auto; min-width: 58px; padding: 8px 8px; scroll-snap-align: start; }
 }
 body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }
+.spinner.sm { width: 18px; height: 18px; border-width: 3px; margin: 0; flex: none; }
+.pq-checking { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: .92rem; }
+.pq-check:empty { display: none; }
+.pq-check .pq-error { margin: 12px 0 0; }
+.pq-badge.correct { color: #16a34a; } .pq-badge.partly { color: #d97706; } .pq-badge.wrong { color: #dc2626; }
+.pq-result { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); border-left: 5px solid #f59e0b; background: var(--bg-2); display: grid; gap: 10px; }
+.pq-result.correct { border-left-color: #22c55e; } .pq-result.wrong { border-left-color: #ef4444; }
+.pqr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 1.05rem; }
+.pqr-score { font-weight: 800; color: var(--accent-ink); }
+.pqr-fb, .pqr-err { margin: 0; }
+.pqr-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pqr-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--card); }
+.pqr-steps li small { display: block; color: #dc2626; margin-top: 2px; }
+.pqr-mark { font-weight: 900; flex: none; width: 18px; }
+.pqr-steps li.ok .pqr-mark { color: #16a34a; } .pqr-steps li.no .pqr-mark { color: #dc2626; }
+.pqr-read summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.pqr-read p { white-space: pre-line; margin: 8px 0 0; }
+
+/* daily reminder */
+.rm-card h2 { margin: 0 0 6px; }
+.rm-lead { margin: 0 0 12px; }
+.rm-row { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 12px; }
+.rm-time { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); color-scheme: light dark; }
+.rm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rm-note { margin: 12px 0 0; color: var(--muted); font-size: .88rem; }

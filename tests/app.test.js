@@ -667,3 +667,64 @@ test("past questions: every question solved, practice questions kept, counted as
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("daily reminder: a calendar file with each day's tasks, and a Google Calendar link until the exam", async () => {
+  const r = await import("../reminder.js");
+  const now = new Date(2026, 11, 10, 9, 0);
+  const plan = { examDate: "2026-12-13", days: [
+    { date: "2026-12-10", tasks: [{ label: "Read \"Chapter 1\", part A", done: false }, { label: "Done already", done: true }] },
+    { date: "2026-12-11", tasks: [{ label: "Take the quiz", done: false }] },
+  ] };
+  assert.equal(r.firstDay("18:00", now), "2026-12-10");
+  assert.equal(r.firstDay("08:00", now), "2026-12-11"); // today's time has passed
+  const ics = r.icsFile({ title: "MAT 222", url: "https://x.test/app", time: "18:00", plan, now });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 4); // 10, 11, 12 Dec, then the exam day
+  assert.match(ics, /DTSTART:20261210T180000/);
+  assert.match(ics, /DTSTART:20261213T070000/);
+  const unfolded = ics.replace(/\r\n /g, "");
+  assert.match(unfolded, /SUMMARY:📚 MAT 222: 1 task today/);
+  assert.match(unfolded, /- Read "Chapter 1"\\, part A/);
+  assert.ok(!unfolded.includes("Done already"));
+  assert.ok(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75));
+  const link = new URL(r.googleLink({ title: "MAT 222", url: "https://x.test/app", time: "18:00", plan, now }));
+  assert.equal(link.searchParams.get("dates"), "20261210T180000/20261210T183000");
+  assert.equal(link.searchParams.get("recur"), "RRULE:FREQ=DAILY;UNTIL=20261212");
+  assert.match(new URL(r.googleLink({ title: "T", url: "u", time: "18:00", plan: null, now })).searchParams.get("recur"), /UNTIL=20270108/);
+});
+
+test("photo check: marks handwritten working step by step, counted once, only when it works", async () => {
+  const { POST, cleanCheck } = await import("../api/check.js");
+  const img = { data: "A".repeat(200), mimeType: "image/jpeg" };
+  const body = { title: "T", question: "Solve x^2 = 4", steps: ["x = ±2"], answer: "x = 2 or -2", images: [img] };
+  assert.equal((await (await POST(post(body))).json()).result.demo, true);
+  assert.equal((await POST(post({ ...body, images: [] }))).status, 400);
+  assert.equal((await POST(post({ ...body, images: [{ data: "<bad>", mimeType: "image/jpeg" }] }))).status, 400);
+  assert.equal(cleanCheck({ verdict: "maybe", feedback: "x" }), null);
+  const c = cleanCheck({ verdict: "partly", score: 6.3, read: "x=2", steps: [{ text: "x=2", ok: false, comment: "missed -2" }, { text: "" }], first_error: "e", feedback: "Good try" });
+  assert.equal(c.score, 6.5);
+  assert.equal(c.steps.length, 1);
+
+  const marked = { read: "x = 2", steps: [{ text: "x = 2", ok: false, comment: "Also -2" }], first_error: "Missed the negative root.", verdict: "partly", score: 5, feedback: "Nearly!" };
+  let gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(marked) }] }, finishReason: "STOP" }] });
+  const realFetch = globalThis.fetch;
+  const used = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes("/rpc/quota_check")) return Response.json({ studies: 0, chats: 0 });
+    if (url.includes("/rpc/quota_use")) { used.push(JSON.parse(init.body).kind); return new Response(null, { status: 204 }); }
+    return gemini();
+  };
+  try {
+    const res = await (await POST(authed(body))).json();
+    assert.equal(res.result.verdict, "partly");
+    assert.deepEqual(used, ["chat"]);
+    gemini = () => new Response("busy", { status: 503 });
+    assert.equal((await POST(authed(body))).status, 503);
+    assert.equal(used.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});

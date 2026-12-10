@@ -5,6 +5,12 @@
 import * as pdf from "./pdf.js";
 
 export const MAX_PAPERS = 6;
+const MAX_PHOTOS = 3; // matches api/check.js
+const VERDICT = {
+  correct: { icon: "✅", text: "Correct! Well done." },
+  partly: { icon: "🟡", text: "Almost there" },
+  wrong: { icon: "❌", text: "Not yet" },
+};
 const MAX_PAPER_CHARS = 60_000; // matches api/past.js
 
 const el = (tag, props = {}, ...kids) => {
@@ -28,10 +34,12 @@ export function solutionSpeech(q, label) {
   ].filter(Boolean).join("\n");
 }
 
+const badge = (c) => el("span", { className: `chip-sm pq-badge ${c.verdict}`, textContent: `${VERDICT[c.verdict].icon} ${c.score}/10` });
+
 export class PastPapers {
   /**
    * o: { getState, save, fetcher, readFiles(files, onProgress) -> { name, text },
-   *      onNeedSignIn(body), toast, listenButton(getText) -> button, onUsed() }
+   *      onNeedSignIn(body), toast, listenButton(getText) -> button, onUsed(), photoToPage(file) -> { data, mimeType } }
    */
   constructor(root, o) {
     this.root = root;
@@ -169,11 +177,67 @@ export class PastPapers {
       sol.hidden = !sol.hidden;
       show.textContent = sol.hidden ? "Show solution" : "Hide solution";
     });
+    const result = el("div", { className: "pq-check" });
+    if (q.check) this.showCheck(result, q.check);
+    const photo = el("input", { type: "file", accept: "image/*", multiple: true, className: "sr-only", tabIndex: -1 });
+    photo.addEventListener("change", () => { if (photo.files.length) this.checkWork(q, [...photo.files], result, checkBtn, head); });
+    const checkBtn = btn("📷 Check my working", "btn btn-ghost btn-sm", () => { photo.value = ""; photo.click(); });
+    checkBtn.title = "Solve it on paper, then take a photo of your working: the AI marks it step by step";
+    const head = el("div", { className: "pq-head" }, el("span", { className: "pq-num", textContent: label }), el("span", { className: "chip-sm", textContent: q.topic }),
+      q.check ? badge(q.check) : "");
     return el("div", { className: "card pq-item" },
-      el("div", { className: "pq-head" }, el("span", { className: "pq-num", textContent: label }), el("span", { className: "chip-sm", textContent: q.topic })),
+      head,
       el("p", { className: "pq-q", textContent: q.question }),
-      el("div", { className: "pq-actions" }, show, this.o.listenButton(() => solutionSpeech(q, label))),
+      el("div", { className: "pq-actions" }, show, checkBtn, photo, this.o.listenButton(() => solutionSpeech(q, label))),
+      result,
       sol);
+  }
+
+  /** Photos of the student's handwritten working -> the AI marks it step by step. */
+  async checkWork(q, files, box, button, head) {
+    const photos = files.slice(0, MAX_PHOTOS);
+    button.disabled = true;
+    box.replaceChildren(el("div", { className: "pq-checking", role: "status" }, el("div", { className: "spinner sm", ariaHidden: "true" }),
+      el("span", { textContent: `Checking your working${photos.length > 1 ? ` (${photos.length} photos)` : ""}… this takes about 20 seconds.` })));
+    let data;
+    try {
+      const images = [];
+      for (const f of photos) images.push(await this.o.photoToPage(f));
+      const res = await this.o.fetcher("/api/check", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: this.o.getState().title, question: q.question, steps: q.steps, answer: q.answer, images }),
+      });
+      data = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try one photo at a time." : "The server sent an unexpected answer. Please try again." }));
+      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+    } catch (e) {
+      data = { error: e?.message === "heic" ? "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of the photo." : e?.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : "This photo couldn't be opened. Try a JPG or PNG photo." };
+    }
+    button.disabled = false;
+    if (data.error) {
+      if (this.o.onNeedSignIn(data)) data.error = "Please sign in first, then try again.";
+      box.replaceChildren(el("p", { className: "pq-error", role: "alert", textContent: `⚠️ ${data.error}` }));
+      return;
+    }
+    q.check = { ...data.result, at: Date.now() };
+    if (files.length > MAX_PHOTOS) this.o.toast(`Only the first ${MAX_PHOTOS} photos were checked.`, "📷");
+    this.o.save();
+    this.o.onUsed?.(false);
+    this.showCheck(box, q.check);
+    head.querySelector(".pq-badge")?.remove();
+    head.append(badge(q.check));
+  }
+
+  showCheck(box, c) {
+    const v = VERDICT[c.verdict];
+    box.replaceChildren(el("div", { className: `pq-result ${c.verdict}` },
+      el("div", { className: "pqr-head" }, el("b", { textContent: `${v.icon} ${v.text}` }), el("span", { className: "pqr-score", textContent: `${c.score} / 10` })),
+      c.demo ? el("p", { className: "muted", textContent: "🧪 Demo mode: this is a sample, not your real marking." }) : "",
+      el("p", { className: "pqr-fb", textContent: c.feedback }),
+      c.steps.length ? el("ol", { className: "pqr-steps" }, ...c.steps.map((s) => el("li", { className: s.ok ? "ok" : "no" },
+        el("span", { className: "pqr-mark", textContent: s.ok ? "✓" : "✗" }),
+        el("div", {}, el("div", { textContent: s.text }), s.comment ? el("small", { textContent: s.comment }) : "")))) : "",
+      c.first_error ? el("p", { className: "pqr-err" }, el("strong", { textContent: "Where it went wrong: " }), c.first_error) : "",
+      c.read ? el("details", { className: "pqr-read" }, el("summary", { textContent: "What the AI read from your photo" }), el("p", { textContent: c.read })) : ""));
   }
 
   renderPaper(p) {

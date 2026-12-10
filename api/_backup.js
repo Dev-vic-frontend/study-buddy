@@ -141,3 +141,15 @@ export async function backupTranscribe(audioBase64, mimeType, title) {
   console.error("transcribe: answered by backup AI groq whisper");
   return String((await res.json()).text || "").trim();
 }
+
+/** A JSON answer about some pictures (marking a photo of working) from a backup AI that can see images. */
+export function backupVisionJson(images, prompt, schema, check, deadline) {
+  return eachProvider("vision", async (p) => {
+    const content = [{ type: "text", text: `${prompt}\n\nReply with one JSON object only, using exactly this JSON shape (JSON Schema):\n${JSON.stringify(schema)}` }];
+    images.forEach((img, i) => {
+      content.push({ type: "text", text: `Photo ${i + 1}:` });
+      content.push({ type: "image_url", image_url: p.imageUrl(`data:${img.mimeType};base64,${img.data}`) });
+    });
+    return check(parseJson(await complete(p, [{ role: "user", content }], { json: true, maxTokens: 8000, deadline })));
+  }, (p) => p.vision);
+}
