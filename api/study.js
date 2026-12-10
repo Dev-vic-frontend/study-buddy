@@ -1,6 +1,7 @@
 // POST /api/study  { title, text }  ->  { summary, flashcards, quiz, demo }
 import { MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json, provider } from "./_lib.js";
 import { geminiStudySet } from "./_gemini.js";
+import { guard } from "./_quota.js";
 import { demoStudySet } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
@@ -97,10 +98,14 @@ export async function POST(request) {
 
   if (isDemo()) return json(demoStudySet(body.title, body.text));
 
+  const quota = await guard(request, "study");
+  if (quota.error) return json(quota.error.body, quota.error.status);
+
   try {
     if (provider() === "gemini") {
       const set = cleanSet(await geminiStudySet(INSTRUCTIONS, JSON.stringify(SCHEMA), body.title, body.text));
       if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
+      await quota.record();
       return json({ demo: false, ...set });
     }
 
@@ -120,6 +125,7 @@ export async function POST(request) {
     const textBlock = response.content.find((b) => b.type === "text");
     const set = cleanSet(JSON.parse(textBlock.text));
     if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
+    await quota.record();
     return json({ demo: false, ...set });
   } catch (error) {
     if (error instanceof SyntaxError) return fail("The AI's answer couldn't be read. Please try again.", 502);

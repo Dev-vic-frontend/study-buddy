@@ -567,3 +567,25 @@ section[id] { scroll-margin-top: 84px; }
 .card .score h2, .card.fc-done h2 { font-size: 1.35rem; letter-spacing: -.02em; text-transform: none; color: var(--ink); margin: 6px 0 16px; }
 
 .privacy-note { margin: 18px auto 0; max-width: 460px; font-size: .82rem; color: var(--muted); text-align: center; }
+
+/* ---------- sign-in ---------- */
+.quota-chip { font-size: .82rem; font-weight: 700; color: var(--muted); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
+.auth-dlg { width: min(420px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-lg); }
+.auth-dlg::backdrop { background: rgba(8, 8, 20, .55); backdrop-filter: blur(4px); }
+.auth-dlg form { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 30px 28px 24px; }
+.auth-dlg h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.02em; }
+.auth-sub { margin: -8px 0 4px; color: var(--muted); font-size: .92rem; }
+.auth-ico { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: var(--accent-soft); }
+.dlg-x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.dlg-x:hover { color: var(--ink); border-color: var(--accent); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+.seg button { padding: 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.field input { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 500; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.auth-dlg .error { margin: 0; font-size: .88rem; }
+.ok-msg { padding: 12px 16px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; font-size: .88rem; }
+.auth-submit { width: 100%; margin-top: 2px; }
+.auth-forgot { align-self: center; font-size: .86rem; }
+@media (max-width: 720px) { .quota-chip.hide-sm { display: none; } }

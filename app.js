@@ -1,5 +1,6 @@
 import { renderMarkdown } from "./markdown.js";
 import { confetti, toast, getStreak, markStudied } from "./fun.js";
+import * as auth from "./auth.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -24,18 +25,146 @@ function save() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full: keep working in memory */ }
 }
 
-/* ---------------- demo banner ---------------- */
-fetch("/api/status").then((r) => r.json()).then((s) => { $("demo-banner").hidden = !s.demo; }).catch(() => {});
+/* ---------------- status, sign-in and daily allowance ---------------- */
+const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
+  $("demo-banner").hidden = !s.demo;
+  auth.configure(s.auth);
+  if (s.auth && auth.takeRecoveryLink()) openAuth("newpw");
+  renderAccount();
+}).catch(() => {});
+
+const needsSignIn = () => auth.enabled() && !auth.user();
+
+async function renderAccount() {
+  const btn = $("account-btn");
+  btn.hidden = !auth.enabled();
+  const u = auth.user();
+  btn.textContent = u ? "Sign out" : "Sign in";
+  btn.title = u ? `Signed in as ${u.email}` : "";
+  const chip = $("quota");
+  chip.hidden = true;
+  if (!u) return;
+  const q = await auth.usage();
+  if (!q) return;
+  const left = Math.max(0, q.study_limit - q.studies);
+  chip.textContent = `📄 ${left} of ${q.study_limit} study sets left today`;
+  chip.title = `Tutor questions left today: ${Math.max(0, q.chat_limit - q.chats)} of ${q.chat_limit}`;
+  chip.hidden = false;
+}
+auth.onChange(() => renderAccount());
+
+$("account-btn").addEventListener("click", async () => {
+  if (!auth.user()) return openAuth("signin");
+  if (!confirm(`Sign out of ${auth.user().email}?`)) return;
+  await auth.signOut();
+  toast("You're signed out.", "👋");
+});
+
+/* sign-in dialog: modes are signin, signup, forgot and newpw (after a reset link) */
+const dlg = $("auth-dlg");
+let mode = "signin";
+const MODES = {
+  signin: { title: "Welcome back", submit: "Sign in", seg: true, pw: true, forgot: true },
+  signup: { title: "Create your free account", submit: "Create account", seg: true, pw: true, forgot: false },
+  forgot: { title: "Reset your password", submit: "Send reset link", seg: false, pw: false, forgot: false },
+  newpw: { title: "Choose a new password", submit: "Save new password", seg: false, pw: true, forgot: false },
+};
+function setMode(m) {
+  mode = m;
+  const c = MODES[m];
+  $("auth-title").textContent = c.title;
+  $("auth-submit").textContent = c.submit;
+  $("auth-seg").hidden = !c.seg;
+  $("email-field").hidden = m === "newpw";
+  $("pw-field").hidden = !c.pw;
+  $("auth-forgot").hidden = !c.forgot;
+  $("auth-sub").hidden = m === "newpw";
+  $("auth-pw").autocomplete = m === "signin" ? "current-password" : "new-password";
+  for (const b of $("auth-seg").children) b.classList.toggle("on", b.dataset.mode === m);
+  $("auth-error").hidden = true;
+  $("auth-ok").hidden = true;
+}
+function openAuth(m = "signup", why = "") {
+  setMode(m);
+  $("auth-sub").textContent = why || "Free account: 5 AI study sets and 30 tutor questions every day.";
+  if (!dlg.open) dlg.showModal();
+  (m === "newpw" ? $("auth-pw") : $("auth-email")).focus();
+}
+$("auth-close").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+$("auth-seg").addEventListener("click", (e) => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
+$("auth-forgot").addEventListener("click", () => setMode("forgot"));
+$("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("auth-email").value.trim();
+  const pw = $("auth-pw").value;
+  const err = (m) => { $("auth-error").textContent = m; $("auth-error").hidden = false; };
+  $("auth-error").hidden = true;
+  if (mode !== "newpw" && !/^\S+@\S+\.\S+$/.test(email)) return err("Please enter your email address.");
+  if (MODES[mode].pw && pw.length < 8) return err("Please use a password of at least 8 characters.");
+  const submit = $("auth-submit");
+  submit.disabled = true;
+  try {
+    if (mode === "signin") {
+      await auth.signIn(email, pw);
+      dlg.close();
+      toast("You're signed in. Happy studying!", "👋");
+    } else if (mode === "signup") {
+      if (await auth.signUp(email, pw)) {
+        dlg.close();
+        toast("Your account is ready. Upload a PDF to start!", "🎉");
+      } else {
+        setMode("signin");
+        $("auth-ok").textContent = "Almost done! We sent you an email. Click the link in it, then sign in here.";
+        $("auth-ok").hidden = false;
+      }
+    } else if (mode === "forgot") {
+      await auth.sendReset(email);
+      $("auth-ok").textContent = "If there's an account with that email, a reset link is on its way. Check your inbox.";
+      $("auth-ok").hidden = false;
+    } else {
+      await auth.setNewPassword(pw);
+      dlg.close();
+      toast("Your new password is saved.", "🔑");
+    }
+    $("auth-pw").value = "";
+  } catch (ex) {
+    err(ex.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+/** Opens the sign-in dialog if the server said the user must sign in. Returns true if it did. */
+function handleAuthError(body) {
+  if (body?.code !== "auth") return false;
+  if (auth.user()) auth.signOut(); // the saved session is no longer valid
+  openAuth("signup", "Create a free account (or sign in) to use the AI. It only takes a few seconds.");
+  return true;
+}
 
 /* ---------------- upload ---------------- */
 const drop = $("drop");
+// Ask people to sign in before they pick a file, not after.
+drop.addEventListener("click", (e) => {
+  if (needsSignIn()) { e.preventDefault(); openAuth("signup", "Create a free account to turn your own PDFs into study sets. The sample works without one."); }
+});
 $("file").addEventListener("change", (e) => e.target.files[0] && handleFile(e.target.files[0]));
 for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
 for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
-drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+drop.addEventListener("drop", (e) => {
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  if (needsSignIn()) return openAuth("signup", "Create a free account to turn your own PDFs into study sets. The sample works without one.");
+  handleFile(f);
+});
+// The sample uses a study set made by the AI in advance, so it's instant, free and needs no account.
 $("sample").addEventListener("click", async () => {
-  const res = await fetch("samples/photosynthesis.pdf");
-  handleFile(new File([await res.blob()], "Photosynthesis – study guide.pdf", { type: "application/pdf" }));
+  const [pdf, set] = await Promise.all([
+    fetch("samples/photosynthesis.pdf").then((r) => r.blob()),
+    fetch("samples/photosynthesis-set.json").then((r) => r.json()).catch(() => null),
+  ]);
+  handleFile(new File([pdf], "Photosynthesis – study guide.pdf", { type: "application/pdf" }), set);
 });
 // The landing page's "Try the sample" button links to app.html#sample.
 if (location.hash === "#sample") {
@@ -78,7 +207,7 @@ async function extractText(buffer) {
   return { text: text.trim(), pages: doc.numPages, truncatedAt };
 }
 
-async function handleFile(file) {
+async function handleFile(file, preset = null) {
   $("up-error").hidden = true;
   if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return uploadError("Please choose a PDF file.");
   if (file.size > MAX_BYTES) return uploadError("That PDF is bigger than 50 MB. Try splitting it into smaller parts.");
@@ -105,17 +234,26 @@ async function handleFile(file) {
     ? `This PDF is long, so only the first ${doc.truncatedAt} of ${doc.pages} pages will be used.`
     : "Longer documents can take up to a minute.";
 
-  let set;
-  try {
-    const res = await fetch("/api/study", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, text: doc.text }),
-    });
-    set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-    if (!res.ok || set.error) throw new Error(set.error || "Something went wrong. Please try again.");
-  } catch (err) {
-    return uploadError(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message);
+  let set = preset ? { demo: false, ...preset } : null;
+  if (!set) {
+    await ready;
+    try {
+      const res = await auth.authFetch("/api/study", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, text: doc.text }),
+      });
+      set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
+      if (!res.ok || set.error) {
+        if (handleAuthError(set)) return uploadError("Please sign in first, then upload your PDF again.");
+        throw new Error(set.error || "Something went wrong. Please try again.");
+      }
+    } catch (err) {
+      return uploadError(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message);
+    }
+    renderAccount();
+  } else {
+    await new Promise((r) => setTimeout(r, 600)); // let the progress steps show briefly
   }
   setStep("s-ai", "done");
   setStep("s-done", "done");
@@ -398,12 +536,16 @@ const chat = {
     bot.classList.add("typing");
     let answer = "";
     try {
-      const res = await fetch("/api/chat", {
+      const res = await auth.authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40) }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong.");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        if (handleAuthError(body)) throw new Error("Please sign in to ask the AI tutor. It's free.");
+        throw new Error(body.error || "Something went wrong.");
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       for (;;) {
@@ -426,6 +568,7 @@ const chat = {
     bot.classList.remove("typing");
     state.chat.push({ role: "assistant", content: answer || "…" });
     save();
+    renderAccount();
     this.busy = false;
     $("send").disabled = false;
   },

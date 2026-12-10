@@ -1,8 +1,9 @@
 // POST /api/chat  { title, text, messages: [{role, content}] }  ->  streamed plain text (Markdown)
 import {
-  MAX_CHAT_TURNS, MAX_QUESTION_CHARS, MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, provider,
+  MAX_CHAT_TURNS, MAX_QUESTION_CHARS, MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json, provider,
 } from "./_lib.js";
 import { geminiChat } from "./_gemini.js";
+import { guard } from "./_quota.js";
 import { demoAnswer } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
@@ -64,8 +65,14 @@ export async function POST(request) {
     });
   }
 
+  const quota = await guard(request, "chat");
+  if (quota.error) return json(quota.error.body, quota.error.status);
+
   if (provider() === "gemini") {
-    return textStream((write) => geminiChat(INSTRUCTIONS, body.title, body.text, body.messages, write));
+    return textStream(async (write) => {
+      await geminiChat(INSTRUCTIONS, body.title, body.text, body.messages, write);
+      await quota.record();
+    });
   }
 
   return textStream(async (write) => {
@@ -83,5 +90,6 @@ export async function POST(request) {
     }
     const final = await stream.finalMessage();
     if (final.stop_reason === "refusal") write("\n\nSorry, I can't help with that one. Try asking another way.");
+    else await quota.record();
   });
 }

@@ -128,3 +128,71 @@ test("gemini retries a busy model, then falls back to the lighter one", async ()
     assert.match(calls[2].url, /gemini-flash-lite-latest/);
   });
 });
+
+// Sign-in and daily limit, with a fake Supabase server.
+async function withFakeSupabase(quotaReply, run) {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: { overview: "Hi.", key_points: [], key_terms: [] }, flashcards: [], quiz: [] }) }] }, finishReason: "STOP" }] };
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    calls.push({ url, init });
+    if (url.includes("/rpc/quota_check")) return quotaReply(init);
+    if (url.includes("/rpc/quota_use")) return new Response(null, { status: 204 });
+    return Response.json(ok);
+  };
+  try {
+    await run(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+}
+const authed = (body, token = "user-token") =>
+  new Request("http://x/api", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+
+test("with sign-in on, the AI needs a signed-in user", async () => {
+  await withFakeSupabase(() => new Response("{}", { status: 401 }), async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const noToken = await POST(post({ title: "P", text: TEXT }));
+    assert.equal(noToken.status, 401);
+    assert.equal((await noToken.json()).code, "auth");
+    const badToken = await POST(authed({ title: "P", text: TEXT }, "expired"));
+    assert.equal(badToken.status, 401);
+    assert.ok(!calls.some((c) => c.url.includes("googleapis")), "no AI call without sign-in");
+  });
+});
+
+test("a signed-in user within the limit gets a study set and it is counted", async () => {
+  await withFakeSupabase(() => Response.json({ allowed: true, studies: 1, chats: 0, study_limit: 5, chat_limit: 30 }), async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(authed({ title: "P", text: TEXT }));
+    assert.equal(res.status, 200);
+    const check = calls.find((c) => c.url.endsWith("/rpc/quota_check"));
+    assert.equal(check.init.headers.Authorization, "Bearer user-token");
+    assert.equal(check.init.headers.apikey, "pub");
+    assert.ok(calls.some((c) => c.url.endsWith("/rpc/quota_use")), "use is recorded");
+  });
+});
+
+test("over the daily limit gets a friendly 429 and no AI call", async () => {
+  await withFakeSupabase(() => Response.json({ allowed: false, studies: 30, chats: 30, study_limit: 5, chat_limit: 30 }), async (calls) => {
+    const { POST } = await import("../api/chat.js");
+    const res = await POST(authed({ title: "P", text: TEXT, messages: [{ role: "user", content: "Hi" }] }));
+    assert.equal(res.status, 429);
+    const body = await res.json();
+    assert.equal(body.code, "limit");
+    assert.match(body.error, /30 free questions/);
+    assert.ok(!calls.some((c) => c.url.includes("googleapis")));
+  });
+});
+
+test("status shares only the public Supabase settings", async () => {
+  await withFakeSupabase(() => Response.json({}), async () => {
+    const { GET } = await import("../api/status.js");
+    const s = await GET().json();
+    assert.deepEqual(s.auth, { url: "https://sb.test", key: "pub" });
+    assert.equal(s.ai, "gemini");
+  });
+});

@@ -1,0 +1,197 @@
+{
+ "summary": {
+  "overview": "This study guide explains photosynthesis, the vital process by which plants, algae, and some bacteria use light energy to turn carbon dioxide and water into glucose and oxygen. It covers where the process takes place in plant cells, the two linked stages (light-dependent reactions and the Calvin cycle), and what plants do with the produced glucose. Additionally, it outlines the limiting factors that affect the rate of photosynthesis and explains why the process is crucial for life on Earth.",
+  "key_points": [
+   "Photosynthesis is the process where green plants, algae, and some bacteria use light energy to turn carbon dioxide and water into glucose and oxygen.",
+   "Chloroplasts are the plant cell structures where photosynthesis occurs, containing the green pigment chlorophyll which absorbs light energy.",
+   "Leaves are specially adapted for photosynthesis with a broad, thin shape and stomata that regulate gas exchange and water loss.",
+   "The first stage consists of light-dependent reactions in the thylakoid membranes, which use light energy to split water and produce ATP, NADPH, and oxygen.",
+   "The second stage is the Calvin cycle in the stroma, where the enzyme RuBisCO uses ATP and NADPH to fix carbon dioxide into glucose.",
+   "Plants use the glucose they produce for respiration, storing it as starch, building cell walls with cellulose, and making proteins with nitrates.",
+   "The rate of photosynthesis is limited by the shortest supply of light intensity, carbon dioxide concentration, or temperature.",
+   "Photosynthesis matters because it provides food for almost every food chain, releases oxygen for aerobic respiration, and regulates the climate by removing carbon dioxide."
+  ],
+  "key_terms": [
+   {
+    "term": "Photosynthesis",
+    "definition": "The process by which green plants, algae and some bacteria use light energy to turn carbon dioxide and water into glucose and oxygen."
+   },
+   {
+    "term": "Chloroplast",
+    "definition": "A small structure inside plant cells where photosynthesis takes place."
+   },
+   {
+    "term": "Chlorophyll",
+    "definition": "The green pigment inside chloroplasts that absorbs light energy."
+   },
+   {
+    "term": "Thylakoids",
+    "definition": "Stacks of flattened discs inside each chloroplast whose membranes hold chlorophyll and host the light-dependent reactions."
+   },
+   {
+    "term": "Stroma",
+    "definition": "The fluid that surrounds the thylakoids where the second stage of photosynthesis takes place."
+   },
+   {
+    "term": "Stomata",
+    "definition": "Tiny pores on the underside of leaves that let carbon dioxide in and oxygen out."
+   },
+   {
+    "term": "Guard cells",
+    "definition": "Cells that open and close the stomata, which also controls how much water the plant loses."
+   },
+   {
+    "term": "Photolysis",
+    "definition": "The process where light energy splits water molecules during the light-dependent reactions."
+   },
+   {
+    "term": "Calvin cycle",
+    "definition": "The second stage of photosynthesis, taking place in the stroma, where carbon dioxide is fixed into organic molecules to build glucose."
+   },
+   {
+    "term": "Limiting factor",
+    "definition": "The condition that is in shortest supply and so stops the rate of photosynthesis from increasing."
+   }
+  ]
+ },
+ "flashcards": [
+  {
+   "front": "What are the reactants of photosynthesis?",
+   "back": "Carbon dioxide and water, in the presence of light and chlorophyll."
+  },
+  {
+   "front": "What are the products of photosynthesis?",
+   "back": "Glucose and oxygen."
+  },
+  {
+   "front": "What is chlorophyll and why do leaves look green?",
+   "back": "Chlorophyll is a green pigment inside chloroplasts that absorbs mostly red and blue light and reflects green light."
+  },
+  {
+   "front": "What are stomata?",
+   "back": "Tiny pores on the underside of leaves that let carbon dioxide in and oxygen out."
+  },
+  {
+   "front": "What do guard cells do?",
+   "back": "They open and close the stomata, which also controls how much water the plant loses."
+  },
+  {
+   "front": "Where do the light-dependent reactions take place?",
+   "back": "In the thylakoid membranes inside the chloroplasts."
+  },
+  {
+   "front": "What is photolysis?",
+   "back": "The process where light energy splits water molecules during the light-dependent reactions, releasing oxygen."
+  },
+  {
+   "front": "Where does the Calvin cycle take place?",
+   "back": "In the stroma, the fluid surrounding the thylakoids."
+  },
+  {
+   "front": "What is the function of the enzyme RuBisCO?",
+   "back": "It fixes carbon dioxide from the air into organic molecules during the Calvin cycle."
+  },
+  {
+   "front": "Why do plants convert glucose into starch for storage?",
+   "back": "Because starch is insoluble and does not affect the water balance of cells."
+  },
+  {
+   "front": "What are the three main limiting factors of photosynthesis?",
+   "back": "Light intensity, carbon dioxide concentration, and temperature."
+  },
+  {
+   "front": "What happens to plant enzymes at temperatures above about 40 degrees Celsius?",
+   "back": "They begin to denature, causing the rate of photosynthesis to fall sharply."
+  }
+ ],
+ "quiz": [
+  {
+   "question": "What are the primary inputs required for photosynthesis?",
+   "options": [
+    "Glucose and oxygen",
+    "Carbon dioxide, water, light, and chlorophyll",
+    "Nitrogen, starch, and heat",
+    "ATP, NADPH, and cellulose"
+   ],
+   "answer_index": 1,
+   "explanation": "According to the document, photosynthesis needs light, water, carbon dioxide, and chlorophyll to produce glucose and oxygen."
+  },
+  {
+   "question": "Why do plant leaves appear green?",
+   "options": [
+    "Because chlorophyll absorbs green light and reflects red light.",
+    "Because chlorophyll absorbs mostly red and blue light and reflects green light.",
+    "Because chloroplasts are filled with green water.",
+    "Because stomata release green pigment into the air."
+   ],
+   "answer_index": 1,
+   "explanation": "Chlorophyll absorbs mostly red and blue light and reflects green light, which is why leaves look green."
+  },
+  {
+   "question": "What is the role of stomata on a plant leaf?",
+   "options": [
+    "To absorb sunlight directly for the Calvin cycle",
+    "To store excess glucose as starch",
+    "To let carbon dioxide in and oxygen out",
+    "To produce the green pigment chlorophyll"
+   ],
+   "answer_index": 2,
+   "explanation": "Stomata are tiny pores on the underside of leaves that let carbon dioxide in and oxygen out."
+  },
+  {
+   "question": "What occurs during the process of photolysis in the light-dependent reactions?",
+   "options": [
+    "Light energy splits water molecules, releasing oxygen.",
+    "Carbon dioxide is fixed into glucose.",
+    "Starch is broken down into cellulose.",
+    "Enzymes denature at high temperatures."
+   ],
+   "answer_index": 0,
+   "explanation": "Photolysis is the process where light energy splits water molecules, releasing oxygen as a waste product and producing ATP and NADPH."
+  },
+  {
+   "question": "Where does the Calvin cycle take place, and what does it require?",
+   "options": [
+    "In the thylakoids; it requires direct sunlight.",
+    "In the stroma; it does not need light directly but depends on ATP and NADPH from the first stage.",
+    "In the guard cells; it requires high concentrations of oxygen.",
+    "In the cell wall; it requires cellulose and nitrates."
+   ],
+   "answer_index": 1,
+   "explanation": "The Calvin cycle takes place in the stroma and does not need light directly, but it depends on the ATP and NADPH made in the first stage."
+  },
+  {
+   "question": "Why do plants convert some of their glucose into starch for storage?",
+   "options": [
+    "Starch strengthens the plant's cell walls.",
+    "Starch can be broken down to release nitrogen.",
+    "Starch is insoluble and does not affect the water balance of cells.",
+    "Starch directly powers the light-dependent reactions."
+   ],
+   "answer_index": 2,
+   "explanation": "Plants convert glucose into starch for storage because starch is insoluble and does not affect the water balance of cells."
+  },
+  {
+   "question": "What happens to the rate of photosynthesis when the temperature rises above roughly 40 degrees Celsius in many plants?",
+   "options": [
+    "It increases continuously without stopping.",
+    "It stays completely constant.",
+    "Enzymes begin to denature and the rate falls sharply.",
+    "It shifts entirely from the stroma to the thylakoids."
+   ],
+   "answer_index": 2,
+   "explanation": "Above about 40 degrees Celsius in many plants, enzymes begin to denature and the rate falls sharply."
+  },
+  {
+   "question": "How do photosynthesis and respiration interact in a healthy plant during the day?",
+   "options": [
+    "The plant only respires and gives out carbon dioxide.",
+    "The plant usually photosynthesises faster than it respires, taking in carbon dioxide overall.",
+    "Respiration stops completely because photosynthesis replaces it.",
+    "Photosynthesis and respiration occur at the exact same rate, balancing gases completely."
+   ],
+   "answer_index": 1,
+   "explanation": "During the day, a healthy plant usually photosynthesises faster than it respires, so it takes in carbon dioxide overall."
+  }
+ ]
+}
