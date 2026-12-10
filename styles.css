@@ -604,3 +604,9 @@ section[id] { scroll-margin-top: 84px; }
 .legal li { margin: 6px 0; }
 .legal a { color: var(--accent-ink); }
 .google-box { display: flex; justify-content: center; min-height: 44px; color: var(--muted); font-size: .85rem; }
+
+/* quick (no-AI) study set notice */
+.backup-banner { align-items: center; flex-wrap: wrap; }
+.backup-banner .grow { flex: 1 1 260px; }
+.backup-banner .err { display: block; margin-top: 4px; font-weight: 600; }
+.backup-banner .btn { flex: 0 0 auto; }

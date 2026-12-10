@@ -1,5 +1,5 @@
-// Demo mode: builds a study set from the document with simple text heuristics (no AI),
-// so the whole app can be tried before an API key is added. Output is labelled as demo.
+// Builds a study set from the document with simple text heuristics (no AI). Used in demo mode
+// (no AI key yet) and as the quick backup when the AI is busy or fails.
 
 const STOP = new Set(("a an the and or but if then else of to in on at by for with from as is are was were be been being " +
   "this that these those it its into than too very can could should would may might must will shall do does did done " +
@@ -46,7 +46,7 @@ function rankSentences(sents, freq) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const trimEnd = (s) => s.replace(/[\s,;:]+$/, "");
 
-export function demoStudySet(title, text) {
+export function demoStudySet(title, text, quick = false) {
   const sents = sentences(text);
   const freq = frequencies(text);
   const ranked = rankSentences(sents, freq);
@@ -103,6 +103,22 @@ export function demoStudySet(title, text) {
     });
   }
 
+  if (quick) {
+    // Backup for a busy AI: a short overview from the document's own key sentences.
+    const best = ranked.slice(0, 10).sort((a, b) => a.i - b.i).map((r) => r.s);
+    return {
+      demo: false,
+      backup: true,
+      summary: {
+        overview: best.slice(0, 3).join(" ") || `Key ideas from "${title || "your document"}".`,
+        key_points: best.slice(3).length ? best.slice(3) : best,
+        key_terms: defs.slice(0, 8),
+      },
+      flashcards,
+      quiz,
+    };
+  }
+
   return {
     demo: true,
     summary: {
@@ -130,4 +146,23 @@ export function demoAnswer(text, question) {
     return "**Demo mode** (no AI connected yet). I couldn't find a passage in the document that matches your question. Try using words that appear in the document.";
   }
   return `**Demo mode** (no AI connected yet). Here are the passages that best match your question:\n\n${best.join("\n\n")}\n\nWith AI connected, I'll explain the answer in plain words instead.`;
+}
+
+/** Study set made on our own server, without AI, for when the AI is busy. */
+export function quickStudySet(title, text) {
+  return demoStudySet(title, text, true);
+}
+
+/** Chat answer without AI, for when the AI is busy: the passages that best match the question. */
+export function quickAnswer(text, question) {
+  const q = new Set(words(question));
+  const best = sentences(text)
+    .map((s) => ({ s, hits: words(s).filter((w) => q.has(w)).length }))
+    .filter((r) => r.hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, 3)
+    .map((r) => `> ${r.s}`);
+  const note = "⚡ *The AI tutor is busy right now, so this quick answer was taken straight from your PDF. Ask again in a minute for a full explanation.*";
+  if (!best.length) return `${note}\n\nI couldn't find a part of your PDF that matches this question. Try using words that appear in the document.`;
+  return `${note}\n\nHere is what your PDF says about it:\n\n${best.join("\n\n")}`;
 }

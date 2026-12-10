@@ -1,8 +1,8 @@
 // POST /api/study  { title, text }  ->  { summary, flashcards, quiz, demo }
 import { MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json, provider } from "./_lib.js";
-import { geminiStudySet } from "./_gemini.js";
+import { GeminiError, geminiStudySet } from "./_gemini.js";
 import { guard } from "./_quota.js";
-import { demoStudySet } from "./_demo.js";
+import { demoStudySet, quickStudySet } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
 
@@ -101,6 +101,13 @@ export async function POST(request) {
   const quota = await guard(request, "study");
   if (quota.error) return json(quota.error.body, quota.error.status);
 
+  // When the AI is busy or its answer is unusable, the site makes a quick set itself
+  // from the PDF's own sentences. It isn't counted against the daily limit.
+  const backup = (why) => {
+    console.error("study: using the quick backup set:", why);
+    return json(quickStudySet(body.title, body.text));
+  };
+
   try {
     if (provider() === "gemini") {
       const usable = (raw) => {
@@ -123,17 +130,16 @@ export async function POST(request) {
     });
 
     if (response.stop_reason === "refusal") return fail("The AI declined to work with this document.", 422);
-    if (response.stop_reason === "max_tokens") return fail("The study set came out too long. Try a shorter PDF.", 422);
+    if (response.stop_reason === "max_tokens") return backup("max_tokens");
 
     const textBlock = response.content.find((b) => b.type === "text");
     const set = cleanSet(JSON.parse(textBlock.text));
-    if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
+    if (!set) return backup("unreadable");
     await quota.record();
     return json({ demo: false, ...set });
   } catch (error) {
-    if (error instanceof SyntaxError) return fail("The AI's answer couldn't be read. Please try again.", 502);
-    console.error("study error", error);
-    const [message, status] = apiErrorMessage(error);
-    return fail(message, status);
+    // The AI refusing the document is the only failure the backup doesn't paper over.
+    if (error instanceof GeminiError && error.status === 422) return fail(apiErrorMessage(error)[0], 422);
+    return backup(error);
   }
 }

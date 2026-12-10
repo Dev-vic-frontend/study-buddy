@@ -109,7 +109,7 @@ test("gemini study set is used when its key is set, and bad quiz items are dropp
   });
 });
 
-test("gemini chat streams text and rate limits get a friendly message", async () => {
+test("gemini chat streams text, and a busy AI gets the quick backup instead of an error", async () => {
   const sse = 'data: {"candidates":[{"content":{"parts":[{"text":"In the "}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"stroma."}]}}]}\n\n';
   await withFakeGemini(() => new Response(sse), async () => {
     const { POST } = await import("../api/chat.js");
@@ -117,11 +117,47 @@ test("gemini chat streams text and rate limits get a friendly message", async ()
     assert.equal(await res.text(), "In the stroma.");
   });
   await withFakeGemini(() => new Response("quota", { status: 429 }), async () => {
-    const { POST } = await import("../api/study.js");
-    const res = await POST(post({ title: "P", text: TEXT }));
-    assert.equal(res.status, 429);
-    assert.match((await res.json()).error, /busy/);
+    const study = await import("../api/study.js");
+    const res = await study.POST(post({ title: "P", text: TEXT }));
+    assert.equal(res.status, 200);
+    const set = await res.json();
+    assert.equal(set.backup, true);
+    assert.equal(set.demo, false);
+    assert.ok(set.summary.overview.length > 40 && !/demo/i.test(set.summary.overview));
+    assert.ok(set.summary.key_points.length > 0 && set.flashcards.length > 0 && set.quiz.length > 0);
+    for (const q of set.quiz) assert.equal(q.options[q.answer_index] && q.options.length, 4);
+
+    const chat = await import("../api/chat.js");
+    const reply = await (await chat.POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "What does chlorophyll do?" }] }))).text();
+    assert.match(reply, /busy/);
+    assert.match(reply, /chlorophyll/i);
   });
+});
+
+test("the quick backup is not counted against the daily limit", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.GEMINI_API_KEY = "test-key";
+  process.env.SUPABASE_URL = "https://sb.test";
+  process.env.SUPABASE_ANON_KEY = "pk";
+  const used = [];
+  globalThis.fetch = async (url) => {
+    url = String(url);
+    if (url.includes("quota_check")) return Response.json({ allowed: true, studies: 0, chats: 0, study_limit: 5, chat_limit: 30 });
+    if (url.includes("quota_use")) { used.push(url); return Response.json(null); }
+    return new Response("busy", { status: 503 });
+  };
+  try {
+    const { POST } = await import("../api/study.js");
+    const req = new Request("http://x/api/study", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer t" }, body: JSON.stringify({ title: "P", text: TEXT }) });
+    const res = await POST(req);
+    assert.equal((await res.json()).backup, true);
+    assert.equal(used.length, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+  }
 });
 
 test("gemini retries a busy model, then falls back to the lighter one", async () => {

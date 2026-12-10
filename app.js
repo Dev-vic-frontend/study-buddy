@@ -330,7 +330,10 @@ function openStudy() {
     `🃏 ${set.flashcards.length} flashcards`,
     `✅ ${set.quiz.length} questions`,
     set.demo ? "🧪 demo mode" : null,
+    set.backup ? "⚡ quick version" : null,
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
+  $("backup-banner").hidden = !set.backup;
+  $("retry-msg").hidden = true;
   renderProgress();
   renderSummary(set.summary);
   cards.start(set.flashcards);
@@ -339,6 +342,38 @@ function openStudy() {
   selectTab("tab-summary");
   show("study");
 }
+
+/* Quick (no-AI) set: ask the AI again and swap in its set if it answers this time. */
+$("retry-ai").addEventListener("click", async () => {
+  const btn = $("retry-ai");
+  const msg = $("retry-msg");
+  btn.disabled = true;
+  btn.textContent = "Asking the AI…";
+  msg.hidden = true;
+  try {
+    const res = await auth.authFetch("/api/study", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: state.title, text: state.text }),
+    });
+    const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer." }));
+    if (!res.ok || set.error) {
+      if (handleAuthError(set)) throw new Error("Please sign in first.");
+      throw new Error(set.error || "Something went wrong.");
+    }
+    if (set.backup) throw new Error("The AI is still busy. Your quick version is still here. Try again in a minute.");
+    state = { ...state, set, mastered: [], best: null };
+    save();
+    openStudy();
+    renderAccount();
+  } catch (err) {
+    msg.textContent = " " + (err.message === "Failed to fetch" ? "Couldn't reach the server." : err.message);
+    msg.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Try the AI again";
+  }
+});
 
 /* tabs (with arrow-key support) */
 const tabs = [...document.querySelectorAll(".tab")];

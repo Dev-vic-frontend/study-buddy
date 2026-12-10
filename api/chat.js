@@ -2,9 +2,9 @@
 import {
   MAX_CHAT_TURNS, MAX_QUESTION_CHARS, MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json, provider,
 } from "./_lib.js";
-import { geminiChat } from "./_gemini.js";
+import { GeminiError, geminiChat } from "./_gemini.js";
 import { guard } from "./_quota.js";
-import { demoAnswer } from "./_demo.js";
+import { demoAnswer, quickAnswer } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
 
@@ -68,14 +68,28 @@ export async function POST(request) {
   const quota = await guard(request, "chat");
   if (quota.error) return json(quota.error.body, quota.error.status);
 
+  // If the AI fails before saying anything (busy, down), answer from the PDF instead.
+  // Not counted against the daily limit. A failure mid-answer still shows the error.
+  const withBackup = (produce) => textStream(async (write) => {
+    let wrote = false;
+    const tracked = (t) => { wrote = true; write(t); };
+    try {
+      await produce(tracked);
+    } catch (error) {
+      if (wrote || (error instanceof GeminiError && error.status === 422)) throw error;
+      console.error("chat: using the quick backup answer:", error);
+      write(quickAnswer(body.text, body.messages.at(-1).content));
+    }
+  });
+
   if (provider() === "gemini") {
-    return textStream(async (write) => {
+    return withBackup(async (write) => {
       await geminiChat(INSTRUCTIONS, body.title, body.text, body.messages, write);
       await quota.record();
     });
   }
 
-  return textStream(async (write) => {
+  return withBackup(async (write) => {
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 8000,

@@ -110,6 +110,16 @@
       <button class="btn btn-ghost btn-sm" id="new-doc" type="button">＋ New PDF</button>
     </div>
 
+    <div class="banner backup-banner" id="backup-banner" role="note" hidden>
+      <span aria-hidden="true">⚡</span>
+      <div class="grow">
+        <strong>The AI was busy, so we made this quick version for you.</strong>
+        It's built from your PDF's own sentences. For a full AI study set, try again in a minute.
+        <span class="err" id="retry-msg" hidden></span>
+      </div>
+      <button class="btn btn-sm" id="retry-ai" type="button">Try the AI again</button>
+    </div>
+
     <div class="pstrip" aria-label="Your progress">
       <div class="pstat"><span class="ps-ico streak-ico" aria-hidden="true">🔥</span><div><b id="ps-streak">0 days</b><small>Study streak</small></div></div>
       <div class="pstat grow"><span class="ps-ico" aria-hidden="true">🧠</span><div class="ps-mastery"><div class="ps-row"><b id="ps-mastered">0 / 0</b><small>cards mastered</small></div><div class="ps-bar"><i id="ps-bar"></i></div></div></div>
