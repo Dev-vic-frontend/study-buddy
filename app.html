@@ -152,12 +152,13 @@
       <button class="tab" role="tab" id="tab-cards" aria-label="Flashcards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🃏</span><span><span class="tl-long">Flashcards</span><span class="tl-short">Cards</span></span></button>
       <button class="tab" role="tab" id="tab-quiz" aria-controls="p-quiz" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">✅</span><span>Quiz</span></button>
       <button class="tab" role="tab" id="tab-exam" aria-controls="p-exam" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📝</span><span>Exam</span></button>
+      <button class="tab" role="tab" id="tab-past" aria-label="Past questions" aria-controls="p-past" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📄</span><span>Past Qs</span></button>
       <button class="tab" role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📅</span><span>Plan</span></button>
       <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">💬</span><span>Ask</span></button>
     </div>
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
-      <div class="sum-actions"><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
+      <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
       <div class="card"><h2>In a nutshell</h2><p class="overview" id="overview"></p></div>
       <div class="card" id="chapters-card" hidden>
         <div class="ch-head"><h2>Chapter by chapter</h2><button class="btn btn-ghost btn-sm" id="ch-toggle" type="button">Close all</button></div>
@@ -174,7 +175,7 @@
     </div>
 
     <div class="panel" id="p-cards" role="tabpanel" aria-labelledby="tab-cards" hidden>
-      <div class="sum-actions"><button class="btn btn-ghost btn-sm" id="cards-pdf" type="button">⬇️ Download flashcards as PDF</button></div>
+      <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="cards-listen" type="button">🎧 Listen to all cards</button><button class="btn btn-ghost btn-sm" id="cards-pdf" type="button">⬇️ Download flashcards as PDF</button></div>
       <div class="fc-wrap" id="fc"></div>
     </div>
 
@@ -185,6 +186,10 @@
 
     <div class="panel" id="p-exam" role="tabpanel" aria-labelledby="tab-exam" hidden>
       <div class="quiz-wrap" id="exam"></div>
+    </div>
+
+    <div class="panel" id="p-past" role="tabpanel" aria-labelledby="tab-past" hidden>
+      <div class="quiz-wrap pq" id="past"></div>
     </div>
 
     <div class="panel" id="p-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
@@ -228,6 +233,15 @@
     </div>
   </section>
 </main>
+
+<div class="reader-bar" id="reader-bar" role="region" aria-label="Reading aloud" hidden>
+  <span class="rb-ico" aria-hidden="true">🔊</span>
+  <span class="rb-text" id="rb-text" aria-live="polite">Reading aloud</span>
+  <label class="rb-speed"><span class="sr-only">Reading speed</span>
+    <select id="rb-speed"><option value="0.8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select>
+  </label>
+  <button class="btn btn-sm" id="rb-stop" type="button">⏹ Stop</button>
+</div>
 
 <script type="module" src="app.js"></script>
 </body>

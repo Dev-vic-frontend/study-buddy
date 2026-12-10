@@ -53,32 +53,25 @@ export function stopSpeaking() {
   current = null;
 }
 
-/**
- * Reads text aloud one sentence at a time (long utterances get cut off in some browsers).
- * onEnd(finished) runs once, when it ends or is stopped.
- */
-export function speak(text, onEnd = () => {}) {
-  stopSpeaking();
+/** Reads text aloud one sentence at a time; returns { stop() }. Doesn't touch `current`. */
+function say(text, onEnd) {
   const parts = sentences(toSpeech(text));
-  if (!synth || !parts.length) { onEnd(false); return; }
+  if (!synth || !parts.length) { onEnd(false); return { stop() {} }; }
   let i = 0, stopped = false, timer = 0;
   const done = (finished) => {
     if (stopped) return;
     stopped = true;
     clearTimeout(timer);
     synth.cancel();
-    if (current === me) current = null;
     onEnd(finished);
   };
-  const me = { stop: () => done(false) };
-  current = me;
-  const rate = Number(localStorage.getItem("sb-rate")) || 1;
   const next = () => {
     if (stopped) return;
     if (i >= parts.length) return done(true);
     const u = new SpeechSynthesisUtterance(parts[i++]);
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
+    const rate = Number(localStorage.getItem("sb-rate")) || 1;
     u.rate = rate;
     let moved = false;
     const go = () => { if (!moved) { moved = true; clearTimeout(timer); next(); } };
@@ -90,7 +83,50 @@ export function speak(text, onEnd = () => {}) {
   };
   synth.cancel();
   setTimeout(next, 60);
+  return { stop: () => done(false) };
 }
+
+/**
+ * Reads text aloud one sentence at a time (long utterances get cut off in some browsers).
+ * onEnd(finished) runs once, when it ends or is stopped.
+ */
+export function speak(text, onEnd = () => {}) {
+  speakSteps([{ text }], { onEnd });
+}
+
+/**
+ * Reads several pieces in turn, with a pause after each (time to think before a flashcard's answer).
+ * steps: [{ text, pause (ms) }]. onStep(i) runs as each piece starts; onEnd(finished) once at the end.
+ */
+export function speakSteps(steps, { onStep = () => {}, onEnd = () => {} } = {}) {
+  stopSpeaking();
+  let i = 0, inner = null, timer = 0, over = false;
+  const finish = (finished) => {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    inner?.stop();
+    if (current === me) current = null;
+    onEnd(finished);
+  };
+  const me = { stop: () => finish(false) };
+  current = me;
+  if (!synth) { finish(false); return; }
+  const next = () => {
+    if (over) return;
+    if (i >= steps.length) return finish(true);
+    const s = steps[i];
+    onStep(i++);
+    inner = say(s.text, () => {
+      inner = null;
+      if (!over) timer = setTimeout(next, s.pause || 0);
+    });
+  };
+  next();
+}
+
+/** True while something is being read aloud. */
+export const speaking = () => current != null;
 
 export const canRecord = !!(W.navigator?.mediaDevices?.getUserMedia && W.MediaRecorder);
 export const MAX_SECONDS = 60;

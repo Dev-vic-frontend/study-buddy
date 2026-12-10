@@ -966,3 +966,63 @@ section[id] { scroll-margin-top: 84px; }
   .plan-count b { font-size: 2.4rem; }
 }
 @media (max-width: 400px) { .tab { font-size: .7rem; } }
+
+/* ---------- read aloud ---------- */
+.sum-actions { gap: 8px; flex-wrap: wrap; }
+.ch-listen { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); font-size: .95rem; cursor: pointer; display: grid; place-items: center; }
+.ch-listen + * { margin-left: 0; }
+.chapter > summary:has(.ch-listen)::after { margin-left: 4px; }
+.ch-listen:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ch-listen.on { background: var(--accent); border-color: var(--accent); }
+.chapter.reading { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.reader-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 10px; width: min(560px, calc(100% - 24px)); padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--accent); box-shadow: var(--shadow, 0 10px 30px rgba(0,0,0,.18)); }
+.reader-bar[hidden] { display: none; }
+.rb-ico { font-size: 1.2rem; animation: rb-pulse 1.4s ease-in-out infinite; }
+@keyframes rb-pulse { 50% { transform: scale(1.18); } }
+.rb-text { flex: 1; min-width: 0; font-weight: 700; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-speed select { font: inherit; font-size: .85rem; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); }
+.fc-listen { text-align: center; display: grid; gap: 14px; padding: 28px 22px; }
+.fcl-top { margin: 0; font-weight: 800; color: var(--accent-ink); }
+.fcl-q { font-size: 1.25rem; font-weight: 800; }
+.fcl-a { font-size: 1.05rem; padding: 14px; border-radius: 14px; background: var(--accent-soft); }
+.fcl-a.wait { color: var(--muted); font-style: italic; background: var(--bg-2); }
+.fc-listen .muted, .pq .muted { color: var(--muted); font-size: .88rem; margin: 0; }
+
+/* ---------- past questions ---------- */
+.pq { display: grid; gap: 14px; }
+.pq .card { margin: 0; }
+.pq-setup h2, .pq-top h2 { margin: 0 0 8px; }
+.pq-setup p { margin: 0 0 10px; }
+.pq-setup .hero-actions { margin-top: 14px; }
+.pq-type { display: grid; gap: 8px; margin-top: 14px; }
+.pq-type label { font-weight: 700; }
+.pq-text { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); resize: vertical; }
+.pq-type .btn { justify-self: start; }
+.pq-error { color: #dc2626; font-weight: 700; }
+.pq-list h3 { margin: 0 0 10px; }
+.pq-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pq-list li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+.pq-li-main { flex: 1; min-width: 0; display: grid; }
+.pq-li-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pq-li-main small { color: var(--muted); }
+.pq-work { text-align: center; padding: 34px 20px; }
+.pq-work h3 { margin: 12px 0 6px; }
+.spinner { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pq-top-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.pq-seg { margin-top: 12px; }
+.pq-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pq-num { font-weight: 800; color: var(--accent-ink); }
+.pq-q { white-space: pre-line; margin: 0 0 10px; font-weight: 600; line-height: 1.6; }
+.pq-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pq-actions .listen { margin-top: 0; }
+.pq-sol { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); line-height: 1.65; }
+.pq-tip { margin: 8px 0 0; color: var(--muted); }
+
+/* 8 tabs don't fit a phone: the bar scrolls sideways, and the open tab is kept in view */
+@media (max-width: 560px) {
+  .tabs { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; min-width: 58px; padding: 8px 8px; scroll-snap-align: start; }
+}
+body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }

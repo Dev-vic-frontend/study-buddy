@@ -17,14 +17,14 @@ export async function open(id) {
   return {
     id: r.id, title: r.title, text: r.doc_text, pages: r.pages, truncatedAt: r.truncated_at,
     set: r.study, chat: p.chat || [], mastered: p.mastered || [], best: p.best ?? null,
-    ...(p.srs ? { srs: p.srs } : {}), exams: p.exams || [], plan: p.plan || null, ...(p.files ? { files: p.files } : {}),
+    ...(p.srs ? { srs: p.srs } : {}), exams: p.exams || [], plan: p.plan || null, papers: p.papers || [], ...(p.files ? { files: p.files } : {}),
   };
 }
 
 const progressOf = (s) => ({
   chat: s.chat || [], mastered: s.mastered || [], best: s.best ?? null,
   srs: s.srs || null, total: s.set?.flashcards?.length || 0, exams: (s.exams || []).slice(-20),
-  plan: s.plan || null, files: s.files || null,
+  plan: s.plan || null, files: s.files || null, papers: (s.papers || []).slice(0, 6),
 });
 
 /** Saves a new study set and returns its id. */

@@ -623,3 +623,47 @@ test("study plan: chapters first, then practice, a light review the day before t
   const moved = plans.remakePlan(p, { chapters: ["Ch 1"], cards: 3, examDate: "2026-12-14", today });
   assert.equal(moved.days.at(-1).date, "2026-12-13");
 });
+
+test("past questions: every question solved, practice questions kept, counted as a study set only when it works", async () => {
+  const { POST, cleanPast, demoPast, pastDocument } = await import("../api/past.js");
+  const paper = "1. Solve dy/dx = 2xy given y(0) = 1.\n2a) Find the roots of x^2 - 5x + 6 = 0.\nb) Hence factorise it.";
+  const demo = await (await POST(post({ title: "P", paper, notes: TEXT }))).json();
+  assert.equal(demo.demo, true);
+  assert.deepEqual(demo.questions.map((q) => q.number), ["1", "2a", "b"]);
+  assert.equal(demoPast("Just one question with no number at all here").questions.length, 1);
+  assert.equal((await POST(post({ title: "P", paper: "short" }))).status, 400);
+  assert.ok(pastDocument("PAPER", "x".repeat(500_000)).length <= 400_000);
+
+  assert.equal(cleanPast({ questions: [{ question: "no answer" }], practice: [] }), null);
+  const good = cleanPast({
+    questions: [{ number: "1", question: "Q", topic: "T", steps: ["a", "", "b"], answer: "A", tip: "t" }, { question: "bad" }],
+    practice: [{ question: "P1", topic: "T", steps: ["s"], answer: "A1" }, { question: "x" }],
+  });
+  assert.equal(good.questions.length, 1);
+  assert.deepEqual(good.questions[0].steps, ["a", "b"]);
+  assert.deepEqual(good.practice, [{ question: "P1", topic: "T", steps: ["s"], answer: "A1" }]);
+
+  const solved = { questions: [{ number: "1", question: "Q", topic: "T", steps: ["s"], answer: "A", tip: "" }], practice: [] };
+  let gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(solved) }] }, finishReason: "STOP" }] });
+  const realFetch = globalThis.fetch;
+  const used = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes("/rpc/quota_check")) return Response.json({ studies: 0, chats: 0 });
+    if (url.includes("/rpc/quota_use")) { used.push(JSON.parse(init.body).kind); return new Response(null, { status: 204 }); }
+    return gemini();
+  };
+  try {
+    const res = await (await POST(authed({ title: "P", paper, notes: TEXT }))).json();
+    assert.equal(res.questions[0].answer, "A");
+    assert.deepEqual(used, ["study"]);
+    gemini = () => new Response("busy", { status: 503 });
+    const busy = await POST(authed({ title: "P", paper, notes: TEXT }));
+    assert.equal(busy.status, 503);
+    assert.equal(used.length, 1); // a failed paper isn't counted
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});

@@ -10,6 +10,7 @@ import * as srs from "./srs.js";
 import { ExamMode } from "./exam.js";
 import * as pdf from "./pdf.js";
 import * as plans from "./plan.js";
+import { PastPapers } from "./past.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -26,7 +27,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 
 /* ---------------- views ---------------- */
 function show(view) {
-  if (view !== "study") video?.pause();
+  if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   for (const v of ["upload", "work", "study"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
@@ -780,6 +781,7 @@ function openStudy() {
   cards.start(set.flashcards);
   quiz.start(set.quiz);
   exam.load();
+  pastQs.load();
   renderPlan();
   chat.restore();
   selectTab("tab-summary");
@@ -872,12 +874,18 @@ const video = new VideoLesson($("video"), { onFinish: () => studied() });
 const tabs = [...document.querySelectorAll(".tab")];
 function selectTab(id) {
   if (id !== "tab-video") video.pause();
-  if (id !== "tab-chat") { voice.stopSpeaking(); mic.cancel(); }
+  if (id !== tabs.find((t) => t.getAttribute("aria-selected") === "true")?.id) voice.stopSpeaking();
+  if (id !== "tab-chat") mic.cancel();
   for (const t of tabs) {
     const on = t.id === id;
     t.setAttribute("aria-selected", on);
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute("aria-controls")).hidden = !on;
+    // phones: the tab bar scrolls sideways, so keep the open tab in view
+    if (on && t.parentElement.scrollWidth > t.parentElement.clientWidth) {
+      const bar = t.parentElement;
+      bar.scrollTo({ left: t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
+    }
   }
 }
 tabs.forEach((t, i) => {
@@ -908,7 +916,7 @@ function renderSummary(s) {
   }));
   $("chapters").replaceChildren(...chs.map((c, i) => {
     const d = el("details", { className: "chapter", id: `ch-${i}`, open: true },
-      el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: c.title })),
+      el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: c.title }), chapterListen(i)),
       el("div", { className: "ch-body" },
         ...c.summary.split(/\n{2,}/).map((para) => el("p", { textContent: para.trim() })),
         c.points.length ? el("ul", { className: "ch-points" }, ...c.points.map((p) => el("li", { textContent: p }))) : "",
@@ -1552,6 +1560,162 @@ const mic = {
 $("mic").addEventListener("click", () => mic.start());
 $("rec-cancel").addEventListener("click", () => mic.cancel());
 if (!voice.canRecord) $("mic").title = "Voice notes don't work in this browser";
+
+/* ---------------- read aloud: the summary, a chapter, all flashcards ---------------- */
+let reading = null; // { kind, token } of the long reading shown in the bar at the bottom
+let readToken = 0;
+const rbSpeed = $("rb-speed");
+rbSpeed.value = String([0.8, 1, 1.2, 1.5].reduce((a, b) => (Math.abs(b - (Number(localStorage.getItem("sb-rate")) || 1)) < Math.abs(a - (Number(localStorage.getItem("sb-rate")) || 1)) ? b : a)));
+rbSpeed.addEventListener("change", () => localStorage.setItem("sb-rate", rbSpeed.value)); // used from the next sentence
+$("rb-stop").addEventListener("click", () => voice.stopSpeaking());
+if (!voice.canSpeak) $("sum-listen").hidden = $("cards-listen").hidden = true;
+
+function syncReadButtons() {
+  $("sum-listen").textContent = reading?.kind === "summary" ? "⏹ Stop reading" : "🔊 Read summary aloud";
+  $("cards-listen").textContent = reading?.kind === "cards" ? "⏹ Stop listening" : "🎧 Listen to all cards";
+  for (const b of document.querySelectorAll(".ch-listen")) {
+    const on = reading?.kind === `chapter-${b.dataset.i}`;
+    b.textContent = on ? "⏹" : "🔊";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-label", on ? "Stop reading" : "Listen to this chapter");
+  }
+}
+
+/** Reads steps aloud with the bar at the bottom (stop button and speed). */
+function readAloud(kind, steps, { label, onStep, onEnd } = {}) {
+  if (!voice.canSpeak) return toast("Reading aloud doesn't work in this browser. Try Chrome or Edge.", "⚠️");
+  const token = ++readToken;
+  voice.speakSteps(steps, {
+    onStep: (i) => { $("rb-text").textContent = label(i); onStep?.(i); },
+    onEnd: (finished) => {
+      if (reading?.token !== token) return;
+      reading = null;
+      $("reader-bar").hidden = true;
+      document.querySelectorAll(".chapter.reading").forEach((d) => d.classList.remove("reading"));
+      syncReadButtons();
+      onEnd?.(finished);
+    },
+  });
+  reading = { kind, token };
+  $("reader-bar").hidden = false;
+  syncReadButtons();
+}
+const toggleReading = (kind, start) => (reading?.kind === kind ? voice.stopSpeaking() : start());
+
+/** "Chapter 2: Cells" stays as it is; a plain "Cells" becomes "Chapter 2: Cells". */
+const chapterName = (c, i) => (/^(chapter|part|unit|section|topic|lecture|week)\b/i.test(c.title) ? c.title : `Chapter ${i + 1}: ${c.title}`);
+const chapterSpeech = (c, i) => [
+  `${chapterName(c, i)}.`,
+  c.summary,
+  c.points.length ? `Key points. ${c.points.join("\n")}` : "",
+  ...(c.worked_examples || []).map((w) => `Worked example. ${w.problem}\n${w.steps.join("\n")}\nThe answer is: ${w.answer}`),
+].filter(Boolean).join("\n");
+
+function readChapters(kind, from, to) {
+  const s = state.set.summary;
+  const chs = s.chapters || [];
+  const steps = [];
+  const at = []; // which chapter each step is (-1: not a chapter)
+  if (from === 0 && to === chs.length) { steps.push({ text: `In a nutshell. ${s.overview}`, pause: 700 }); at.push(-1); }
+  for (let i = from; i < to; i++) { steps.push({ text: chapterSpeech(chs[i], i), pause: 900 }); at.push(i); }
+  if (from === 0 && to === chs.length && s.key_points.length) { steps.push({ text: `The key points. ${s.key_points.join("\n")}`, pause: 0 }); at.push(-1); }
+  readAloud(kind, steps, {
+    label: (k) => (at[k] >= 0 ? chapterName(chs[at[k]], at[k]) : k === 0 ? "In a nutshell" : "Key points"),
+    onStep: (k) => {
+      document.querySelectorAll(".chapter.reading").forEach((d) => d.classList.remove("reading"));
+      const d = at[k] >= 0 ? $(`ch-${at[k]}`) : null;
+      if (d) {
+        d.classList.add("reading");
+        d.open = true;
+        if (!$("p-summary").hidden) d.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+  });
+}
+$("sum-listen").addEventListener("click", () => toggleReading("summary", () => readChapters("summary", 0, (state.set.summary.chapters || []).length)));
+
+/** The 🔊 button on a chapter's title row. */
+function chapterListen(i) {
+  if (!voice.canSpeak) return "";
+  const b = el("button", { type: "button", className: "ch-listen", textContent: "🔊", title: "Listen to this chapter" });
+  b.dataset.i = i;
+  b.setAttribute("aria-label", "Listen to this chapter");
+  b.addEventListener("click", (e) => {
+    e.preventDefault(); // don't open or close the chapter
+    e.stopPropagation();
+    toggleReading(`chapter-${i}`, () => readChapters(`chapter-${i}`, i, i + 1));
+  });
+  return b;
+}
+
+/** Hands-free flashcards: each question, a pause to think, then the answer. */
+function listenToCards() {
+  const all = state.set.flashcards;
+  if (!all.length) return;
+  const box = el("div", { className: "card fc-listen" });
+  const show = (k, back) => box.replaceChildren(
+    el("p", { className: "fcl-top", textContent: `🎧 Card ${k + 1} of ${all.length}` }),
+    el("div", { className: "fcl-q", textContent: all[k].front }),
+    el("div", { className: "fcl-a" + (back ? "" : " wait"), textContent: back ? all[k].back : "Think of the answer…" }),
+    el("p", { className: "muted", textContent: "Each question is read, then there's a short pause to think before the answer. Keep this page open while you listen." }));
+  $("fc").replaceChildren(box);
+  const steps = all.flatMap((c, k) => [{ text: `Card ${k + 1}. ${c.front}`, pause: 3500 }, { text: `Answer. ${c.back}`, pause: 1500 }]);
+  readAloud("cards", steps, {
+    label: (i) => `Flashcard ${Math.floor(i / 2) + 1} of ${all.length}`,
+    onStep: (i) => show(Math.floor(i / 2), i % 2 === 1),
+    onEnd: (finished) => { cards.render(); if (finished) toast("You've listened to all your flashcards.", "🎧"); },
+  });
+}
+$("cards-listen").addEventListener("click", () => toggleReading("cards", listenToCards));
+
+/** A small "Listen" button for one piece of text (a past-paper solution). */
+function listenButton(getText) {
+  if (!voice.canSpeak) return "";
+  const b = el("button", { type: "button", className: "listen" });
+  const idle = () => { b.textContent = "🔊 Listen"; b.classList.remove("on"); };
+  idle();
+  b.addEventListener("click", () => {
+    if (b.classList.contains("on")) return voice.stopSpeaking();
+    voice.speak(getText(), idle);
+    b.textContent = "⏹ Stop";
+    b.classList.add("on");
+  });
+  return b;
+}
+
+/* ---------------- past questions ---------------- */
+/** Reads a past paper: one PDF (typed or scanned) or photos of its pages. */
+async function readPaperFiles(files, onProgress) {
+  await ready;
+  const pdfs = files.filter(isPdf);
+  const photos = files.filter(scan.isImage);
+  if (!pdfs.length && !photos.length) throw new Error("Please choose a PDF or photos of the paper.");
+  if (files.some((f) => f.size > MAX_BYTES)) throw new Error("This file is bigger than 50 MB.");
+  try {
+    if (pdfs.length) {
+      const f = pdfs[0];
+      const d = await extractText(await f.arrayBuffer(), fileTitle(f), (done, total) =>
+        onProgress(done >= total ? "Reading the text…" : `Reading scanned page ${Math.min(done + 1, total)} of ${total}…`));
+      return { name: fileTitle(f), text: d.text };
+    }
+    const d = await readPhotos(photos, "Past paper", (done) => onProgress(`Reading photo ${Math.min(done + 1, photos.length)} of ${photos.length}…`));
+    const name = photos.length === 1 ? photos[0].name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "Past paper" : `Past paper (${photos.length} photos)`;
+    return { name, text: d.text };
+  } catch (err) {
+    throw new Error(readError(err));
+  }
+}
+
+const pastQs = new PastPapers($("past"), {
+  getState: () => state,
+  save: () => save(),
+  fetcher: auth.authFetch,
+  readFiles: readPaperFiles,
+  onNeedSignIn: (body) => handleAuthError(body),
+  toast,
+  listenButton,
+  onUsed: () => { studied(); renderAccount(); },
+});
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
