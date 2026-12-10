@@ -93,13 +93,62 @@ function openAuth(m = "signup", why = "") {
   setMode(m);
   $("auth-sub").textContent = why || "Free account: 5 AI study sets and 30 tutor questions every day.";
   if (!dlg.open) dlg.showModal();
+  if (MODES[m].seg) renderGoogleButton();
   (m === "newpw" ? $("auth-pw") : $("auth-email")).focus();
 }
 $("auth-close").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 $("auth-seg").addEventListener("click", (e) => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
 $("auth-forgot").addEventListener("click", () => setMode("forgot"));
-$("google-btn").addEventListener("click", () => auth.signInWithGoogle());
+
+/* Google's own sign-in button (Google Identity Services). It gives us an ID token that
+   Supabase checks against the Google client ID, so no client secret is needed. */
+let gisReady = null;
+function loadGoogle() {
+  gisReady ??= new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client";
+    sc.async = true;
+    sc.onload = resolve;
+    sc.onerror = () => { gisReady = null; reject(new Error("Couldn't load Google sign-in.")); };
+    document.head.append(sc);
+  });
+  return gisReady;
+}
+async function renderGoogleButton() {
+  const box = $("google-btn");
+  const clientId = auth.googleClientId();
+  if (!clientId) { box.hidden = true; $("auth-or").hidden = true; return; }
+  try {
+    await loadGoogle();
+    const nonce = await auth.makeNonce();
+    google.accounts.id.initialize({
+      client_id: clientId,
+      nonce: nonce.hashed,
+      use_fedcm_for_button: true,
+      callback: async ({ credential }) => {
+        $("auth-error").hidden = true;
+        try {
+          await auth.signInWithGoogleToken(credential, nonce.raw);
+          dlg.close();
+          toast("You're signed in. Happy studying!", "👋");
+        } catch (ex) {
+          $("auth-error").textContent = ex.message;
+          $("auth-error").hidden = false;
+          renderGoogleButton(); // a nonce can only be used once
+        }
+      },
+    });
+    box.replaceChildren();
+    google.accounts.id.renderButton(box, {
+      type: "standard", theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
+      size: "large", text: "continue_with", shape: "pill", logo_alignment: "center",
+      width: Math.min(360, box.clientWidth || 360),
+    });
+  } catch (ex) {
+    box.textContent = ex.message;
+  }
+}
 $("auth-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("auth-email").value.trim();

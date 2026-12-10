@@ -192,7 +192,7 @@ test("status shares only the public Supabase settings", async () => {
   await withFakeSupabase(() => Response.json({}), async () => {
     const { GET } = await import("../api/status.js");
     const s = await GET().json();
-    assert.deepEqual(s.auth, { url: "https://sb.test", key: "pub" });
+    assert.deepEqual(s.auth, { url: "https://sb.test", key: "pub", google: null });
     assert.equal(s.ai, "gemini");
   });
 });

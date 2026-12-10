@@ -120,10 +120,21 @@ export async function usage() {
   return res?.ok ? res.json() : null;
 }
 
-/** Sends the user to Google to sign in; Supabase brings them back to the app afterwards. */
-export function signInWithGoogle() {
-  const back = `${location.origin}/app.html`;
-  location.href = `${cfg.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+export const googleClientId = () => cfg?.google || null;
+
+/**
+ * Makes a one-time random value for Google sign-in. Google gets its SHA-256 hash inside the
+ * ID token; Supabase gets the raw value and checks they match, so a token can't be replayed.
+ */
+export async function makeNonce() {
+  const raw = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return { raw, hashed: [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("") };
+}
+
+/** Signs in with the ID token from Google's own sign-in button (no client secret needed). */
+export async function signInWithGoogleToken(idToken, rawNonce) {
+  store(fromResponse(await call("token?grant_type=id_token", { provider: "google", id_token: idToken, nonce: rawNonce })));
 }
 
 /**

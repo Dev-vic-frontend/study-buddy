@@ -603,3 +603,4 @@ section[id] { scroll-margin-top: 84px; }
 .legal ul { padding-left: 20px; }
 .legal li { margin: 6px 0; }
 .legal a { color: var(--accent-ink); }
+.google-box { display: flex; justify-content: center; min-height: 44px; color: var(--muted); font-size: .85rem; }
