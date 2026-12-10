@@ -123,13 +123,27 @@ async function openSaved(id, btn) {
 }
 
 /* ---------------- status, sign-in and daily allowance ---------------- */
-const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
+const EXPIRED = "Your sign-in has expired. Please sign in again to keep using the AI. Your saved study sets are safe.";
+let lastCheck = 0;
+/** Makes sure a saved sign-in still works; if it has ended, asks to sign in again. */
+async function checkSignIn() {
+  if (!auth.user()) return;
+  lastCheck = Date.now();
+  if (!(await auth.verify()) && !dlg.open) openAuth("signin", EXPIRED);
+}
+// Coming back to the tab after a while: check again.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastCheck > 10 * 60 * 1000) checkSignIn().then(renderAccount);
+});
+
+const ready = fetch("/api/status").then((r) => r.json()).then(async (s) => {
   $("demo-banner").hidden = !s.demo;
   auth.configure(s.auth);
   const link = s.auth ? auth.takeLinkSession() : null;
   if (link === "recovery") openAuth("newpw");
   else if (link === "signin") toast("You're signed in. Happy studying!", "👋");
   else if (link?.error) openAuth("signin", link.error);
+  else if (s.auth) await checkSignIn();
   renderAccount();
   if (!$("view-upload").hidden) renderLibrary();
   saveToLibrary(); // a set made before this update, or before signing in
@@ -298,8 +312,10 @@ $("auth-form").addEventListener("submit", async (e) => {
 /** Opens the sign-in dialog if the server said the user must sign in. Returns true if it did. */
 function handleAuthError(body) {
   if (body?.code !== "auth") return false;
-  if (auth.user()) auth.signOut(); // the saved session is no longer valid
-  openAuth("signup", "Create a free account (or sign in) to use the AI. It only takes a few seconds.");
+  if (auth.user()) { // the saved session is no longer valid
+    auth.signOut();
+    openAuth("signin", EXPIRED);
+  } else openAuth("signup", "Create a free account (or sign in) to use the AI. It only takes a few seconds.");
   return true;
 }
 

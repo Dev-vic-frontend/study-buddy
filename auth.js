@@ -40,7 +40,7 @@ async function call(path, body, token) {
     throw new Error("Couldn't reach the sign-in service. Check your internet connection.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(friendly(data));
+  if (!res.ok) throw Object.assign(new Error(friendly(data)), { status: res.status });
   return data;
 }
 
@@ -88,18 +88,48 @@ export async function signOut() {
   if (token && cfg) call("logout", {}, token).catch(() => {});
 }
 
+let refreshing = null;
+/** Gets a new access token. Signs out only if the sign-in service says the session is over (not on a network problem). */
+function refresh() {
+  refreshing ??= call("token?grant_type=refresh_token", { refresh_token: session.refresh_token })
+    .then((d) => { store({ ...fromResponse(d), email: d.user?.email || session.email }); return session.access_token; })
+    .catch((e) => {
+      if (e.status >= 400 && e.status < 500) { store(null); return null; }
+      return session?.access_token || null; // offline: keep the session and try again later
+    })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
 /** A valid access token, refreshed if it's about to expire; null if signed out. */
 export async function getToken() {
   if (!session || !cfg) return null;
   if (session.expires_at - 60 > Date.now() / 1000) return session.access_token;
-  try {
-    const d = await call("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
-    store({ ...fromResponse(d), email: d.user?.email || session.email });
-    return session.access_token;
-  } catch {
-    store(null);
-    return null;
-  }
+  return refresh();
+}
+
+/**
+ * Checks with the sign-in service that the saved session still works (it can end early, e.g.
+ * after signing out on another device or a password change). Tries a refresh first.
+ * Returns false (and signs out) only when the session is really over; true if fine or unknown.
+ */
+export async function verify() {
+  if (!session || !cfg) return true;
+  const check = async (token) => {
+    try {
+      const res = await fetch(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.key, Authorization: `Bearer ${token}` } });
+      return res.status === 401 || res.status === 403 ? "bad" : "ok";
+    } catch {
+      return "ok"; // offline: can't tell, so keep it
+    }
+  };
+  const token = await getToken();
+  if (!token) return false;
+  if ((await check(token)) === "ok") return true;
+  const fresh = await refresh();
+  if (fresh && fresh !== token && (await check(fresh)) === "ok") return true;
+  store(null);
+  return false;
 }
 
 /** fetch() with the user's sign-in token attached. */
