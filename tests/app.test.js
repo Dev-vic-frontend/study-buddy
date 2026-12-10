@@ -870,3 +870,29 @@ test("lecturer exam questions: demo, limits, cleaning, marks add up, counted onc
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("install as an app: manifest, icons and every file the offline helper saves exist", async () => {
+  const { access } = await import("node:fs/promises");
+  const root = new URL("../", import.meta.url);
+  const exists = (p) => access(new URL(p.replace(/^\//, ""), root)).then(() => true, () => false);
+  const m = JSON.parse(await readFile(new URL("manifest.webmanifest", root), "utf8"));
+  assert.equal(m.display, "standalone");
+  assert.ok(m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
+  for (const i of m.icons) assert.ok(await exists(i.src), i.src);
+  const sw = await readFile(new URL("sw.js", root), "utf8");
+  const core = JSON.parse(sw.match(/const CORE = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
+  for (const p of core) {
+    const file = p === "/" ? "/index.html" : /\.[a-z0-9]+$/.test(p) ? p : `${p}.html`;
+    assert.ok(await exists(file), `sw.js saves ${p}, which is missing`);
+  }
+  // every module the app imports is saved, so the app opens offline
+  for (const f of ["app.js", "exam.js", "lecture.js", "library.js", "progress.js"]) {
+    const src = await readFile(new URL(f, root), "utf8");
+    for (const [, dep] of src.matchAll(/from "\.\/([a-z]+\.js)"/g)) assert.ok(core.includes(`/${dep}`), `${dep} (used by ${f}) isn't saved for offline`);
+  }
+  for (const page of ["index.html", "app.html"]) {
+    const html = await readFile(new URL(page, root), "utf8");
+    assert.match(html, /rel="manifest"/);
+    assert.match(html, /src="pwa\.js"/);
+  }
+});

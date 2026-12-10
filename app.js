@@ -92,6 +92,8 @@ async function renderLibrary() {
     return;
   }
   if (mine !== libraryLoad) return;
+  const onDevice = library.fromDevice ? library.keptIds() : null; // offline: only these open
+  $("lib-offline").hidden = !onDevice;
   box.hidden = rows.length === 0;
   $("lib-count").textContent = rows.length ? `(${rows.length})` : "";
   // Cards to review today, across every saved set.
@@ -118,9 +120,11 @@ async function renderLibrary() {
       el("span", { className: "lib-txt" },
         el("b", { textContent: r.title }),
         el("small", { textContent: [r.files?.length > 1 ? `📚 ${r.files.length} files` : null, `${r.pages} page${r.pages === 1 ? "" : "s"}`, examText(r.exam_date) || whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
-      n ? el("span", { className: "lib-due", textContent: `🃏 ${n} due`, title: `${n} flashcard${n === 1 ? "" : "s"} to review today` }) : "");
+      n ? el("span", { className: "lib-due", textContent: `🃏 ${n} due`, title: `${n} flashcard${n === 1 ? "" : "s"} to review today` }) : "",
+      onDevice && !onDevice.has(r.id) ? el("span", { className: "lib-away", textContent: "Needs internet", title: "Not opened on this device yet, so it isn't saved here for offline use" }) : "");
+    if (onDevice && !onDevice.has(r.id)) openBtn.classList.add("lib-off");
     openBtn.addEventListener("click", () => openSaved(r.id, openBtn));
-    const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"` });
+    const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"`, disabled: Boolean(onDevice) });
     del.addEventListener("click", async () => {
       if (!confirm(`Delete "${r.title}" from My study sets? This can't be undone.`)) return;
       del.disabled = true;
@@ -184,7 +188,14 @@ async function newerVersionLive() {
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && !$("view-upload").hidden && (await newerVersionLive())) location.reload();
 });
-const ready = fetch("/api/status").then((r) => r.json()).then(async (s) => {
+// Offline, use the settings from the last visit, so saved study sets and the sign-in still work.
+const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
+  try { localStorage.setItem("sb-status", JSON.stringify({ ...s, version: null })); } catch { /* full */ }
+  return s;
+}).catch(() => {
+  try { return JSON.parse(localStorage.getItem("sb-status")); } catch { return null; }
+}).then(async (s) => {
+  if (!s) return;
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
   version = s.version || null;
@@ -197,7 +208,15 @@ const ready = fetch("/api/status").then((r) => r.json()).then(async (s) => {
   renderAccount();
   if (!$("view-upload").hidden) renderLibrary();
   saveToLibrary(); // a set made before this update, or before signing in
+  library.sendUnsent(); // progress made offline last time
 }).catch(() => {});
+
+// Back online: send progress made offline, and show the full list again.
+addEventListener("online", async () => {
+  await library.sendUnsent();
+  if (!$("view-upload").hidden) renderLibrary();
+});
+addEventListener("offline", () => { if (!$("view-upload").hidden) renderLibrary(); });
 
 const needsSignIn = () => auth.enabled() && !auth.user();
 
@@ -228,6 +247,7 @@ auth.onChange(() => {
 $("account-btn").addEventListener("click", async () => {
   if (!auth.user()) return openAuth("signin");
   if (!confirm(`Sign out of ${auth.user().email}?`)) return;
+  await library.forgetDevice(); // don't leave your notes on a shared computer
   await auth.signOut();
   // Your study sets stay in your account; don't leave one open on a shared computer.
   if (state?.id) { state = null; localStorage.removeItem(STORE); show("upload"); }
@@ -1865,4 +1885,5 @@ $("lecturer-btn").addEventListener("click", openLecturer);
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
+else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (state?.set) openStudy(); else show("upload");

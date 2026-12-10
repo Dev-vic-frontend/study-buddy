@@ -11,6 +11,7 @@ const PORT = Number(process.env.PORT || 3000);
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript",
   ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".pdf": "application/pdf",
+  ".webp": "image/webp", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json",
 };
 
 async function api(req, res, name) {

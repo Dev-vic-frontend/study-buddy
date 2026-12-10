@@ -21,11 +21,15 @@
 <meta name="twitter:description" content="Turn any PDF or photo of your notes into a summary, flashcards, quizzes, practice exams and an AI tutor.">
 <meta name="twitter:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#5b4ce6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
+<script src="pwa.js" defer></script>
 </head>
 <body class="landing">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -226,6 +230,7 @@
           
           <ol class="g-steps"><li>Tap <b>Start studying</b> at the top of this page (or <b>Upload a PDF</b>).</li><li>Create a free account with your email or Google. Your study sets are then saved to your account.</li><li>Choose your file: a PDF, <b>several PDFs at once</b> for a whole course, or <b>photos</b> of your notes (handwriting works too).</li><li>Wait while the AI reads it. Your study set opens on the <b>Summary</b> tab.</li></ol>
           <p class="g-tip">💡 Everything lives in the row of tabs at the top of your study set. On a phone, swipe the tabs sideways to see them all.</p>
+          <p class="g-tip">📲 On a phone, <a href="#install">install the app</a> to your home screen. Study sets you've opened then work with no internet.</p>
           <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="sets">Next: My study sets →</button></div>
         </div><div class="g-panel" role="tabpanel" id="g-p-sets" aria-labelledby="g-t-sets" hidden>
           <div class="g-head"><span class="g-big" aria-hidden="true">📚</span><div><h3>My study sets</h3><p>Find every study set you've made, on any phone or computer.</p></div></div>
@@ -337,6 +342,27 @@
     </div>
   </section>
 
+  <!-- INSTALL -->
+  <section class="section wrap" id="install">
+    <div class="install-band reveal">
+      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
+      <div>
+        <span class="kicker">On your phone</span>
+        <h2>Install it like an app. <em class="serif">Study with no data.</em></h2>
+        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
+        <div class="install-cta">
+          <button class="btn btn-lg" type="button" data-install hidden>📲 Install Study Buddy</button>
+          <p class="install-installed" data-installed hidden>✅ Study Buddy is installed on this device.</p>
+        </div>
+        <ul class="install-how">
+          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- FAQ -->
   <section class="section wrap faq-wrap" id="faq">
     <div>
@@ -348,6 +374,7 @@
       <details open><summary>Is it free?</summary><p>Yes. Create a free account with your email and you get 20 AI study sets and 60 AI questions every day. The sample is free without an account.</p></details>
       <details><summary>What kind of PDF works?</summary><p>Lecture notes, slides saved as PDF, book chapters and handouts all work. Scanned PDFs and photos of your notes work too, even handwriting: up to 50 pages or photos per study set. If the AI is busy, your device reads printed pages itself. Clear, bright photos give the best results.</p></details>
       <details><summary>Do you keep my files?</summary><p>We don't keep your PDF file. It's read in your browser and only its text is sent to our AI provider (Google Gemini) to make your study set. When you're signed in, the text and your study set are saved to your account so you can open them on any device, and you can delete a set any time. Our AI provider doesn't keep it for us, but on the free plan Google may use it to improve its services, so please don't upload private or personal documents.</p></details>
+      <details><summary>Does it work without internet?</summary><p>Yes, for studying. Install it on your phone (see "Install it like an app" above), and any study set you've opened on that phone works offline: the summary, flashcards, quizzes, practice exams and read aloud. Making a new study set, the tutor and AI marking need the internet. Your offline progress is sent to your account when you reconnect.</p></details>
       <details><summary>Can I trust the answers?</summary><p>Answers come from your own document, but AI can still make mistakes. Always double-check important facts with your teacher or textbook.</p></details>
     </div>
   </section>
