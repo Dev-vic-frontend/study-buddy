@@ -9,8 +9,13 @@ export const config = { maxDuration: 300 };
 const INSTRUCTIONS = `You are a patient, encouraging study tutor. The student has uploaded the document below and wants to learn it.
 
 Create a study set from the document only. Do not add facts that are not in the document.
-- summary.overview: 3-5 sentences in plain, simple English explaining what the document is about and why it matters.
-- summary.key_points: the 5-8 most important ideas, one clear sentence each, in the order they appear.
+- summary.overview: 4-6 sentences in plain, simple English explaining what the document is about and why it matters.
+- summary.chapters: a detailed summary of the WHOLE document, chapter by chapter, in order, so a student could revise from it without reading the document.
+  - Follow the document's own chapters, units, sections or headings, with their real titles (for example "Chapter 2: Cell Structure"). If the document has no headings, split it into its main topics in the order they appear and give each a clear title.
+  - Cover every chapter, from the first to the last. Do not skip or merge chapters, and do not stop early.
+  - chapter.summary: a full explanation of the chapter in 1-3 paragraphs (about 120-250 words; more for long chapters), in simple English. Explain how and why, not just what.
+  - chapter.points: 4-10 detailed points with the chapter's important facts: definitions, steps of processes, causes and effects, formulas, dates, names, numbers and the document's examples. Each point is one or two complete sentences.
+- summary.key_points: the 6-10 most important ideas of the whole document, one clear sentence each, in the order they appear.
 - summary.key_terms: up to 10 important terms with a one-sentence definition each, as the document uses them.
 - flashcards: 10-15 cards. Front: a short question or term. Back: a short, complete answer (one or two sentences).
 - quiz: 8-10 multiple-choice questions that test understanding, not just memory. Exactly 4 options each, one clearly correct, plausible wrong options. answer_index is the 0-based index of the correct option. explanation says briefly why it is correct, citing the document.
@@ -25,9 +30,22 @@ const SCHEMA = {
     summary: {
       type: "object",
       additionalProperties: false,
-      required: ["overview", "key_points", "key_terms"],
+      required: ["overview", "chapters", "key_points", "key_terms"],
       properties: {
         overview: { type: "string" },
+        chapters: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["title", "summary", "points"],
+            properties: {
+              title: { type: "string" },
+              summary: { type: "string" },
+              points: { type: "array", items: { type: "string" } },
+            },
+          },
+        },
         key_points: { type: "array", items: { type: "string" } },
         key_terms: {
           type: "array",
@@ -74,6 +92,10 @@ export function cleanSet(set) {
   return {
     summary: {
       overview: s.overview,
+      chapters: Array.isArray(s.chapters)
+        ? s.chapters.filter((c) => c && str(c.title) && str(c.summary))
+            .map((c) => ({ title: c.title.trim(), summary: c.summary.trim(), points: Array.isArray(c.points) ? c.points.filter(str) : [] }))
+        : [],
       key_points: Array.isArray(s.key_points) ? s.key_points.filter(str) : [],
       key_terms: Array.isArray(s.key_terms) ? s.key_terms.filter((t) => t && str(t.term) && str(t.definition)) : [],
     },

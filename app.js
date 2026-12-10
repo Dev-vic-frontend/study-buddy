@@ -631,10 +631,42 @@ tabs.forEach((t, i) => {
 /* summary */
 function renderSummary(s) {
   $("overview").textContent = s.overview;
+  const chs = s.chapters || [];
+  $("chapters-card").hidden = !chs.length;
+  $("ch-toc").replaceChildren(...chs.map((c, i) => {
+    const a = el("a", { href: `#ch-${i}`, textContent: c.title });
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const d = $(`ch-${i}`);
+      d.open = true;
+      d.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return el("li", {}, a);
+  }));
+  $("chapters").replaceChildren(...chs.map((c, i) => {
+    const d = el("details", { className: "chapter", id: `ch-${i}`, open: true },
+      el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: c.title })),
+      el("div", { className: "ch-body" },
+        ...c.summary.split(/\n{2,}/).map((para) => el("p", { textContent: para.trim() })),
+        c.points.length ? el("ul", { className: "ch-points" }, ...c.points.map((p) => el("li", { textContent: p }))) : ""));
+    d.addEventListener("toggle", syncChToggle);
+    return d;
+  }));
+  syncChToggle();
   $("points").replaceChildren(...s.key_points.map((p) => el("li", { textContent: p })));
   $("terms-card").hidden = !s.key_terms.length;
   $("terms").replaceChildren(...s.key_terms.map((t) => el("div", {}, el("dt", { textContent: t.term }), el("dd", { textContent: t.definition }))));
 }
+
+function syncChToggle() {
+  const all = [...document.querySelectorAll("#chapters details")];
+  $("ch-toggle").textContent = all.some((d) => d.open) ? "Close all" : "Open all";
+}
+$("ch-toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll("#chapters details")];
+  const open = !all.some((d) => d.open);
+  all.forEach((d) => { d.open = open; });
+});
 
 /* ---------------- progress: streak, mastery, best score ---------------- */
 function renderProgress() {

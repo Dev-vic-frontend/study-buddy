@@ -153,6 +153,11 @@
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
       <div class="card"><h2>In a nutshell</h2><p class="overview" id="overview"></p></div>
+      <div class="card" id="chapters-card" hidden>
+        <div class="ch-head"><h2>Chapter by chapter</h2><button class="btn btn-ghost btn-sm" id="ch-toggle" type="button">Close all</button></div>
+        <ol class="ch-toc" id="ch-toc"></ol>
+        <div class="chapters" id="chapters"></div>
+      </div>
       <div class="card"><h2>Key points</h2><ol class="points" id="points"></ol></div>
       <div class="card" id="terms-card"><h2>Key terms</h2><dl class="terms" id="terms"></dl></div>
     </div>

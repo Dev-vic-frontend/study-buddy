@@ -43,6 +43,39 @@ function rankSentences(sents, freq) {
     .sort((a, b) => b.score - a.score);
 }
 
+// Splits the document at its chapter headings ("Chapter 2: Cells", "Unit 3", "Section 1.2 …").
+// Without headings it cuts the text into equal parts. Each part keeps its best sentences.
+const HEADING = /^(chapter|unit|section|part|lesson|topic|module|week)\s+[\divxlc]+[\w.]*\b.{0,80}$/i;
+const NUMBERED = /^\d{1,2}(\.\d{1,2})?[.)]?\s+[A-Z][^.!?:;,]{2,70}$/;
+export function quickChapters(text, freq) {
+  const lines = text.replace(/\[Page \d+\]/g, "\n").split(/\n/).map((l) => l.trim());
+  const parts = [];
+  let cur = { title: "", lines: [] };
+  for (const line of lines) {
+    if (line.length <= 90 && (HEADING.test(line) || NUMBERED.test(line))) {
+      if (cur.title || cur.lines.join(" ").trim().length > 200) parts.push(cur);
+      cur = { title: line.replace(/\s+/g, " "), lines: [] };
+    } else cur.lines.push(line);
+  }
+  parts.push(cur);
+  let chapters = parts.filter((p) => p.lines.join(" ").trim().length > 150);
+  if (chapters.filter((p) => p.title).length < 2) {
+    // No usable headings: equal parts by sentence count.
+    const all = sentences(text);
+    const n = Math.max(1, Math.min(6, Math.round(all.length / 25)));
+    const size = Math.ceil(all.length / n);
+    chapters = Array.from({ length: n }, (_, i) => ({ title: `Part ${i + 1}`, sents: all.slice(i * size, (i + 1) * size) }));
+  } else {
+    chapters = chapters.slice(0, 30).map((p, i) => ({ title: p.title || (i === 0 ? "Introduction" : `Part ${i + 1}`), sents: sentences(p.lines.join("\n")) }));
+  }
+  return chapters
+    .map((c) => {
+      const best = rankSentences(c.sents, freq).slice(0, 8).sort((a, b) => a.i - b.i).map((r) => r.s);
+      return { title: c.title, summary: best.slice(0, 3).join(" "), points: best.slice(3) };
+    })
+    .filter((c) => c.summary);
+}
+
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const trimEnd = (s) => s.replace(/[\s,;:]+$/, "");
 
@@ -111,6 +144,7 @@ export function demoStudySet(title, text, quick = false) {
       backup: true,
       summary: {
         overview: best.slice(0, 3).join(" ") || `Key ideas from "${title || "your document"}".`,
+        chapters: quickChapters(text, freq),
         key_points: best.slice(3).length ? best.slice(3) : best,
         key_terms: defs.slice(0, 8),
       },
@@ -125,6 +159,7 @@ export function demoStudySet(title, text, quick = false) {
       overview:
         `Demo mode: this summary was put together by picking the most important-looking sentences from "${title || "your document"}", ` +
         `not written by AI. Add an API key to get a real AI summary in your own words.`,
+      chapters: quickChapters(text, freq),
       key_points: top,
       key_terms: defs.slice(0, 8),
     },

@@ -457,3 +457,16 @@ test("exam API: AI-written mixed questions, counted once; falls back when it can
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("quick summary splits the document chapter by chapter", async () => {
+  const { quickChapters } = await import("../api/_demo.js");
+  const para = (w) => `The ${w} process is an important idea that students should understand well before the exam. ` +
+    `It explains how the ${w} system changes over time and why those changes matter for everyone. `;
+  const text = `Chapter 1: Water\n${para("water").repeat(3)}\nChapter 2: Rocks\n${para("rock").repeat(3)}\nChapter 3: Air\n${para("air").repeat(3)}`;
+  const chs = quickChapters(text, new Map());
+  assert.deepEqual(chs.map((c) => c.title), ["Chapter 1: Water", "Chapter 2: Rocks", "Chapter 3: Air"]);
+  assert.ok(chs.every((c) => c.summary.length > 40));
+  const { cleanSet } = await import("../api/study.js");
+  const set = cleanSet({ summary: { overview: "x", chapters: [{ title: "A", summary: "B", points: ["p", ""] }, { title: "", summary: "s" }], key_points: [], key_terms: [] }, flashcards: [], quiz: [] });
+  assert.deepEqual(set.summary.chapters, [{ title: "A", summary: "B", points: ["p"] }]);
+});
