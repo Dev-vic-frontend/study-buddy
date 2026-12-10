@@ -55,7 +55,7 @@ export async function POST(request) {
         score: a.answer.trim() ? ([0, 0.5, 1].includes(r[i].score) ? r[i].score : r[i].score >= 0.75 ? 1 : r[i].score >= 0.25 ? 0.5 : 0) : 0,
         feedback: typeof r[i].feedback === "string" ? r[i].feedback.slice(0, 600) : "",
       }));
-    }, "Mark these answers.");
+    }, "Mark these answers.", 50_000);
     return json({ results });
   } catch (error) {
     if (!(error instanceof GeminiError && error.status === 422)) console.error("mark: falling back:", error);

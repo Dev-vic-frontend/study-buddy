@@ -551,13 +551,15 @@ function openStudy() {
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
   $("backup-banner").hidden = !set.backup;
   $("backup-title").textContent = set.limited
-    ? "You've used your free AI study sets for today, so we made this quick version for you."
-    : "The AI was busy, so we made this quick version for you.";
+    ? "You've used your free AI study sets for today, so the app made this summary itself."
+    : "The AI is busy right now, so the app made this summary itself.";
   $("backup-text").textContent = set.limited
     ? "It's built from your PDF's own sentences. Tomorrow you can get the full AI version."
     : "It's built from your PDF's own sentences. For a full AI study set, try again in a minute.";
   $("retry-ai").hidden = Boolean(set.limited);
+  $("retry-ai").textContent = "Try the AI again";
   $("retry-msg").hidden = true;
+  autoRetry.start();
   renderProgress();
   renderSummary(set.summary);
   video.load(title, set.summary);
@@ -569,36 +571,81 @@ function openStudy() {
   show("study");
 }
 
-/* Quick (no-AI) set: ask the AI again and swap in its set if it answers this time. */
+/* Quick (no-AI) set: ask the AI again and swap in its set if it answers this time.
+   The app also keeps asking by itself in the background (after 20 s, 1 min and 3 min), and
+   offers the full AI version as soon as it's ready, without throwing away the quick one first. */
+async function askAIAgain({ quiet = false } = {}) {
+  const res = await auth.authFetch("/api/study", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: state.title, text: state.text }),
+  });
+  const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer." }));
+  if (!res.ok || set.error) {
+    if (!quiet && handleAuthError(set)) throw new Error("Please sign in first.");
+    throw new Error(set.error || "Something went wrong.");
+  }
+  if (set.backup || set.limited) return null;
+  return set;
+}
+function useAISet(set) {
+  autoRetry.stop();
+  state = { ...state, set, mastered: [], best: null, srs: {}, exams: [] };
+  save();
+  openStudy();
+  if (state.id) library.replaceSet(state).catch((e) => toast(e.message, "⚠️"));
+  renderAccount();
+  toast("Here's the full AI summary, chapter by chapter.", "✨");
+}
+const autoRetry = {
+  timer: null, tries: 0, forState: null, ready: null,
+  start() {
+    this.stop();
+    if (!state?.set?.backup || state.set.limited || state.set.demo) return;
+    this.forState = state; this.tries = 0;
+    this.schedule();
+  },
+  stop() { clearTimeout(this.timer); this.timer = null; this.ready = null; },
+  schedule() {
+    const waits = [20_000, 60_000, 180_000];
+    if (this.tries >= waits.length) {
+      $("backup-text").textContent = "It's built from your PDF's own sentences. The AI is still busy: tap \"Try the AI again\" in a few minutes.";
+      return;
+    }
+    $("backup-text").textContent = "It's built from your PDF's own sentences. We'll keep asking the AI in the background and let you know when the full version is ready.";
+    this.timer = setTimeout(() => this.run(), waits[this.tries++]);
+  },
+  async run() {
+    if (state !== this.forState || !state.set.backup) return;
+    let set = null;
+    try { set = await askAIAgain({ quiet: true }); } catch { /* still busy or offline: try later */ }
+    if (state !== this.forState) return;
+    if (!set) return this.schedule();
+    this.ready = set;
+    $("backup-title").textContent = "✨ The full AI summary is ready!";
+    $("backup-text").textContent = "It explains your PDF chapter by chapter, with flashcards and a quiz written by the AI.";
+    $("retry-ai").textContent = "Show the AI version";
+    toast("The full AI summary is ready. Tap \"Show the AI version\" at the top.", "✨");
+  },
+};
+
 $("retry-ai").addEventListener("click", async () => {
+  if (autoRetry.ready) return useAISet(autoRetry.ready);
   const btn = $("retry-ai");
   const msg = $("retry-msg");
   btn.disabled = true;
   btn.textContent = "Asking the AI…";
   msg.hidden = true;
   try {
-    const res = await auth.authFetch("/api/study", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: state.title, text: state.text }),
-    });
-    const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer." }));
-    if (!res.ok || set.error) {
-      if (handleAuthError(set)) throw new Error("Please sign in first.");
-      throw new Error(set.error || "Something went wrong.");
-    }
-    if (set.backup) throw new Error("The AI is still busy. Your quick version is still here. Try again in a minute.");
-    state = { ...state, set, mastered: [], best: null };
-    save();
-    openStudy();
-    if (state.id) library.replaceSet(state).catch((e) => toast(e.message, "⚠️"));
-    renderAccount();
+    const set = await askAIAgain();
+    if (!set) throw new Error("The AI is still busy. Your quick version is still here, and we'll keep trying in the background.");
+    useAISet(set);
   } catch (err) {
     msg.textContent = " " + (err.message === "Failed to fetch" ? "Couldn't reach the server." : err.message);
     msg.hidden = false;
   } finally {
     btn.disabled = false;
-    btn.textContent = "Try the AI again";
+    if (!autoRetry.ready) btn.textContent = "Try the AI again";
   }
 });
 

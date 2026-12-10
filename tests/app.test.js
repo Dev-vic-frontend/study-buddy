@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 delete process.env.ANTHROPIC_API_KEY; // run the API in demo mode
 delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_RETRY_WAIT_MS = "1"; // don't really wait between retries in tests
 
 const sample = await readFile(new URL("../samples/photosynthesis.html", import.meta.url), "utf8");
 const TEXT = sample.replace(/<style[\s\S]*?<\/style>/, "").replace(/<\/(p|h1|h2)>/g, "\n").replace(/<[^>]+>/g, "").trim();
@@ -160,14 +161,30 @@ test("the quick backup is not counted against the daily limit", async () => {
   }
 });
 
-test("gemini retries a busy model, then falls back to the lighter one", async () => {
+test("a busy gemini model passes the work to the next model", async () => {
   const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify(MINI_SET) }] }, finishReason: "STOP" }] };
   await withFakeGemini((url) => (url.includes("flash-lite") ? Response.json(ok) : new Response("busy", { status: 503 })), async (calls) => {
     const { POST } = await import("../api/study.js");
     const res = await POST(post({ title: "P", text: TEXT }));
     assert.equal(res.status, 200);
-    assert.equal(calls.length, 3);
-    assert.match(calls[2].url, /gemini-flash-lite-latest/);
+    assert.equal((await res.json()).backup, undefined);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].url, /gemini-flash-lite-latest/);
+  });
+});
+
+test("when every model is busy, gemini waits and goes round again; retired models are skipped", async () => {
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify(MINI_SET) }] }, finishReason: "STOP" }] };
+  let n = 0;
+  await withFakeGemini((url) => {
+    if (url.includes("2.0-flash")) return new Response("not found", { status: 404 });
+    return ++n > 6 ? Response.json(ok) : new Response("busy", { status: 503 });
+  }, async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(post({ title: "P", text: TEXT }));
+    const set = await res.json();
+    assert.equal(set.backup, undefined, "the AI answered in the second round");
+    assert.equal(calls.filter((c) => c.url.includes("2.0-flash")).length, 1, "a retired model is tried only once");
   });
 });
 

@@ -87,7 +87,7 @@ export async function POST(request) {
   try {
     const questions = await geminiStudySet(INSTRUCTIONS(count), SCHEMA, body.title, body.text,
       (data) => { const qs = cleanExam(data, count); return qs.length >= Math.min(5, count) ? qs : null; },
-      `Write my ${count}-question practice exam.`);
+      `Write my ${count}-question practice exam.`, 105_000);
     await quota.record();
     return json({ questions });
   } catch (error) {
