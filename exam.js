@@ -2,7 +2,8 @@
 // short written answers marked by the AI), then a score, a review and the topics to revise.
 // If the AI isn't available, the exam is built from the study set and marked by key words.
 
-import { hasMath } from "./math.js";
+import { hasMath, renderMath } from "./math.js";
+import * as pdf from "./pdf.js";
 const el = (tag, props = {}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -147,8 +148,30 @@ export class ExamMode {
     const st = this.o.getState();
     const start = el("button", { className: "btn", type: "button", textContent: "Start exam →" });
     start.addEventListener("click", () => this.begin());
-    const history = (st.exams || []).slice(-6).reverse();
-    const best = history.length ? Math.max(...(st.exams || []).map((e) => e.score)) : null;
+    const all = st.exams || [];
+    const history = all.map((e, i) => ({ e, i })).reverse();
+    const best = all.length ? Math.max(...all.map((e) => e.score)) : null;
+    const diff = all.length > 1 ? all[all.length - 1].score - all[0].score : 0;
+    const trend = all.length > 1 ? el("p", { className: "exam-trend" },
+      `First exam ${all[0].score}% → latest ${all[all.length - 1].score}% `,
+      diff ? el("b", { className: diff > 0 ? "up" : "down", textContent: diff > 0 ? `▲ up ${diff}%` : `▼ down ${-diff}%` }) : "(same)") : "";
+    const item = ({ e, i }) => {
+      const li = el("li", {},
+        el("span", { textContent: new Date(e.at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) }),
+        el("span", { className: "eh-bar" }, el("i", { style: `width:${e.score}%` })),
+        el("b", { textContent: `${e.score}%` }),
+        el("small", { className: e.qs ? "eh-open" : "", textContent: e.qs ? "Review →" : `${e.n} questions` }));
+      if (e.qs) {
+        li.className = "has-review";
+        li.tabIndex = 0;
+        li.setAttribute("role", "button");
+        li.setAttribute("aria-label", `Review your exam from ${new Date(e.at).toLocaleString()}, score ${e.score}%`);
+        const open = () => this.showPast(i);
+        li.addEventListener("click", open);
+        li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+      }
+      return li;
+    };
     this.root.replaceChildren(el("div", { className: "card exam-setup" },
       el("div", { className: "exam-badge", "aria-hidden": "true", textContent: "📝" }),
       el("h2", { textContent: "Practice exam" }),
@@ -158,12 +181,28 @@ export class ExamMode {
       el("div", { className: "exam-go" }, start),
       el("p", { className: "exam-note", textContent: "Uses 1 of your daily AI questions. If the AI is busy, your exam is built from your study set instead." }),
       history.length ? el("div", { className: "exam-history" },
-        el("h3", { textContent: `Your attempts${best != null ? ` · best ${best}%` : ""}` }),
-        el("ol", {}, ...history.map((e) => el("li", {},
-          el("span", { textContent: new Date(e.at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) }),
-          el("span", { className: "eh-bar" }, el("i", { style: `width:${e.score}%` })),
-          el("b", { textContent: `${e.score}%` }),
-          el("small", { textContent: `${e.n} questions` }))))) : ""));
+        el("h3", { textContent: `Your exams (${all.length})${best != null ? ` · best ${best}%` : ""}` }),
+        trend,
+        el("ol", {}, ...history.map(item))) : ""));
+  }
+
+  /** Opens a saved exam again: its questions, your answers, the marks and the corrections. */
+  showPast(i) {
+    const e = (this.o.getState().exams || [])[i];
+    if (!e?.qs) return;
+    this.past = e;
+    this.qs = e.qs;
+    this.answers = e.answers || [];
+    this.marks = e.marks || [];
+    this.scores = this.qs.map((q, k) => scoreOf(q, this.answers[k], this.marks[k]));
+    this.got = e.got ?? this.scores.reduce((a, b) => a + b, 0);
+    this.pct = e.score;
+    this.secs = e.secs || 0;
+    this.ai = e.ai;
+    this.note = "";
+    this.phase = "results";
+    this.render();
+    this.root.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async begin() {
@@ -173,6 +212,7 @@ export class ExamMode {
     let qs = null;
     this.ai = false;
     this.note = "";
+    this.past = null;
     try {
       const res = await this.o.fetcher("/api/exam", {
         method: "POST",
@@ -345,7 +385,11 @@ export class ExamMode {
     this.pct = Math.round((got / this.qs.length) * 100);
     this.got = got;
     this.phase = "results";
-    const attempt = { at: new Date().toISOString(), score: this.pct, n: this.qs.length, secs: this.secs, ai: this.ai };
+    // the whole exam is kept, so it can be opened again later from "Your exams"
+    const attempt = {
+      at: new Date().toISOString(), score: this.pct, n: this.qs.length, secs: this.secs, ai: this.ai, got,
+      qs: this.qs, answers: this.answers, marks: this.marks,
+    };
     this.o.onDone(attempt);
     this.render();
     if (this.pct >= 80) this.o.celebrate();
@@ -355,8 +399,10 @@ export class ExamMode {
     const n = this.qs.length;
     const msg = this.pct >= 80 ? "Excellent! You're ready for this." : this.pct >= 50 ? "Good effort! Revise the topics below and try again." : "Keep going! Review the flashcards, then take another exam.";
     const topics = weakTopics(this.qs, this.scores).slice(0, 6);
-    const again = el("button", { className: "btn", type: "button", textContent: "Take another exam" });
-    again.addEventListener("click", () => { this.phase = "setup"; this.render(); });
+    const again = el("button", { className: "btn", type: "button", textContent: this.past ? "← All my exams" : "Take another exam" });
+    again.addEventListener("click", () => { this.past = null; this.phase = "setup"; this.render(); });
+    const save = el("button", { className: "btn btn-ghost", type: "button", textContent: "⬇️ Download as PDF" });
+    save.addEventListener("click", () => pdf.fromButton(save, () => this.savePdf(), this.o.toast));
     const cards = el("button", { className: "btn btn-ghost", type: "button", textContent: "Review flashcards" });
     cards.addEventListener("click", () => this.o.goTo("tab-cards"));
     const ask = el("button", { className: "btn btn-ghost", type: "button", textContent: "Ask the tutor about it" });
@@ -380,16 +426,34 @@ export class ExamMode {
         el("small", { className: "rv-mark", textContent: `${s} / 1 mark · ${q.topic}` }));
     });
     const ring = el("div", { className: "ring", style: "--p:0" }, el("b", { textContent: `${this.pct}%` }));
+    const when = this.past ? new Date(this.past.at) : null;
     this.root.replaceChildren(el("div", { className: "card score exam-results" },
+      when ? el("p", { className: "exam-past", textContent: `📅 Your exam from ${when.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}, ${when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` }) : "",
       ring,
       el("h2", { textContent: msg }),
       el("p", { className: "exam-sum", textContent: `${Number.isInteger(this.got) ? this.got : this.got.toFixed(1)} of ${n} marks · ${clock(this.secs)} taken${this.ai ? "" : " · quick exam"}` }),
       this.note ? el("p", { className: "exam-note", textContent: this.note }) : "",
       topics.length ? el("div", { className: "exam-topics" }, el("h3", { textContent: "📌 Topics to revise" }), el("div", { className: "chips" }, ...topics.map((t) => el("span", { className: "chip-sm", textContent: t })))) : el("p", { className: "exam-topics", textContent: "🌟 Full marks: nothing to revise!" }),
-      el("div", { className: "hero-actions", style: "justify-content:center" }, again, cards, ask),
+      el("div", { className: "hero-actions", style: "justify-content:center" }, again, cards, ask, save),
       el("div", { className: "review" }, ...review)));
     let p = 0;
     const tick = () => { p = Math.min(this.pct, p + 2); ring.style.setProperty("--p", p); if (p < this.pct) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
+  }
+
+  /** Saves this exam (score, topics to revise, every question with your answer and the correction) as a PDF. */
+  async savePdf() {
+    await renderMath(this.root);
+    const st = this.o.getState();
+    const results = this.root.querySelector(".exam-results");
+    const topics = results.querySelector(".exam-topics");
+    const date = new Date(this.past?.at || Date.now()).toLocaleString(undefined, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const body = `<h2>Practice exam</h2>
+      <p class="score"><b>Score: ${this.pct}%</b> · ${pdf.esc(results.querySelector(".exam-sum")?.textContent || "")}</p>
+      <p class="muted">Taken ${pdf.esc(date)}</p>
+      ${topics ? topics.outerHTML.replace(/class="chips"/, 'class="muted"').replace(/<\/span><span/g, "</span> · <span") : ""}
+      <h2>Your answers</h2>
+      ${[...results.querySelectorAll(".review > div")].map((d) => `<div class="box ${d.className}">${d.innerHTML}</div>`).join("")}`;
+    await pdf.savePdf({ title: st.title || "Study set", kind: "Exam results", body, toast: this.o.toast });
   }
 }

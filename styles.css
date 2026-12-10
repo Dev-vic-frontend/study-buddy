@@ -909,3 +909,11 @@ section[id] { scroll-margin-top: 84px; }
 
 /* download the summary as a PDF */
 .sum-actions { display: flex; justify-content: flex-end; grid-column: 1 / -1; }
+.panel > .sum-actions { margin: 0 auto 12px; max-width: 760px; }
+#p-summary > .sum-actions { margin: 0; max-width: none; }
+.exam-history li.has-review { cursor: pointer; border-radius: 8px; padding: 2px 4px; margin: 0 -4px; }
+.exam-history li.has-review:hover, .exam-history li.has-review:focus-visible { background: var(--accent-soft); outline: none; }
+.exam-history .eh-open { color: var(--accent); font-weight: 600; }
+.exam-trend { margin: 0 0 10px; font-size: .9rem; color: var(--muted); }
+.exam-trend b.up { color: #22c55e; } .exam-trend b.down { color: #ef4444; }
+.exam-past { font-size: .85rem; color: var(--muted); margin: 0 0 6px; }
