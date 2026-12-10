@@ -905,12 +905,15 @@ tabs.forEach((t, i) => {
 });
 
 /* summary */
+/** A chapter title without its own leading number ("1. Cells" -> "Cells"): the list numbers it already. */
+const chTitle = (t) => String(t).replace(/^\s*\d+\s*[.):-]\s+/, "");
+
 function renderSummary(s) {
   $("overview").textContent = s.overview;
   const chs = s.chapters || [];
   $("chapters-card").hidden = !chs.length;
   $("ch-toc").replaceChildren(...chs.map((c, i) => {
-    const a = el("a", { href: `#ch-${i}`, textContent: c.title });
+    const a = el("a", { href: `#ch-${i}`, textContent: chTitle(c.title) });
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const d = $(`ch-${i}`);
@@ -921,7 +924,7 @@ function renderSummary(s) {
   }));
   $("chapters").replaceChildren(...chs.map((c, i) => {
     const d = el("details", { className: "chapter", id: `ch-${i}`, open: true },
-      el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: c.title }), chapterListen(i)),
+      el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: chTitle(c.title) }), chapterListen(i)),
       el("div", { className: "ch-body" },
         ...c.summary.split(/\n{2,}/).map((para) => el("p", { textContent: para.trim() })),
         c.points.length ? el("ul", { className: "ch-points" }, ...c.points.map((p) => el("li", { textContent: p }))) : "",
@@ -1648,7 +1651,7 @@ function readAloud(kind, steps, { label, onStep, onEnd } = {}) {
 const toggleReading = (kind, start) => (reading?.kind === kind ? voice.stopSpeaking() : start());
 
 /** "Chapter 2: Cells" stays as it is; a plain "Cells" becomes "Chapter 2: Cells". */
-const chapterName = (c, i) => (/^(chapter|part|unit|section|topic|lecture|week)\b/i.test(c.title) ? c.title : `Chapter ${i + 1}: ${c.title}`);
+const chapterName = (c, i) => (/^(chapter|part|unit|section|topic|lecture|week)\b/i.test(c.title) ? c.title : `Chapter ${i + 1}: ${chTitle(c.title)}`);
 const chapterSpeech = (c, i) => [
   `${chapterName(c, i)}.`,
   c.summary,

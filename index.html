@@ -4,10 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Buddy: turn any PDF into flashcards, quizzes and a tutor</title>
-<meta name="description" content="Upload your notes or a textbook chapter and get a clear summary, flashcards, a practice quiz and an AI tutor that answers your questions about it.">
+<meta name="description" content="Upload your notes, a textbook chapter or a past paper and get a clear summary, flashcards, quizzes, practice exams and an AI tutor. Lecturers can turn rough notes into lecture notes and exam papers.">
+<link rel="canonical" href="https://study-buddy-nu-rose.vercel.app/">
 <meta name="theme-color" content="#5b4ce6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study Buddy">
+<meta property="og:url" content="https://study-buddy-nu-rose.vercel.app/">
 <meta property="og:title" content="Study Buddy: study smarter, not longer">
-<meta property="og:description" content="Turn any PDF into a summary, flashcards, a practice quiz and an AI tutor.">
+<meta property="og:description" content="Turn any PDF or photo of your notes into a summary, flashcards, quizzes, practice exams and an AI tutor. Free, for students and lecturers.">
+<meta property="og:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Study Buddy: study smarter, not longer. A screenshot of the app showing a study guide.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Study Buddy: study smarter, not longer">
+<meta name="twitter:description" content="Turn any PDF or photo of your notes into a summary, flashcards, quizzes, practice exams and an AI tutor.">
+<meta name="twitter:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +52,7 @@
   <section class="hero3 wrap">
     <div class="hero-copy">
       <h1 class="reveal">Study smarter,<br><em class="serif">not longer.</em></h1>
-      <p class="lead reveal">Drop in your lecture notes, a textbook chapter or a handout. In about a minute you get a clear summary, flashcards, a practice quiz and a tutor who answers your questions, all from your own material.</p>
+      <p class="lead reveal">Drop in your lecture notes, a textbook chapter, a past paper or photos of your notes. In about a minute you get a clear summary, flashcards, quizzes, practice exams and a tutor who answers your questions, all from your own material.</p>
       <div class="hero-actions reveal">
         <a class="btn btn-lg" href="app.html">Upload a PDF <span aria-hidden="true">→</span></a>
         <a class="btn btn-ghost btn-lg" href="app.html#sample">Try the sample</a>
@@ -50,56 +62,18 @@
       </ul>
       <a class="guide-link reveal" href="#guide">New here? See how to use every part of the app, step by step ↓</a>
     </div>
-    <div class="collage reveal">
-      <figure class="ph ph-main"><img src="https://images.unsplash.com/photo-1514369118554-e20d93546b30?w=900&q=75&auto=format&fit=crop" alt="A student writing notes at a desk by the window" width="900" height="1100" fetchpriority="high"></figure>
-      <figure class="ph ph-top"><img src="https://images.unsplash.com/photo-1593698054469-2bb6fdf4b512?w=600&q=75&auto=format&fit=crop" alt="A student with headphones writing in a notebook next to a laptop" width="600" height="450" loading="lazy"></figure>
-      <figure class="ph ph-bottom"><img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&q=75&auto=format&fit=crop" alt="Three friends studying together with laptops at a table" width="600" height="450" loading="lazy"></figure>
-      <div class="float-card fc-1" aria-hidden="true"><span class="fi">🃏</span><div><b>12 flashcards</b><small>ready to review</small></div></div>
-      <div class="float-card fc-2" aria-hidden="true"><span class="fi ok">✓</span><div><b>Quiz score 9/10</b><small>Photosynthesis</small></div></div>
-    </div>
-  </section>
-
-  <!-- product preview -->
-  <section class="wrap demo-sec">
-    <div class="center-head">
-      <span class="kicker">See it in action</span>
-      <h2>One PDF. <em class="serif">Four ways to study.</em></h2>
-    </div>
-    <div class="window reveal" aria-hidden="true">
-      <div class="win-bar"><i></i><i></i><i></i><span>studybuddy.app · Photosynthesis – study guide</span></div>
-      <div class="win-body">
-        <aside class="win-side">
-          <div class="doc-chip"><span>📄</span><div><b>Photosynthesis</b><small>3 pages · 10 cards</small></div></div>
-          <button tabindex="-1" class="ws on" data-v="0">📝 Summary</button>
-          <button tabindex="-1" class="ws" data-v="1">🃏 Flashcards</button>
-          <button tabindex="-1" class="ws" data-v="2">✅ Quiz</button>
-          <button tabindex="-1" class="ws" data-v="3">💬 Ask</button>
-          <div class="side-progress"><small>Mastered</small><div class="bar"><i></i></div><small>7 of 10 cards</small></div>
-        </aside>
-        <div class="win-main">
-          <div class="wv on">
-            <h4>In a nutshell</h4>
-            <p>Plants turn light, water and carbon dioxide into glucose and oxygen. It happens in two stages inside the chloroplast.</p>
-            <ol class="mini-points"><li>Light reactions happen in the thylakoids</li><li>The Calvin cycle builds glucose in the stroma</li><li>Chlorophyll absorbs red and blue light</li></ol>
-            <div class="mini-terms"><span>Chlorophyll</span><span>Stroma</span><span>ATP</span><span>Glucose</span></div>
-          </div>
-          <div class="wv">
-            <div class="stack"><div class="sc s3"></div><div class="sc s2"></div><div class="sc s1"><small>QUESTION</small>What does the Calvin cycle produce?</div></div>
-            <div class="mini-actions"><span class="no">Still learning</span><span class="yes">I know it ✓</span></div>
-          </div>
-          <div class="wv">
-            <small class="qc">Question 3 of 8</small>
-            <h4>Where does the Calvin cycle take place?</h4>
-            <div class="mq">A. In the thylakoid membranes</div>
-            <div class="mq ok">B. In the stroma <b>✓</b></div>
-            <div class="mq">C. In the stomata</div>
-          </div>
-          <div class="wv">
-            <div class="bub me">Why do leaves look green?</div>
-            <div class="bub ai">Chlorophyll absorbs red and blue light but <b>reflects green</b>, so green is the colour that reaches your eyes. 🌿</div>
-            <div class="bub me">Quiz me on that</div>
-          </div>
+    <div class="showcase reveal">
+      <div class="show-browser">
+        <div class="show-bar" aria-hidden="true"><i></i><i></i><i></i><span>study-buddy-nu-rose.vercel.app/app</span></div>
+        <div class="show-screens" id="show-screens">
+          <figure class="show-slide on"><img class="th-l" src="images/shots/hero-summary-light.webp" alt="The app showing a study guide on photosynthesis: the summary, study streak, cards learned and the study tools" width="2560" height="1600" fetchpriority="high"><img class="th-d" src="images/shots/hero-summary-dark.webp" alt="The app showing a study guide on photosynthesis: the summary, study streak, cards learned and the study tools" width="2560" height="1600" fetchpriority="high"></figure>
+          <figure class="show-slide"><img class="th-l" src="images/shots/hero-quiz-light.webp" alt="The quiz: a wrong answer, with the AI explaining the mistake and giving a similar question" width="2560" height="1600" loading="lazy" decoding="async"><img class="th-d" src="images/shots/hero-quiz-dark.webp" alt="The quiz: a wrong answer, with the AI explaining the mistake and giving a similar question" width="2560" height="1600" loading="lazy" decoding="async"></figure>
+          <figure class="show-slide"><img class="th-l" src="images/shots/hero-progress-light.webp" alt="The progress page: study streak, cards learned, exams taken and a chart of exam scores over time" width="2560" height="1600" loading="lazy" decoding="async"><img class="th-d" src="images/shots/hero-progress-dark.webp" alt="The progress page: study streak, cards learned, exams taken and a chart of exam scores over time" width="2560" height="1600" loading="lazy" decoding="async"></figure>
         </div>
+      </div>
+      <div class="show-phone"><img class="th-l" src="images/shots/phone-cards-light.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high"><img class="th-d" src="images/shots/phone-cards-dark.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high"></div>
+      <div class="show-dots" role="group" aria-label="Choose a screenshot">
+        <button type="button" aria-pressed="true">📝 Summary</button><button type="button" aria-pressed="false">✅ Quiz</button><button type="button" aria-pressed="false">📊 Progress</button>
       </div>
     </div>
   </section>
@@ -168,48 +142,65 @@
     </div>
   </section>
 
-  <!-- BENTO FEATURES -->
+  <!-- FEATURES: real screenshots, for students and for lecturers -->
   <section class="section wrap" id="features">
     <span class="kicker">Features</span>
-    <h2>Four ways to learn it.<br><em class="serif">All from your own notes.</em></h2>
-    <p class="sub">No random internet answers. Everything is made from the document you upload.</p>
-    <div class="bento">
-      <article class="tile t-sum reveal">
-        <div class="tile-ico">📝</div>
-        <h3>Smart summary</h3>
-        <p>The big picture in plain English, the key points in order, and the terms you need to know.</p>
-        <div class="viz-lines" aria-hidden="true"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i><i style="width:60%"></i></div>
-      </article>
-      <article class="tile t-cards reveal">
-        <div class="tile-ico">🃏</div>
-        <h3>Flashcards</h3>
-        <p>Flip, mark what you know, and review only the cards you're still learning.</p>
-        <div class="viz-stack" aria-hidden="true"><i></i><i></i><i>Mitochondria?</i></div>
-      </article>
-      <article class="tile t-quiz reveal">
-        <div class="tile-ico">✅</div>
-        <h3>Practice quiz</h3>
-        <p>Multiple-choice questions with an explanation for every answer.</p>
-        <div class="viz-ring" aria-hidden="true"><b>90%</b></div>
-      </article>
-      <article class="tile t-chat reveal">
-        <div class="tile-ico">💬</div>
-        <h3>Ask your tutor</h3>
-        <p>Stuck? Ask anything and get a simple explanation based on your document, with examples.</p>
-        <div class="viz-chat" aria-hidden="true"><span class="me">Explain osmosis like I'm 12</span><span class="ai">Imagine water sneaking through a tiny net…</span></div>
-      </article>
-      <article class="tile t-small reveal">
-        <div class="tile-ico">🔒</div>
-        <h3>Private by design</h3>
-        <p>Your PDF is read in your browser. Your saved study sets are private to your account.</p>
-      </article>
-      <article class="tile t-small reveal">
-        <div class="tile-ico">📱</div>
-        <h3>Study anywhere</h3>
-        <p>Made for phones too, with dark mode for late-night revision.</p>
-      </article>
+    <h2>Everything you need to learn it.<br><em class="serif">All from your own notes.</em></h2>
+    <p class="sub">No random internet answers. Everything is made from the notes, slides or past papers you upload. These are real screenshots of the app.</p>
+    <div class="ft-switch" role="tablist" aria-label="Who the features are for">
+      <button type="button" role="tab" id="ft-t-students" aria-controls="ft-students" aria-selected="true">🎒 For students</button>
+      <button type="button" role="tab" id="ft-t-lecturers" aria-controls="ft-lecturers" aria-selected="false" tabindex="-1">🎓 For lecturers</button>
+    </div>
+    <div class="ft-panel" id="ft-students" role="tabpanel" aria-labelledby="ft-t-students">
+      <div class="ft-grid">
+        <article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Smart summary"><img class="th-l" src="images/shots/f-summary-light.webp" alt="A summary of a photosynthesis study guide, chapter by chapter" width="1560" height="1520" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-summary-dark.webp" alt="A summary of a photosynthesis study guide, chapter by chapter" width="1560" height="1520" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">📝</span>Smart summary</h3><p>The big picture, then chapter by chapter, with the key points and terms. Listen to it read aloud or save it as a PDF.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Flashcards that remember"><img class="th-l" src="images/shots/f-cards-light.webp" alt="A flashcard with buttons to show the answer and shuffle" width="1560" height="1148" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-cards-dark.webp" alt="A flashcard with buttons to show the answer and shuffle" width="1560" height="1148" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">🃏</span>Flashcards that remember</h3><p>Spaced repetition shows each card again just before you'd forget it, so revision sticks.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Quizzes that explain mistakes"><img class="th-l" src="images/shots/f-quiz-light.webp" alt="A quiz question answered wrongly, with an explanation and a similar question" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-quiz-dark.webp" alt="A quiz question answered wrongly, with an explanation and a similar question" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">✅</span>Quizzes that explain mistakes</h3><p>Get one wrong and the AI explains why in simple words, then gives you a similar question to try.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Past questions, solved"><img class="th-l" src="images/shots/f-past-light.webp" alt="A past exam question with its step-by-step solution" width="1560" height="1640" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-past-dark.webp" alt="A past exam question with its step-by-step solution" width="1560" height="1640" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">📄</span>Past questions, solved</h3><p>Upload an old exam paper. Get every question solved step by step, plus new questions to practise.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Your own AI tutor"><img class="th-l" src="images/shots/f-chat-light.webp" alt="A chat with the AI tutor about why leaves look green" width="1560" height="1400" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-chat-dark.webp" alt="A chat with the AI tutor about why leaves look green" width="1560" height="1400" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">💬</span>Your own AI tutor</h3><p>Ask anything, by typing or with your voice, and get clear answers based on your own notes.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: See your progress"><img class="th-l" src="images/shots/f-progress-light.webp" alt="The progress page with exam scores over time and topics to work on" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-progress-dark.webp" alt="The progress page with exam scores over time and topics to work on" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">📊</span>See your progress</h3><p>Your exam scores over time, the topics you miss most, and all your courses on one page.</p></div>
+        </article>
+      </div>
+      <ul class="ft-more" aria-label="And also">
+        <li>🎬 Video lessons</li><li>⏱️ Timed practice exams</li><li>📅 Study plan and reminders</li><li>🔊 Read aloud</li><li>📷 Check your handwritten working</li><li>📚 Combine PDFs into one course</li><li>🔒 Saved privately to your account</li><li>📱 Works on your phone, with dark mode</li>
+      </ul>
+    </div>
+    <div class="ft-panel" id="ft-lecturers" role="tabpanel" aria-labelledby="ft-t-lecturers" hidden>
+      <div class="ft-grid">
+        <article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Rough notes in, lecture note out"><img class="th-l" src="images/shots/f-note-light.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-note-dark.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">🎓</span>Rough notes in, lecture note out</h3><p>Upload typed notes, scans or photos of handwriting. Get objectives, clear sections, worked examples and tutorial questions.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Exam papers in minutes"><img class="th-l" src="images/shots/f-paper-light.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-paper-dark.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">📝</span>Exam papers in minutes</h3><p>Multiple choice, short answer and theory questions from your note, with instructions and marks.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: A full marking scheme"><img class="th-l" src="images/shots/f-scheme-light.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-scheme-dark.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3><span class="ft-ico" aria-hidden="true">🔑</span>A full marking scheme</h3><p>The answer key, model answers and the points to award marks for, as a separate PDF.</p></div>
+        </article>
+      </div>
+      <ul class="ft-more" aria-label="And also">
+        <li>✏️ Edit anything before you share</li><li>⚠️ A list of anything to double-check</li><li>📄 Clean PDFs, without our branding</li><li>📚 Turn your note into a study set</li>
+      </ul>
+      <p class="ft-cta"><a class="btn" href="app.html#lecturer">Open the lecturer page →</a></p>
     </div>
   </section>
+
+  <dialog class="ft-zoom" id="ft-zoom" aria-label="Screenshot">
+    <form method="dialog"><button class="btn btn-ghost btn-sm ft-close" aria-label="Close">✕</button></form>
+    <img alt="">
+  </dialog>
 
   <!-- HOW -->
   <section class="section wrap" id="how">
@@ -384,17 +375,50 @@
 </footer>
 
 <script>
-// Product preview: cycle through the four views, or follow the user's clicks.
+// Hero showcase: cycle the app screenshots, or follow the user's choice.
 (function () {
-  const btns = [...document.querySelectorAll(".ws")], views = [...document.querySelectorAll(".wv")];
+  const slides = [...document.querySelectorAll(".show-slide")], dots = [...document.querySelectorAll(".show-dots button")];
   let i = 0, timer;
-  const show = (n) => { i = n; btns.forEach((b, k) => b.classList.toggle("on", k === n)); views.forEach((v, k) => v.classList.toggle("on", k === n)); };
-  const auto = () => { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show((i + 1) % views.length), 3200); };
-  btns.forEach((b, k) => b.addEventListener("click", () => { show(k); auto(); }));
+  const show = (n) => { i = n; slides.forEach((s, k) => s.classList.toggle("on", k === n)); dots.forEach((d, k) => d.setAttribute("aria-pressed", k === n)); };
+  const auto = () => { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show((i + 1) % slides.length), 4500); };
+  dots.forEach((d, k) => d.addEventListener("click", () => { show(k); auto(); }));
+  const box = document.querySelector(".showcase");
+  box?.addEventListener("mouseenter", () => clearInterval(timer));
+  box?.addEventListener("mouseleave", auto);
   auto();
   // Fade sections in as they scroll into view.
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+  // Features: students / lecturers tabs (arrow keys too).
+  const tabs = [...document.querySelectorAll(".ft-switch [role=tab]")];
+  const pick = (t, focus) => tabs.forEach((b) => {
+    const on = b === t;
+    b.setAttribute("aria-selected", on);
+    b.tabIndex = on ? 0 : -1;
+    const panel = document.getElementById(b.getAttribute("aria-controls"));
+    panel.hidden = !on;
+    if (on) { panel.querySelectorAll(".reveal").forEach((el) => el.classList.add("in")); if (focus) b.focus(); }
+  });
+  tabs.forEach((b, k) => {
+    b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      pick(tabs[(k + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length], true);
+    });
+  });
+  if (location.hash === "#for-lecturers") pick(tabs[1]);
+
+  // Tap a screenshot to see it bigger.
+  const zoom = document.getElementById("ft-zoom"), big = zoom.querySelector("img");
+  document.querySelectorAll(".ft-shot").forEach((b) => b.addEventListener("click", () => {
+    const img = [...b.querySelectorAll("img")].find((x) => getComputedStyle(x).display !== "none");
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt;
+    zoom.showModal();
+  }));
+  zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
 })();
 </script>
 <script>
