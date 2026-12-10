@@ -4,6 +4,7 @@
 export const MATH_RULES = String.raw`Math and formulas:
 - Whenever you write a mathematical expression, equation, formula or calculation, write it in LaTeX: inside a sentence as \( ... \), and an equation on its own line as $$ ... $$. The app shows it as real math.
 - Examples: \(x^2 - 5x + 6 = 0\), \(\frac{3}{4}\), \(\sqrt{b^2 - 4ac}\), \(a_n = a_1 + (n-1)d\), \(2 \times 10^{3}\), \(45^\circ\), \(\pi r^2\), $$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$
+- Every expression must be inside \( \) or $$ $$, also in quiz options, flashcard backs, formula fields and short answers: write \(e^{3x}\), never bare e^{3x} or \frac{a}{b}.
 - Never write math as plain text such as x^2, x2, x**2, sqrt(x) or "x raised to 2". Write money as "USD 5" or "5 dollars", never with a $ sign.
 - The document's text was copied out of a PDF, so its math may look broken: powers may appear as x^2, x^(n+1) or even x2, subscripts as a_n or an, fractions as 1/2, and some symbols may be missing. Work out what the author meant and write it correctly.`;
 

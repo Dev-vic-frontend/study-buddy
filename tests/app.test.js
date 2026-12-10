@@ -497,6 +497,18 @@ test("math: LaTeX is found, money is left alone, and math is read out in words",
   assert.match(mathToWords("\\(\\sqrt{16} = 4\\)"), /square root of 16 equals 4/);
 });
 
+test("math: bare LaTeX the AI forgot to wrap is still shown as math", async () => {
+  const { splitMath } = await import("../math.js");
+  const tex = (s) => splitMath(s).filter((p) => p.tex).map((p) => p.tex);
+  assert.deepEqual(tex("e^{3x}"), ["e^{3x}"]);
+  assert.deepEqual(tex("\\frac{\\partial M}{\\partial y} = \\frac{\\partial N}{\\partial x}"), ["\\frac{\\partial M}{\\partial y} = \\frac{\\partial N}{\\partial x}"]);
+  assert.deepEqual(tex("What substitution is used for x' = a(t)x + b(t)x^\\alpha?"), ["x' = a(t)x + b(t)x^\\alpha"]);
+  assert.deepEqual(tex("Here \\(/frac{a}{b}\\) is shown"), ["\\frac{a}{b}"]);
+  assert.deepEqual(tex("x_c = (C_1 + C_2 t)e^{at}"), ["x_c = (C_1 + C_2 t)e^{at}"]);
+  assert.deepEqual(tex("Plain words, a test of 5 items."), []);
+  assert.deepEqual(tex("Visit https://example.com/a_b now"), []);
+});
+
 test("math: LaTeX broken by JSON escapes is repaired", async () => {
   const { fixLatex } = await import("../api/_math.js");
   const broken = JSON.parse('{"q":"\\\\(2 \\times 3\\\\) and \\\\(\\frac{1}{2}\\\\) and \\\\(x \\neq 0\\\\)"}');

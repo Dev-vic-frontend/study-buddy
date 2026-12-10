@@ -13,18 +13,92 @@ function looksLikeMath(inner) {
   return /[\\^_=+\-*/<>(){}|]|^[a-zA-Z]$|\d[a-zA-Z]|[a-zA-Z]\d/.test(inner);
 }
 
+/* The AI sometimes forgets the \( \) around math and writes bare LaTeX such as e^{3x} or
+   \frac{\partial M}{\partial y} = \frac{\partial N}{\partial x}. Find such runs in plain text. */
+
+// A typo the AI makes: /frac instead of \frac.
+const fixTypos = (tex) => tex.replace(/(^|[^a-zA-Z\\/])\/(frac|dfrac|sqrt|int|partial|alpha|beta|pi|cdot|times)(?![a-zA-Z])/g, "$1\\$2");
+
+// Words split on spaces, but a {...} group with spaces inside stays one word.
+function words(text) {
+  const out = [];
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = text[i];
+    const space = ch === undefined || (/\s/.test(ch) && depth <= 0);
+    if (space) {
+      if (start >= 0) out.push({ w: text.slice(start, i), from: start, to: i });
+      start = -1;
+      if (ch === undefined) break;
+      continue;
+    }
+    if (start < 0) start = i;
+    if (ch === "{") depth++;
+    else if (ch === "}") depth--;
+  }
+  return out;
+}
+
+const OPERATOR = /^(?:[=+\-*/<>±×÷≤≥≠≈→]|\\[a-zA-Z]+|\\[,;!]|[=<>]=|->|=>)$/;
+// Clearly math: a LaTeX command, a power or a subscript (x^2, e^{3x}, a_n, C_1).
+const strong = (w) => !/[:@$]|\/\//.test(w) && (/\\[a-zA-Z]{2,}/.test(w) || /[a-zA-Z0-9)}'][\^_](?:\{|[a-zA-Z0-9\\(-])/.test(w));
+// Can sit inside a math run: operators, numbers, single letters (y, x', C), short symbols like I(x), 2a, dx.
+const weak = (w) =>
+  OPERATOR.test(w) || /^[(\[]*(?:[a-zA-Z]'*|\d+(?:\.\d+)?[a-zA-Z]{0,2}|[a-zA-Z]{1,2}\([a-zA-Z0-9,]{1,4}\)[a-zA-Z]?|d[a-zA-Z])[)\]]*$/.test(w);
+const article = (w) => /^(?:a|A|I)$/.test(w);
+
+/** Finds bare math in plain text: [{text}|{tex, display:false, raw}]. */
+function splitBare(text) {
+  if (!/[\\^_]/.test(text)) return [{ text }];
+  const ws = words(text);
+  const runs = [];
+  for (let i = 0; i < ws.length; ) {
+    const w = ws[i].w.replace(/[.,;:?!]+$/, "");
+    if (!(strong(w) || weak(w))) { i++; continue; }
+    let j = i;
+    while (j < ws.length) {
+      const core = ws[j].w.replace(/[.,;:?!]+$/, "");
+      if (!(strong(core) || weak(core))) break;
+      j++;
+      if (core !== ws[j - 1].w) break; // a sentence mark ends the run
+    }
+    let a = i, b = j - 1;
+    const clean = (k) => ws[k].w.replace(/[.,;:?!]+$/, "");
+    // trim operators and lone articles from the ends, unless they are joined to math by an operator
+    while (a <= b && (OPERATOR.test(clean(a)) && !/^\\[a-zA-Z]{2,}$/.test(clean(a)) || (article(clean(a)) && !(a < b && OPERATOR.test(clean(a + 1)))))) a++;
+    while (b >= a && OPERATOR.test(clean(b)) && !/^\\[a-zA-Z]{2,}$/.test(clean(b))) b--;
+    let has = false;
+    for (let k = a; k <= b; k++) if (strong(clean(k))) has = true;
+    if (has) runs.push({ from: ws[a].from, to: ws[b].from + clean(b).length });
+    i = j;
+  }
+  if (!runs.length) return [{ text }];
+  const out = [];
+  let at = 0;
+  for (const r of runs) {
+    if (r.from > at) out.push({ text: text.slice(at, r.from) });
+    const raw = text.slice(r.from, r.to);
+    out.push({ tex: fixTypos(raw), display: false, raw });
+    at = r.to;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
+
 /** Splits text into plain and math pieces: [{text}|{tex, display}]. */
 export function splitMath(text) {
   const out = [];
   let at = 0;
+  const plain = (s) => out.push(...splitBare(s));
   for (const m of text.matchAll(MATH)) {
     const [whole, dd, brack, paren, single] = m;
     if (single != null && !looksLikeMath(single)) continue;
-    if (m.index > at) out.push({ text: text.slice(at, m.index) });
-    out.push({ tex: (dd ?? brack ?? paren ?? single).trim(), display: dd != null || brack != null, raw: whole });
+    if (m.index > at) plain(text.slice(at, m.index));
+    out.push({ tex: fixTypos((dd ?? brack ?? paren ?? single).trim()), display: dd != null || brack != null, raw: whole });
     at = m.index + whole.length;
   }
-  if (at < text.length) out.push({ text: text.slice(at) });
+  if (at < text.length) plain(text.slice(at));
   return out;
 }
 
