@@ -55,14 +55,15 @@ export async function withMath(html) {
 /**
  * Opens the print window for a PDF.
  * title: the document's title; kind: "Summary", "Flashcards"…; body: HTML with math already drawn.
+ * bare: no Study Buddy header or footer (a lecturer's own document); css: extra styles.
  */
-export async function savePdf({ title, kind, body, toast }) {
+export async function savePdf({ title, kind, body, toast, bare = false, css = "" }) {
   const date = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${location.origin}/">
     <title>${esc(title)} - ${esc(kind)}</title>
-    <link rel="stylesheet" href="vendor/katex/katex.min.css"><style>${CSS}</style></head>
-    <body><header><h1>${esc(title)}</h1><p>${esc(kind)} made with Study Buddy · ${date}</p></header>${body}
-    <footer>Made with Study Buddy · ${esc(location.host)}</footer></body></html>`;
+    <link rel="stylesheet" href="vendor/katex/katex.min.css"><style>${CSS}${css}</style></head>
+    <body>${bare ? "" : `<header><h1>${esc(title)}</h1><p>${esc(kind)} made with Study Buddy · ${date}</p></header>`}${body}
+    ${bare ? "" : `<footer>Made with Study Buddy · ${esc(location.host)}</footer>`}</body></html>`;
 
   document.getElementById("pdf-frame")?.remove();
   const frame = document.createElement("iframe");

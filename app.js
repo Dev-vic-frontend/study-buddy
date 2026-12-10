@@ -14,6 +14,7 @@ import { PastPapers } from "./past.js";
 import * as reminder from "./reminder.js";
 import { explainBox } from "./explain.js";
 import { ProgressPage } from "./progress.js";
+import { LecturePage } from "./lecture.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -31,7 +32,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 /* ---------------- views ---------------- */
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
-  for (const v of ["upload", "work", "study", "progress"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
 }
@@ -1793,7 +1794,72 @@ function openProgress() {
 $("progress-btn").addEventListener("click", openProgress);
 $("lib-progress").addEventListener("click", openProgress);
 
+/* ---------------- for lecturers: rough notes -> a professional lecture note ---------------- */
+/** Reads a lecturer's notes: several PDFs (in name order) and/or photos, joined in order. */
+async function readLectureFiles(files, onProgress) {
+  await ready;
+  const pdfs = files.filter(isPdf).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const photos = files.filter(scan.isImage);
+  if (!pdfs.length && !photos.length) throw new Error("Please choose PDFs or photos of your notes.");
+  if (pdfs.length > MAX_COURSE_FILES) throw new Error(`Please choose up to ${MAX_COURSE_FILES} PDFs at a time.`);
+  if (files.some((f) => f.size > MAX_BYTES)) throw new Error("One of the files is bigger than 50 MB. Try splitting it into smaller parts.");
+  const docs = [];
+  try {
+    for (const [k, f] of pdfs.entries()) {
+      const label = pdfs.length > 1 ? `File ${k + 1} of ${pdfs.length}` : f.name;
+      onProgress(`Reading ${label}…`);
+      const d = await extractText(await f.arrayBuffer(), fileTitle(f), (done, total) =>
+        onProgress(`${label}: reading scanned page ${Math.min(done + 1, total)} of ${total}…`));
+      docs.push({ name: fileTitle(f), ...d });
+    }
+    if (photos.length) {
+      const d = await readPhotos(photos, "Lecture notes", (done) => onProgress(`Reading photo ${Math.min(done + 1, photos.length)} of ${photos.length}…`));
+      docs.push({ name: photos.length === 1 ? "Photo of notes" : `${photos.length} photos of notes`, ...d });
+    }
+  } catch (err) {
+    throw new Error(readError(err));
+  }
+  const text = docs.length === 1 ? docs[0].text : courseText(docs, 1, MAX_CHARS).text;
+  return { text, names: docs.map((d) => d.name) };
+}
+
+/** A study set straight from text (a lecturer's finished note). */
+async function studyFromText(title, text) {
+  startWork(title, "Reading the lecture note", "Making a study set from your lecture note. This can take up to a minute.");
+  setStep("s-read", "done");
+  setStep("s-ai", "active");
+  let set;
+  try {
+    await ready;
+    set = await requestSet(title, text);
+  } catch (err) {
+    return uploadError(err.message);
+  }
+  setStep("s-ai", "done");
+  setStep("s-done", "done");
+  state = { title, text, pages: 1, truncatedAt: null, set, chat: [] };
+  save();
+  openStudy();
+  saveToLibrary();
+}
+
+const lecturePage = new LecturePage($("view-lecture"), {
+  readFiles: readLectureFiles,
+  fetcher: auth.authFetch,
+  onNeedSignIn: (body) => handleAuthError(body),
+  toast,
+  onBack: () => show("upload"),
+  makeStudySet: (title, text) => studyFromText(title, text),
+  onUsed: () => renderAccount(),
+});
+function openLecturer() {
+  show("lecture");
+  lecturePage.show();
+}
+$("lecturer-btn").addEventListener("click", openLecturer);
+
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
-if (state?.set) openStudy(); else show("upload");
+if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
+else if (state?.set) openStudy(); else show("upload");

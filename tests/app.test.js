@@ -780,3 +780,48 @@ test("progress: course numbers, score change, and the weakest topics across exam
   assert.equal(weak[0].asked, 3);
   assert.deepEqual(weak.map((t) => t.topic), ["Osmosis", "Cells"]); // 3 of 3 missed, then 1 of 2
 });
+
+test("lecture note: demo, checks, cleaning, counted once, only when it works", async () => {
+  const { POST, cleanNote } = await import("../api/lecture.js");
+  const body = { text: TEXT, course: { code: "BIO 101", title: "Biology", topic: "Photosynthesis" }, detail: "standard", exercises: true };
+  const demo = await (await POST(post(body))).json();
+  assert.equal(demo.note.demo, true);
+  assert.equal(demo.note.title, "Photosynthesis");
+  assert.ok(demo.note.sections.length >= 1);
+  assert.equal((await POST(post({ ...body, text: "too short" }))).status, 400);
+  assert.equal((await POST(post({ ...body, course: { code: 5 } }))).status, 400);
+  assert.equal(cleanNote({ title: "T", sections: [{ heading: "H", body: "" }] }), null);
+  const clean = cleanNote({ title: " T ", overview: "O", objectives: ["a", "", 3], prerequisites: [], summary: ["s"], key_terms: [{ term: "x" }],
+    exercises: [{ question: "q", answer: "a" }, { question: "no answer" }], review_notes: [],
+    sections: [{ heading: "1. H", body: "B", figures: ["F"], examples: [{ problem: "P", steps: ["s1"], answer: "A" }, { problem: "no answer" }] }] });
+  assert.equal(clean.title, "T");
+  assert.deepEqual(clean.objectives, ["a"]);
+  assert.equal(clean.key_terms.length, 0);
+  assert.equal(clean.exercises.length, 1);
+  assert.equal(clean.sections[0].examples.length, 1);
+  assert.equal(clean.sections[0].examples[0].title, "Example");
+
+  const good = { title: "Photosynthesis", overview: "O", objectives: ["Define it"], prerequisites: [], summary: ["S"], key_terms: [], exercises: [], review_notes: ["Check page 2"],
+    sections: [{ heading: "1. Intro", body: "Body", examples: [], figures: [] }] };
+  let gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(good) }] }, finishReason: "STOP" }] });
+  const realFetch = globalThis.fetch;
+  const used = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes("/rpc/quota_check")) return Response.json({ studies: 0, chats: 0 });
+    if (url.includes("/rpc/quota_use")) { used.push(JSON.parse(init.body).kind); return new Response(null, { status: 204 }); }
+    return gemini();
+  };
+  try {
+    const res = await (await POST(authed(body))).json();
+    assert.equal(res.note.review_notes[0], "Check page 2");
+    assert.deepEqual(used, ["study"]);
+    gemini = () => new Response("busy", { status: 503 });
+    assert.equal((await POST(authed(body))).status, 503);
+    assert.equal(used.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});
