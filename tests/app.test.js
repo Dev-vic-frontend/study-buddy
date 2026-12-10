@@ -898,7 +898,8 @@ test("install as an app: manifest, icons and every file the offline helper saves
 });
 
 test("summary lengths and explain this part: demo, checks and cleaning", async () => {
-  const { POST, cleanSheet, cleanDetailed, cleanExplainPart } = await import("../api/summary.js");
+  const { POST } = await import("../api/explain.js"); // the summary shares the explain function
+  const { cleanSheet, cleanDetailed, cleanExplainPart } = await import("../api/_summary.js");
   const call = async (body) => { const r = await POST(post(body)); return { status: r.status, data: await r.json() }; };
 
   const sheet = await call({ mode: "sheet", title: "Photosynthesis", text: TEXT });
@@ -970,4 +971,10 @@ test("CGPA: GPA, CGPA, degree class, grades needed and the revision timetable", 
   for (const d of plan) for (const s of d.sessions) assert.ok(d.day < { a: "2026-12-14", b: "2026-12-17", c: "2026-12-12" }[s.id]);
   for (const d of plan) assert.ok(d.sessions.filter((s) => s.id === "b").length <= (d.day === "2026-12-16" ? 2 : 1));
   assert.deepEqual(m.timetable([], {}), []);
+});
+
+test("stays within the free Vercel plan: at most 12 server functions in api/", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const fns = (await readdir(new URL("../api/", import.meta.url))).filter((f) => f.endsWith(".js") && !f.startsWith("_"));
+  assert.ok(fns.length <= 12, `${fns.length} functions: put shared code in a file starting with _ instead`);
 });

@@ -1,3 +1,4 @@
+// Also the summary lengths and "Explain this part": a body with `mode` goes to _summary.js.
 // POST /api/explain  { title, text, kind, question, options, correct, picked, explanation }
 //   ->  { explanation, similar: { question, options, answer_index, explanation } | null }
 // "Explain my mistake": after a wrong quiz or exam answer, the AI explains simply why the
@@ -7,8 +8,10 @@ import { MAX_DOC_CHARS, fail, isDemo, json, provider } from "./_lib.js";
 import { GeminiError, geminiStudySet } from "./_gemini.js";
 import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
+import { summaryPOST } from "./_summary.js";
 
-export const config = { maxDuration: 60 };
+// 300 s for the detailed summary; "explain my mistake" itself stops after about 50 s.
+export const config = { maxDuration: 300 };
 
 const INSTRUCTIONS = `You are a patient, encouraging tutor. A student just got a question wrong in a practice quiz on the document below.
 - explanation: explain the mistake in simple English, in 3 to 6 short sentences written to the student ("you"):
@@ -61,6 +64,7 @@ export async function POST(request) {
     return fail("Invalid request.");
   }
   const b = body || {};
+  if (b.mode != null) return summaryPOST(request, b); // summary lengths and "Explain this part"
   if (!str(b.question) || b.question.length > 3000 || !str(b.correct) || b.correct.length > 3000 ||
       !short(b.picked, 3000) || !short(b.explanation, 3000) || !short(b.title, 200) || !short(b.text, MAX_DOC_CHARS) ||
       !["mcq", "tf", "short"].includes(b.kind) || (b.options != null && (!Array.isArray(b.options) || b.options.length > 6 || !b.options.every((o) => short(o, 1000))))) {

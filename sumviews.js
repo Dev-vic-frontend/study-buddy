@@ -106,7 +106,7 @@ export class SummaryViews {
     const job = (async () => {
       let data;
       try {
-        const res = await this.o.fetcher("/api/summary", {
+        const res = await this.o.fetcher("/api/explain", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode, title: st.title, text: st.text || "" }),
         });
@@ -290,7 +290,7 @@ class Explainer {
     const st = this.o.getState();
     let data;
     try {
-      const res = await this.o.fetcher("/api/summary", {
+      const res = await this.o.fetcher("/api/explain", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "explain", title: st.title, text: (st.text || "").slice(0, MAX_TEXT), passage: text }),
       });

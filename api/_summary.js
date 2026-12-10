@@ -1,4 +1,5 @@
-// POST /api/summary  { mode, title, text, passage? }
+// POST /api/explain  { mode, title, text, passage? }  (shares the explain function: the free
+// Vercel plan allows 12 functions)
 //   mode "sheet":    a 1-page revision sheet           -> { sheet: { must_know, topics, formulas, definitions, exam_tips } }
 //   mode "detailed": a deeper summary, chapter by chapter -> { detailed: { chapters: [...] } }
 //   mode "explain":  one highlighted part, explained simply -> { explanation, example }
@@ -8,8 +9,6 @@ import { GeminiError, geminiStudySet } from "./_gemini.js";
 import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoStudySet } from "./_demo.js";
-
-export const config = { maxDuration: 300 };
 
 export const MAX_PASSAGE = 1500;
 
@@ -142,13 +141,8 @@ export function demoSummary(mode, title, text, passage) {
   };
 }
 
-export async function POST(request) {
-  let b;
-  try {
-    b = await request.json();
-  } catch {
-    return fail("Invalid request.");
-  }
+/** Called by api/explain.js when the request has a `mode`. */
+export async function summaryPOST(request, b) {
   if (!b || !["sheet", "detailed", "explain"].includes(b.mode)) return fail("Invalid request.");
   const docError = checkDocument(b);
   if (docError) return fail(docError);
