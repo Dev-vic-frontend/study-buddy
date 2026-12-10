@@ -18,7 +18,9 @@ function fromResponse(d) {
   return {
     access_token: d.access_token,
     refresh_token: d.refresh_token,
-    expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+    // Counted on this device's clock from the token's lifetime, so a PC clock that is a few
+    // minutes off doesn't matter (the server's own expires_at would be off by the same amount).
+    expires_at: Math.floor(Date.now() / 1000) + (Number(d.expires_in) || 3600),
     email: d.user?.email || "",
   };
 }
@@ -104,7 +106,7 @@ function refresh() {
 /** A valid access token, refreshed if it's about to expire; null if signed out. */
 export async function getToken() {
   if (!session || !cfg) return null;
-  if (session.expires_at - 60 > Date.now() / 1000) return session.access_token;
+  if (session.expires_at - 300 > Date.now() / 1000) return session.access_token; // renew 5 minutes early
   return refresh();
 }
 
@@ -132,10 +134,15 @@ export async function verify() {
   return false;
 }
 
-/** fetch() with the user's sign-in token attached. */
+/** fetch() with the user's sign-in token attached. If the server says the token is no longer
+ * good, gets a fresh one and tries once more, so the user only sees an error if the sign-in has really ended. */
 export async function authFetch(url, opts = {}) {
+  const send = (token) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const token = await getToken();
-  return fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const res = await send(token);
+  if (res.status !== 401 || !token || !session) return res;
+  const fresh = await refresh();
+  return fresh && fresh !== token ? send(fresh) : res;
 }
 
 /** Today's usage, read straight from the database (only the user's own row is visible). */
@@ -182,7 +189,7 @@ export function takeLinkSession() {
   store({
     access_token: p.get("access_token"),
     refresh_token: p.get("refresh_token"),
-    expires_at: Number(p.get("expires_at")) || Math.floor(Date.now() / 1000) + Number(p.get("expires_in") || 3600),
+    expires_at: Math.floor(Date.now() / 1000) + (Number(p.get("expires_in")) || 3600),
     email: "",
   });
   // The link doesn't include the email, so look it up for the header.
