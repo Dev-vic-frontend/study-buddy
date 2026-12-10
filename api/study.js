@@ -1,5 +1,6 @@
 // POST /api/study  { title, text }  ->  { summary, flashcards, quiz, demo }
-import { MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json } from "./_lib.js";
+import { MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, json, provider } from "./_lib.js";
+import { geminiStudySet } from "./_gemini.js";
 import { demoStudySet } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
@@ -64,6 +65,26 @@ const SCHEMA = {
   },
 };
 
+/** Checks the study set's shape and keeps only well-formed items. Returns null if unusable. */
+export function cleanSet(set) {
+  const str = (v) => typeof v === "string" && v.trim().length > 0;
+  if (!set || typeof set !== "object" || !set.summary || !str(set.summary.overview)) return null;
+  const s = set.summary;
+  return {
+    summary: {
+      overview: s.overview,
+      key_points: Array.isArray(s.key_points) ? s.key_points.filter(str) : [],
+      key_terms: Array.isArray(s.key_terms) ? s.key_terms.filter((t) => t && str(t.term) && str(t.definition)) : [],
+    },
+    flashcards: Array.isArray(set.flashcards) ? set.flashcards.filter((c) => c && str(c.front) && str(c.back)) : [],
+    quiz: Array.isArray(set.quiz)
+      ? set.quiz.filter((q) => q && str(q.question) && Array.isArray(q.options) && q.options.length === 4 &&
+          q.options.every(str) && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index < 4)
+          .map((q) => ({ ...q, explanation: str(q.explanation) ? q.explanation : "" }))
+      : [],
+  };
+}
+
 export async function POST(request) {
   let body;
   try {
@@ -77,6 +98,12 @@ export async function POST(request) {
   if (isDemo()) return json(demoStudySet(body.title, body.text));
 
   try {
+    if (provider() === "gemini") {
+      const set = cleanSet(await geminiStudySet(INSTRUCTIONS, JSON.stringify(SCHEMA), body.title, body.text));
+      if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
+      return json({ demo: false, ...set });
+    }
+
     const response = await claude().beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
@@ -91,9 +118,8 @@ export async function POST(request) {
     if (response.stop_reason === "max_tokens") return fail("The study set came out too long. Try a shorter PDF.", 422);
 
     const textBlock = response.content.find((b) => b.type === "text");
-    const set = JSON.parse(textBlock.text);
-    // Keep only well-formed quiz questions.
-    set.quiz = set.quiz.filter((q) => q.options.length === 4 && q.answer_index >= 0 && q.answer_index < 4);
+    const set = cleanSet(JSON.parse(textBlock.text));
+    if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
     return json({ demo: false, ...set });
   } catch (error) {
     if (error instanceof SyntaxError) return fail("The AI's answer couldn't be read. Please try again.", 502);

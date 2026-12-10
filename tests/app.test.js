@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 delete process.env.ANTHROPIC_API_KEY; // run the API in demo mode
+delete process.env.GEMINI_API_KEY;
 
 const sample = await readFile(new URL("../samples/photosynthesis.html", import.meta.url), "utf8");
 const TEXT = sample.replace(/<style[\s\S]*?<\/style>/, "").replace(/<\/(p|h1|h2)>/g, "\n").replace(/<[^>]+>/g, "").trim();
@@ -61,4 +62,58 @@ test("markdown renderer escapes HTML", async () => {
   assert.ok(!html.includes("<img"));
   assert.ok(html.includes("<ul><li>one</li><li>two</li></ul>"));
   assert.ok(html.includes("<blockquote>quote</blockquote>"));
+});
+
+// Gemini path, with fetch replaced by a fake Google server (no key or network needed).
+async function withFakeGemini(reply, run) {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  process.env.GEMINI_API_KEY = "test-key";
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return reply(String(url));
+  };
+  try {
+    await run(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GEMINI_API_KEY;
+  }
+}
+
+test("gemini study set is used when its key is set, and bad quiz items are dropped", async () => {
+  const set = {
+    summary: { overview: "About plants.", key_points: ["Light is used."], key_terms: [{ term: "Chlorophyll", definition: "A green pigment." }] },
+    flashcards: [{ front: "Q", back: "A" }],
+    quiz: [
+      { question: "Ok?", options: ["a", "b", "c", "d"], answer_index: 1, explanation: "b." },
+      { question: "Broken", options: ["a", "b"], answer_index: 0, explanation: "" },
+    ],
+  };
+  const body = { candidates: [{ content: { parts: [{ text: JSON.stringify(set) }] }, finishReason: "STOP" }] };
+  await withFakeGemini(() => Response.json(body), async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(post({ title: "P", text: TEXT }));
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    assert.equal(out.demo, false);
+    assert.equal(out.quiz.length, 1);
+    assert.match(calls[0].url, /:generateContent$/);
+    assert.equal(calls[0].init.headers["x-goog-api-key"], "test-key");
+  });
+});
+
+test("gemini chat streams text and rate limits get a friendly message", async () => {
+  const sse = 'data: {"candidates":[{"content":{"parts":[{"text":"In the "}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"stroma."}]}}]}\n\n';
+  await withFakeGemini(() => new Response(sse), async () => {
+    const { POST } = await import("../api/chat.js");
+    const res = await POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "Where?" }] }));
+    assert.equal(await res.text(), "In the stroma.");
+  });
+  await withFakeGemini(() => new Response("quota", { status: 429 }), async () => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(post({ title: "P", text: TEXT }));
+    assert.equal(res.status, 429);
+    assert.match((await res.json()).error, /busy/);
+  });
 });

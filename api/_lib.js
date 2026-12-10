@@ -1,14 +1,21 @@
 // Shared helpers for the API routes. Files starting with "_" are not routes on Vercel.
 import Anthropic from "@anthropic-ai/sdk";
+import { geminiErrorMessage } from "./_gemini.js";
 
 export const MODEL = "claude-opus-5-5";
 export const MAX_DOC_CHARS = 400_000; // ~100k tokens; the browser trims longer PDFs and tells the user
 export const MAX_QUESTION_CHARS = 2_000;
 export const MAX_CHAT_TURNS = 30;
 
-/** Demo mode when no Claude credentials are configured on the server. */
+/** Which AI is used: Claude if its key is set, else free Gemini, else demo mode. */
+export function provider() {
+  if (process.env.ANTHROPIC_API_KEY) return "claude";
+  if (process.env.GEMINI_API_KEY) return "gemini";
+  return "demo";
+}
+
 export function isDemo() {
-  return !process.env.ANTHROPIC_API_KEY;
+  return provider() === "demo";
 }
 
 let client;
@@ -57,6 +64,8 @@ function escapeAttr(s) {
 
 /** Maps SDK errors to a message that is safe and useful to show to a student. */
 export function apiErrorMessage(error) {
+  const gemini = geminiErrorMessage(error);
+  if (gemini) return gemini;
   if (error instanceof Anthropic.RateLimitError) return ["The AI is busy right now. Please try again in a minute.", 429];
   if (error instanceof Anthropic.AuthenticationError) return ["The AI service isn't set up correctly (bad API key).", 500];
   if (error instanceof Anthropic.BadRequestError) return ["The AI couldn't process this document. Try a shorter PDF.", 400];

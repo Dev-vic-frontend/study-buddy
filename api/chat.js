@@ -1,7 +1,8 @@
 // POST /api/chat  { title, text, messages: [{role, content}] }  ->  streamed plain text (Markdown)
 import {
-  MAX_CHAT_TURNS, MAX_QUESTION_CHARS, MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo,
+  MAX_CHAT_TURNS, MAX_QUESTION_CHARS, MODEL, apiErrorMessage, checkDocument, claude, documentSystem, fail, isDemo, provider,
 } from "./_lib.js";
+import { geminiChat } from "./_gemini.js";
 import { demoAnswer } from "./_demo.js";
 
 export const config = { maxDuration: 300 };
@@ -61,6 +62,10 @@ export async function POST(request) {
         await new Promise((r) => setTimeout(r, 18));
       }
     });
+  }
+
+  if (provider() === "gemini") {
+    return textStream((write) => geminiChat(INSTRUCTIONS, body.title, body.text, body.messages, write));
   }
 
   return textStream(async (write) => {
