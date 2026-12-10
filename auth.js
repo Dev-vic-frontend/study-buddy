@@ -28,6 +28,15 @@ function fromResponse(d) {
 export function configure(auth) { cfg = auth; }
 export const enabled = () => Boolean(cfg);
 export const user = () => (session ? { email: session.email } : null);
+/** The signed-in user's id (from the sign-in token), or null. */
+export function userId() {
+  try {
+    const part = session?.access_token?.split(".")[1];
+    return part ? JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="))).sub || null : null;
+  } catch {
+    return null;
+  }
+}
 export const onChange = (fn) => listeners.add(fn);
 
 async function call(path, body, token) {
@@ -201,7 +210,11 @@ export function takeLinkSession() {
 }
 
 /** Calls the database's REST API as the signed-in user. Row level security limits it to their own rows. */
-export async function rest(path, { method = "GET", body, prefer } = {}) {
+export async function rest(path, {
+  method = "GET", body, prefer,
+  offline = "Couldn't reach your saved study sets. Check your internet connection.",
+  failed = "Couldn't save or load your study sets. Please try again.",
+} = {}) {
   const token = await getToken();
   if (!token) throw new Error("Please sign in first.");
   let res;
@@ -217,12 +230,13 @@ export async function rest(path, { method = "GET", body, prefer } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("Couldn't reach your saved study sets. Check your internet connection.");
+    throw new Error(offline);
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const msg = data?.message || "";
-    throw new Error(/up to 100 study sets/.test(msg) ? msg : "Couldn't save or load your study sets. Please try again.");
+    // Messages the database raises on purpose (code P0001) are written for students: show them.
+    throw Object.assign(new Error(data?.code === "P0001" && msg ? msg : failed), { status: res.status, code: data?.code });
   }
   return data;
 }

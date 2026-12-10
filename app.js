@@ -17,6 +17,7 @@ import { ProgressPage } from "./progress.js";
 import { LecturePage } from "./lecture.js";
 import { SummaryViews } from "./sumviews.js";
 import { CgpaPage } from "./cgpa.js";
+import { RoomsPage } from "./rooms.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -34,7 +35,8 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 /* ---------------- views ---------------- */
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa"]) $(`view-${v}`).hidden = v !== view;
+  if (view !== "rooms") roomsPage?.hide();
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
 }
@@ -1924,10 +1926,13 @@ const cgpaPage = new CgpaPage($("view-cgpa"), {
   },
   openSet: (id, btn, tab) => (id === state?.id ? (show("study"), selectTab(tab)) : openSaved(id, btn, tab)),
   savePdf: (o) => pdf.savePdf({ ...o, toast }),
-  loadCatalogue: () => (catalogue ||= fetch("data/ccmas.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { catalogue = null; throw e; })),
+  loadCatalogue: () => cgpaCatalogue(),
   scanForm: (files) => readCourseForm(files),
 });
-let catalogue = null; // the NUC course lists, loaded the first time the CGPA page needs them
+let catalogue = null; // the NUC course lists, loaded the first time the CGPA page or class chat needs them
+function cgpaCatalogue() {
+  return (catalogue ||= fetch("data/ccmas.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { catalogue = null; throw e; }));
+}
 
 /** Reads a course registration form (photos or a PDF, up to 4 pages) with the AI. */
 async function readCourseForm(files) {
@@ -1971,10 +1976,72 @@ $("cgpa-btn").addEventListener("click", openCgpa);
 $("lib-cgpa").addEventListener("click", openCgpa);
 $("nav-cgpa").addEventListener("click", openCgpa); // in the top bar, on every screen
 
+/* ---------------- class chat rooms ---------------- */
+let beforeRooms = "upload";
+var roomsPage = new RoomsPage($("view-rooms"), {
+  onBack: () => (beforeRooms === "study" && state?.set ? show("study") : show("upload")),
+  signIn: () => openAuth("signup", "Create a free account to chat with your classmates."),
+  loadCatalogue: () => cgpaCatalogue(),
+  toast: (msg) => toast(msg, "💬"),
+  async listSets() {
+    await ready;
+    return (await library.list()).map((r) => ({ id: r.id, title: r.title }));
+  },
+  async shareSet(id) {
+    const s = await library.open(id);
+    const rows = await auth.rest("shared_sets?select=id", {
+      method: "POST", prefer: "return=representation",
+      body: { title: s.title.slice(0, 300), pages: s.pages || 0, doc_text: s.text || "", study: s.set },
+      offline: "Couldn't reach the class chat. Check your internet connection.", failed: "Couldn't share this study set. Please try again.",
+    });
+    return rows[0].id;
+  },
+  async openShared(setId, btn) {
+    btn.disabled = true;
+    try {
+      const r = (await auth.rest(`shared_sets?id=eq.${encodeURIComponent(setId)}&select=*`, { failed: "Couldn't open the shared study set." }))?.[0];
+      if (!r) throw new Error("This study set isn't shared any more.");
+      const id = await library.add({ title: r.title, text: r.doc_text, pages: r.pages, set: r.study });
+      toast("Added to My study sets", "📚");
+      await openSaved(id, btn);
+    } catch (e) {
+      toast(e.message, "⚠️");
+      btn.disabled = false;
+    }
+  },
+  async askAI({ title, text, question }) {
+    let res;
+    try {
+      res = await auth.authFetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "room", title, text, messages: [{ role: "user", content: question }] }),
+      });
+    } catch {
+      throw new Error("Couldn't reach the server. Check your internet connection.");
+    }
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (handleAuthError(body)) throw new Error("Please sign in to ask Study Buddy. It's free.");
+      throw new Error(body.error || "Something went wrong. Please try again.");
+    }
+    const answer = await res.text();
+    renderAccount();
+    return answer;
+  },
+});
+function openRooms() {
+  if ($("view-rooms").hidden) beforeRooms = !$("view-study").hidden ? "study" : "upload";
+  show("rooms");
+  ready.then(() => roomsPage.show());
+}
+$("nav-rooms").addEventListener("click", openRooms);
+$("rooms-btn").addEventListener("click", openRooms);
+
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
+else if (location.hash === "#rooms") openRooms(); // the installed app's shortcut
 else if (state?.set) openStudy(); else show("upload");

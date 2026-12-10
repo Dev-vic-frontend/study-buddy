@@ -41,6 +41,7 @@
       <a class="link hide-sm" href="index.html#how">How it works</a>
       <span class="quota-chip hide-sm" id="quota" hidden></span>
       <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
+      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-rooms" type="button" title="Chat with classmates in your course rooms" aria-label="Class chat"><span aria-hidden="true">💬</span><span class="nav-word"> Chat</span></button>
       <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-cgpa" type="button" title="Work out your CGPA and plan your exams"><span aria-hidden="true">🧮</span> CGPA</button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
@@ -109,6 +110,11 @@
         <span class="sc-txt"><b>Are you a lecturer?</b><small>Turn your rough notes into a professional lecture note</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
+      <button class="sample-card cgpa-card" id="rooms-btn" type="button">
+        <span class="sc-ico" aria-hidden="true">💬</span>
+        <span class="sc-txt"><b>Class chat</b><small>A room for each of your courses: ask classmates, help others, and get AI answers</small></span>
+        <span class="sc-go" aria-hidden="true">→</span>
+      </button>
       <button class="sample-card cgpa-card" id="cgpa-btn" type="button">
         <span class="sc-ico" aria-hidden="true">🧮</span>
         <span class="sc-txt"><b>CGPA and exam timetable</b><small>Work out your CGPA, the grades you need, and a revision timetable</small></span>
@@ -156,6 +162,7 @@
 
   <section id="view-lecture" class="lecture-page" hidden></section>
   <section id="view-cgpa" class="cgpa-page" hidden></section>
+  <section id="view-rooms" class="rooms-page" hidden></section>
 
   <section id="view-study" hidden>
     <div class="doc-head">

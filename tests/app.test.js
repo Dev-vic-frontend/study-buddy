@@ -1019,3 +1019,41 @@ test("CGPA course finder: catalogue lookup, scanned form cleaning, and the cours
   assert.ok(n >= 50, `only ${n} courses`);
   for (const p of Object.values(data.programmes)) assert.ok(p.name && Object.keys(p.levels).length);
 });
+
+test("class chat: room names, phone warning, AI context, the room AI mode and the database rules", async () => {
+  const { normCode, schoolKey, roomKey, looksLikePhone, chatContext } = await import("../rooms.js");
+  assert.deepEqual(["csc201", "CSC-201", " mth 101a ", "hello", "CS 2010"].map(normCode), ["CSC 201", "CSC 201", "MTH 101A", "", ""]);
+  assert.equal(schoolKey("University of Lagos (UNILAG)"), "UNILAG");
+  assert.equal(schoolKey("Federal University of Technology, Babura"), "FEDERAL UNIVERSITY OF TECHNOLOGY, BABURA");
+  assert.equal(roomKey("UNILAG", "CSC 201"), "UNILAG · CSC 201");
+  for (const t of ["call me 08031234567", "+234 803 123 4567", "0803-123-4567"]) assert.ok(looksLikePhone(t), t);
+  for (const t of ["CSC 201 test is on 12/03", "question 3 from 2023", "I scored 45 in MTH 101"]) assert.ok(!looksLikePhone(t), t);
+  const msgs = [
+    { id: 1, name: "Ada", kind: "msg", body: "How do I solve q3?" },
+    { id: 2, name: "Tobi", kind: "msg", body: "old", deleted: true },
+    { id: 3, name: "Ada", kind: "ai", body: "Use the  quadratic\nformula." },
+    { id: 4, name: "Tobi", kind: "set", body: "Notes" },
+  ];
+  assert.equal(chatContext(msgs), "Ada: How do I solve q3?\nStudy Buddy (AI): Use the quadratic formula.");
+  assert.equal(chatContext(msgs, 50), "Study Buddy (AI): Use the quadratic formula."); // newest kept
+
+  const { POST } = await import("../api/chat.js");
+  const ask = (b) => POST(post({ mode: "room", title: "UNILAG · CSC 201", text: "", messages: [{ role: "user", content: "What is recursion?" }], ...b }));
+  let res = await ask({});
+  assert.equal(res.status, 200); // a short or empty chat is fine for a room question
+  assert.ok((await res.text()).length > 0);
+  assert.equal((await ask({ title: "" })).status, 400);
+  assert.equal((await ask({ text: "x".repeat(20001) })).status, 400);
+  assert.equal((await ask({ messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] })).status, 400);
+  res = await POST(post({ title: "t", text: "short", messages: [{ role: "user", content: "hi" }] }));
+  assert.equal(res.status, 400); // documents still need real text
+
+  // Every chat table keeps row level security on, and students can only change what they should.
+  const sql = await readFile(new URL("../supabase/rooms.sql", import.meta.url), "utf8");
+  for (const t of ["chat_names", "shared_sets", "room_messages", "room_reports"]) {
+    assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`));
+    assert.match(sql, new RegExp(`revoke all on public\\.${t} from anon, authenticated`));
+  }
+  assert.match(sql, /grant update \(deleted\) on public\.room_messages to authenticated/);
+  assert.match(sql, /revoke all on public\.room_reported from anon, authenticated/);
+});
