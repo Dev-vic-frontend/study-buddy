@@ -17,6 +17,7 @@
   ],
   "shortcuts": [
     { "name": "My progress", "url": "/app#progress", "icons": [{ "src": "/images/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CGPA and exam timetable", "url": "/app#cgpa", "icons": [{ "src": "/images/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "For lecturers", "url": "/app#lecturer", "icons": [{ "src": "/images/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -108,6 +108,11 @@
         <span class="sc-txt"><b>Are you a lecturer?</b><small>Turn your rough notes into a professional lecture note</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
+      <button class="sample-card cgpa-card" id="cgpa-btn" type="button">
+        <span class="sc-ico" aria-hidden="true">🧮</span>
+        <span class="sc-txt"><b>CGPA and exam timetable</b><small>Work out your CGPA, the grades you need, and a revision timetable</small></span>
+        <span class="sc-go" aria-hidden="true">→</span>
+      </button>
       <button class="sample-card" id="sample" type="button">
         <span class="sc-ico" aria-hidden="true">🌿</span>
         <span class="sc-txt"><b>No PDF handy? Try a sample</b><small>Photosynthesis · 3-page study guide</small></span>
@@ -122,7 +127,7 @@
           <div><b id="due-count"></b><small id="due-sub"></small></div>
           <button class="btn" id="due-go" type="button">Start review</button>
         </div>
-        <div class="lib-head"><h2 id="lib-title">My study sets <span id="lib-count"></span></h2><button class="btn btn-ghost btn-sm" id="lib-progress" type="button">📊 My progress</button></div>
+        <div class="lib-head"><h2 id="lib-title">My study sets <span id="lib-count"></span></h2><span class="lib-head-btns"><button class="btn btn-ghost btn-sm" id="lib-cgpa" type="button">🧮 CGPA</button><button class="btn btn-ghost btn-sm" id="lib-progress" type="button">📊 My progress</button></span></div>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
         <p class="lib-note lib-offline" id="lib-offline" hidden>📴 You're offline. Sets you've opened on this device still work. Your progress is saved here and sent to your account when you're back online.</p>
         <ul class="lib-list" id="lib-list"></ul>
@@ -149,6 +154,7 @@
   <section id="view-progress" class="progress-page" hidden></section>
 
   <section id="view-lecture" class="lecture-page" hidden></section>
+  <section id="view-cgpa" class="cgpa-page" hidden></section>
 
   <section id="view-study" hidden>
     <div class="doc-head">
@@ -193,7 +199,17 @@
     </div>
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
-      <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
+      <div class="sum-top">
+        <div class="sum-mode" id="sum-mode" role="radiogroup" aria-label="Summary length">
+          <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1">📄 1-page sheet</button>
+          <button type="button" role="radio" data-mode="normal" aria-checked="true">📘 Normal</button>
+          <button type="button" role="radio" data-mode="detailed" aria-checked="false" tabindex="-1">📚 Detailed</button>
+        </div>
+        <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
+        <p class="sum-hint">💡 Don't understand something? Highlight it and tap <b>Explain this</b>.</p>
+      </div>
+      <div class="sum-alt" id="sum-alt" hidden></div>
+      <div class="sum-normal" id="sum-normal">
       <div class="card"><h2>In a nutshell</h2><p class="overview" id="overview"></p></div>
       <div class="card" id="chapters-card" hidden>
         <div class="ch-head"><h2>Chapter by chapter</h2><button class="btn btn-ghost btn-sm" id="ch-toggle" type="button">Close all</button></div>
@@ -203,6 +219,7 @@
       <div class="card"><h2>Key points</h2><ol class="points" id="points"></ol></div>
       <div class="card" id="formulas-card" hidden><h2>Formula sheet</h2><div class="formulas" id="formulas"></div></div>
       <div class="card" id="terms-card"><h2>Key terms</h2><dl class="terms" id="terms"></dl></div>
+      </div>
     </div>
 
     <div class="panel" id="p-video" role="tabpanel" aria-labelledby="tab-video" hidden>

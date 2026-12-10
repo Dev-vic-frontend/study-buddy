@@ -15,6 +15,8 @@ import * as reminder from "./reminder.js";
 import { explainBox } from "./explain.js";
 import { ProgressPage } from "./progress.js";
 import { LecturePage } from "./lecture.js";
+import { SummaryViews } from "./sumviews.js";
+import { CgpaPage } from "./cgpa.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -32,7 +34,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 /* ---------------- views ---------------- */
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
-  for (const v of ["upload", "work", "study", "progress", "lecture"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
 }
@@ -802,6 +804,7 @@ function openStudy() {
   autoRetry.start();
   renderProgress();
   renderSummary(set.summary);
+  sumViews.reset();
   video.load(title, set.summary);
   cards.start(set.flashcards);
   quiz.start(set.quiz);
@@ -987,8 +990,37 @@ async function summaryBody() {
   return body;
 }
 const pdfTitle = () => state.title || "Study set";
-$("sum-pdf").addEventListener("click", (e) => pdf.fromButton(e.currentTarget, async () =>
-  pdf.savePdf({ title: pdfTitle(), kind: "Summary", body: await summaryBody(), toast }), toast));
+$("sum-pdf").addEventListener("click", (e) => pdf.fromButton(e.currentTarget, async () => {
+  const alt = await sumViews.pdfBody(); // the 1-page sheet or detailed summary, when one is shown
+  return pdf.savePdf({ title: pdfTitle(), kind: alt?.kind || "Summary", body: alt?.body || (await summaryBody()), css: alt?.css || "", toast });
+}, toast));
+
+/* the summary in three lengths, and "Explain this part" */
+const sumViews = new SummaryViews({
+  root: $("p-summary"),
+  normal: $("sum-normal"),
+  alt: $("sum-alt"),
+  switcher: $("sum-mode"),
+  fetcher: (...a) => auth.authFetch(...a),
+  getState: () => state,
+  save: () => save(),
+  persist: (s) => { if (s.id && library.available()) library.replaceSet(s).catch((e) => console.warn("summary not saved", e)); },
+  onNeedSignIn: (body) => handleAuthError(body),
+  onUsed: () => renderAccount(),
+  renderMath: (root) => renderMath(root),
+  toast,
+  askTutor: (question) => {
+    selectTab("tab-chat");
+    ask.value = question;
+    ask.dispatchEvent(new Event("input"));
+    ask.focus();
+  },
+  onMode: (mode) => {
+    $("sum-listen").hidden = mode !== "normal" || !voice.canSpeak;
+    if (mode !== "normal" && /^(summary|chapter-)/.test(reading?.kind || "")) voice.stopSpeaking();
+    $("sum-pdf").textContent = mode === "sheet" ? "⬇️ Download sheet as PDF" : "⬇️ Download summary as PDF";
+  },
+});
 $("cards-pdf").addEventListener("click", (e) => pdf.fromButton(e.currentTarget, async () =>
   pdf.savePdf({ title: pdfTitle(), kind: "Flashcards", body: await pdf.flashcardsBody(state.set.flashcards), toast }), toast));
 $("quiz-pdf").addEventListener("click", (e) => pdf.fromButton(e.currentTarget, async () =>
@@ -1881,9 +1913,30 @@ function openLecturer() {
 }
 $("lecturer-btn").addEventListener("click", openLecturer);
 
+/* ---------------- CGPA and exam timetable ---------------- */
+let beforeCgpa = "upload";
+const cgpaPage = new CgpaPage($("view-cgpa"), {
+  onBack: () => (beforeCgpa === "study" && state?.set ? show("study") : show("upload")),
+  async listSets() {
+    await ready;
+    if (library.available()) return (await library.list()).map((r) => ({ id: r.id, title: r.title }));
+    return state?.set && !state.sample && state.id ? [{ id: state.id, title: state.title }] : [];
+  },
+  openSet: (id, btn, tab) => (id === state?.id ? (show("study"), selectTab(tab)) : openSaved(id, btn, tab)),
+  savePdf: (o) => pdf.savePdf({ ...o, toast }),
+});
+function openCgpa() {
+  beforeCgpa = !$("view-study").hidden ? "study" : "upload";
+  show("cgpa");
+  cgpaPage.show();
+}
+$("cgpa-btn").addEventListener("click", openCgpa);
+$("lib-cgpa").addEventListener("click", openCgpa);
+
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
+else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
 else if (state?.set) openStudy(); else show("upload");

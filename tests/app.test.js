@@ -896,3 +896,78 @@ test("install as an app: manifest, icons and every file the offline helper saves
     assert.match(html, /src="pwa\.js"/);
   }
 });
+
+test("summary lengths and explain this part: demo, checks and cleaning", async () => {
+  const { POST, cleanSheet, cleanDetailed, cleanExplainPart } = await import("../api/summary.js");
+  const call = async (body) => { const r = await POST(post(body)); return { status: r.status, data: await r.json() }; };
+
+  const sheet = await call({ mode: "sheet", title: "Photosynthesis", text: TEXT });
+  assert.equal(sheet.status, 200);
+  assert.ok(sheet.data.sheet.must_know.length >= 3);
+  assert.ok(Array.isArray(sheet.data.sheet.topics) && Array.isArray(sheet.data.sheet.definitions));
+  const detailed = await call({ mode: "detailed", title: "Photosynthesis", text: TEXT });
+  assert.equal(detailed.status, 200);
+  assert.ok(detailed.data.detailed.chapters.length >= 1);
+  const explain = await call({ mode: "explain", title: "Photosynthesis", text: TEXT, passage: "the Calvin cycle" });
+  assert.equal(explain.status, 200);
+  assert.match(explain.data.explanation, /Calvin cycle/);
+
+  assert.equal((await call({ mode: "poem", text: TEXT })).status, 400);
+  assert.equal((await call({ mode: "sheet", text: "too short" })).status, 400);
+  assert.equal((await call({ mode: "explain", text: TEXT })).status, 400); // nothing highlighted
+  assert.equal((await call({ mode: "explain", text: TEXT, passage: "x".repeat(1501) })).status, 400);
+
+  // cleaning AI replies
+  assert.equal(cleanSheet({ must_know: ["one", "two"] }), null); // too little to be a sheet
+  const s = cleanSheet({ must_know: [" a ", "b", "c", ""], topics: [{ title: "T", points: ["p", 3] }, { points: [] }], formulas: [{ name: "F", formula: "x=1" }, { name: "no formula" }], definitions: [{ term: "t", definition: "d" }], exam_tips: "not a list" });
+  assert.deepEqual(s.must_know, ["a", "b", "c"]);
+  assert.deepEqual(s.topics, [{ title: "T", points: ["p"] }]);
+  assert.deepEqual(s.formulas, [{ name: "F", formula: "x=1", note: "" }]);
+  assert.deepEqual(s.exam_tips, []);
+  assert.equal(cleanDetailed({ chapters: [{ title: "no explanation" }] }), null);
+  const d = cleanDetailed({ chapters: [{ title: "C1", explanation: "E", examples: ["x"], worked_examples: [{ problem: "P", steps: ["s"], answer: "A" }, { problem: "broken" }], common_mistakes: null, exam_tips: ["t"] }] });
+  assert.equal(d.chapters[0].worked_examples.length, 1);
+  assert.deepEqual(d.chapters[0].common_mistakes, []);
+  assert.equal(cleanExplainPart({ example: "only an example" }), null);
+  assert.deepEqual(cleanExplainPart({ explanation: " E ", example: 5 }), { explanation: "E", example: "" });
+});
+
+test("CGPA: GPA, CGPA, degree class, grades needed and the revision timetable", async () => {
+  const m = await import("../cgpa.js");
+  const sem = m.semester([{ grade: "A", units: 3 }, { grade: "B", units: 2 }, { grade: "C", units: 3 }, { grade: "", units: 2 }, { grade: "A", units: 0 }], 5);
+  assert.deepEqual(sem, { units: 8, points: 32, gpa: 4 });
+  assert.equal(m.cgpaAfter({ prevCgpa: 3.8, prevUnits: 48 }, sem), 3.83);
+  assert.equal(m.cgpaAfter({}, sem), 4);
+  assert.equal(m.cgpaAfter({}, m.semester([], 5)), null);
+  assert.equal(m.degreeClass(4.5, 5), "First Class");
+  assert.equal(m.degreeClass(4.49, 5), "Second Class Upper (2:1)");
+  assert.equal(m.degreeClass(0.5, 5), "Below a pass");
+  assert.equal(m.degreeClass(3.5, 4), "First Class");
+  assert.equal(m.point(4, "E"), null); // no E on the 4-point scale
+
+  const n = m.needed({ prevCgpa: 3.8, prevUnits: 48, units: 20, target: 3.9, scale: 5 });
+  assert.equal(n.need, 4.14);
+  assert.equal(n.mix, "A in at least 3 of your 20 units, and B in the rest");
+  assert.equal(m.needed({ prevCgpa: 0, prevUnits: 0, units: 20, target: 4, scale: 5 }).mix, "B in every course");
+  assert.deepEqual(m.needed({ prevCgpa: 4.9, prevUnits: 100, units: 20, target: 3.5, scale: 5 }), { need: 0, possible: true, mix: null });
+  const hard = m.needed({ prevCgpa: 3.8, prevUnits: 48, units: 20, target: 4.5, scale: 5 });
+  assert.equal(hard.possible, false);
+  assert.equal(hard.extraSemesters, 3); // 4 semesters of straight A's in all
+
+  const plan = m.timetable([
+    { id: "a", name: "BIO", units: 3, exam: "2026-12-14", ready: "none" },
+    { id: "b", name: "CHM", units: 2, exam: "2026-12-17", ready: "most" },
+    { id: "c", name: "MTH", units: 4, exam: "2026-12-12", ready: "some" },
+    { id: "d", name: "OLD", units: 2, exam: "2026-12-01", ready: "none" }, // already written: left out
+  ], { start: "2026-12-10", perDay: 3 });
+  assert.equal(plan.length, 8); // today up to the last exam
+  assert.deepEqual(plan.at(-1).exams, ["CHM"]);
+  assert.ok(plan.every((d) => d.sessions.length + d.free <= 3));
+  assert.ok(!plan.some((d) => d.sessions.some((s) => s.name === "OLD")));
+  const dayBefore = plan.find((d) => d.day === "2026-12-11");
+  assert.deepEqual(dayBefore.sessions[0], { id: "c", name: "MTH", final: true });
+  // no course is studied after its exam, and a "mostly ready" course gets at most 1 a day (2 the day before)
+  for (const d of plan) for (const s of d.sessions) assert.ok(d.day < { a: "2026-12-14", b: "2026-12-17", c: "2026-12-12" }[s.id]);
+  for (const d of plan) assert.ok(d.sessions.filter((s) => s.id === "b").length <= (d.day === "2026-12-16" ? 2 : 1));
+  assert.deepEqual(m.timetable([], {}), []);
+});

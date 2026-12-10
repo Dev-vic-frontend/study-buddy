@@ -1,0 +1,400 @@
+// "CGPA and exam timetable": a helper page for students, all on the device (no AI, works offline).
+//  - My CGPA: this semester's GPA, the new CGPA, the class of degree, and what grades are needed
+//    to reach the CGPA the student wants.
+//  - Exam timetable: a revision timetable across all courses up to the last exam, giving more
+//    time to courses with more units, that are less ready, or whose exam is sooner.
+import { addDays, dayKey, daysBetween, niceDate } from "./plan.js";
+
+/* ---------------- the maths (exported for the tests) ---------------- */
+
+export const SCALES = {
+  5: {
+    name: "5-point scale (A = 5)",
+    grades: [["A", 5, "70–100"], ["B", 4, "60–69"], ["C", 3, "50–59"], ["D", 2, "45–49"], ["E", 1, "40–44"], ["F", 0, "0–39"]],
+    classes: [[4.5, "First Class"], [3.5, "Second Class Upper (2:1)"], [2.4, "Second Class Lower (2:2)"], [1.5, "Third Class"], [1.0, "Pass"]],
+  },
+  4: {
+    name: "4-point scale (A = 4)",
+    grades: [["A", 4, "70–100"], ["B", 3, "60–69"], ["C", 2, "50–59"], ["D", 1, "40–49"], ["F", 0, "0–39"]],
+    classes: [[3.5, "First Class"], [3.0, "Second Class Upper (2:1)"], [2.5, "Second Class Lower (2:2)"], [2.0, "Third Class"], [1.0, "Pass"]],
+  },
+};
+const MAX = (scale) => SCALES[scale].grades[0][1];
+export const point = (scale, grade) => SCALES[scale].grades.find((g) => g[0] === grade)?.[1] ?? null;
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** This semester: total units, quality points and GPA, from the courses that have a grade. */
+export function semester(courses, scale) {
+  let units = 0;
+  let points = 0;
+  for (const c of courses) {
+    const p = point(scale, c.grade);
+    const u = Number(c.units) || 0;
+    if (p == null || u <= 0) continue;
+    units += u;
+    points += p * u;
+  }
+  return { units, points, gpa: units ? round2(points / units) : null };
+}
+
+/** The CGPA after this semester, counting the CGPA and units from earlier semesters. */
+export function cgpaAfter({ prevCgpa = 0, prevUnits = 0 }, sem) {
+  const units = (Number(prevUnits) || 0) + sem.units;
+  if (!units) return null;
+  return round2(((Number(prevCgpa) || 0) * (Number(prevUnits) || 0) + sem.points) / units);
+}
+
+export function degreeClass(cgpa, scale) {
+  if (cgpa == null) return "";
+  return SCALES[scale].classes.find(([min]) => cgpa >= min - 1e-9)?.[1] || "Below a pass";
+}
+
+/**
+ * What GPA this semester (with `units` units) takes the CGPA to `target`.
+ * Returns { need, possible, extraSemesters, mix } where mix suggests grades, e.g. "A in 12 units and B in 8".
+ */
+export function needed({ prevCgpa = 0, prevUnits = 0, units, target, scale }) {
+  prevCgpa = Number(prevCgpa) || 0;
+  prevUnits = Number(prevUnits) || 0;
+  if (!units || !target) return null;
+  const max = MAX(scale);
+  const need = (target * (prevUnits + units) - prevCgpa * prevUnits) / units;
+  if (need <= 0) return { need: 0, possible: true, mix: null };
+  if (need > max + 1e-9) {
+    // Not this semester: how many more semesters of straight A's (same units each) would it take?
+    let n = 1;
+    while (n < 20 && (prevCgpa * prevUnits + max * units * (n + 1)) / (prevUnits + units * (n + 1)) < target - 1e-9) n++;
+    const reachable = target <= max - 1e-9 || prevUnits === 0;
+    return { need: round2(need), possible: false, extraSemesters: reachable && n < 20 ? n : null, mix: null };
+  }
+  const grades = SCALES[scale].grades; // best grade first
+  const hi = [...grades].reverse().find((g) => g[1] >= need - 1e-9); // the lowest grade that is enough on its own
+  const lo = grades[grades.indexOf(hi) + 1]; // the grade just below it
+  let mix = `${hi[0]} in every course`;
+  if (lo && need < hi[1]) {
+    // units at the higher grade so that the average reaches `need`
+    const hiUnits = Math.min(units, Math.ceil(((need - lo[1]) * units) / (hi[1] - lo[1]) - 1e-9));
+    mix = hiUnits >= units ? `${hi[0]} in every course` : `${hi[0]} in at least ${hiUnits} of your ${units} units, and ${lo[0]} in the rest`;
+  }
+  return { need: round2(need), possible: true, mix };
+}
+
+const READY = { none: 3, some: 2, most: 1 }; // how much revision a course still needs
+const PER_DAY = { none: 3, some: 2, most: 1 }; // the most sessions of one course in a day (one more the day before its exam)
+
+/**
+ * A revision timetable from `start` to the last exam.
+ * courses: [{ id, name, units, exam: "YYYY-MM-DD", ready: "none"|"some"|"most" }]
+ * Returns [{ day, exams: [names], sessions: [{ id, name, final }], free }], one entry per day
+ * (free: sessions left over, for rest or catching up).
+ */
+export function timetable(courses, { start = dayKey(), perDay = 3 } = {}) {
+  const list = courses.filter((c) => c.name && c.exam && c.exam >= start);
+  if (!list.length) return [];
+  const last = list.reduce((a, c) => (c.exam > a ? c.exam : a), start);
+  const weight = (c) => (READY[c.ready] || 2) * Math.max(1, Math.min(6, Number(c.units) || 2));
+  const done = new Map(list.map((c) => [c.id, 0]));
+  const days = [];
+  for (let day = start; day <= last; day = addDays(day, 1)) {
+    const exams = list.filter((c) => c.exam === day);
+    const left = list.filter((c) => c.exam > day); // still to be written after today
+    const slots = Math.max(0, perDay - (exams.length ? 1 : 0)); // an exam day has less time
+    const sessions = [];
+    // The day before an exam: start with a final review of that course.
+    for (const c of left.filter((x) => daysBetween(day, x.exam) === 1)) {
+      if (sessions.length < slots) { sessions.push({ id: c.id, name: c.name, final: true }); done.set(c.id, done.get(c.id) + 1); }
+    }
+    while (sessions.length < slots && left.length) {
+      let best = null;
+      let bestScore = -Infinity;
+      for (const c of left) {
+        const daysLeft = daysBetween(day, c.exam);
+        const today = sessions.filter((s) => s.id === c.id).length;
+        if (today >= (PER_DAY[c.ready] || 2) + (daysLeft === 1 ? 1 : 0)) continue; // enough of this course today
+        // more weight, sooner exam and fewer sessions so far score higher; repeats on one day score lower
+        const score = (weight(c) / Math.sqrt(daysLeft)) / (1 + done.get(c.id) * 0.35) / (1 + today * 2.5);
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      if (!best) break; // the rest of the day is free
+      sessions.push({ id: best.id, name: best.name, final: false });
+      done.set(best.id, done.get(best.id) + 1);
+    }
+    days.push({ day, exams: exams.map((c) => c.name), sessions, free: slots - sessions.length });
+  }
+  return days;
+}
+
+/* ---------------- the page ---------------- */
+
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids) if (k != null && k !== "") n.append(k);
+  return n;
+};
+const KEY = "sb-cgpa";
+const uid = () => Math.random().toString(36).slice(2, 9);
+const blankCourse = () => ({ id: uid(), name: "", units: 3, grade: "", exam: "", ready: "some", setId: "" });
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.courses)) return { scale: 5, prevCgpa: "", prevUnits: "", target: "", perDay: 3, tab: "cgpa", ...d };
+  } catch { /* fresh start */ }
+  return { scale: 5, prevCgpa: "", prevUnits: "", target: "", perDay: 3, tab: "cgpa", courses: [blankCourse(), blankCourse(), blankCourse()] };
+}
+
+/**
+ * o: { onBack(), listSets(): Promise<[{id, title}]>, openSet(id, btn), savePdf({title, kind, body}) }
+ */
+export class CgpaPage {
+  constructor(root, o) {
+    this.root = root;
+    this.o = o;
+    this.d = load();
+    this.sets = [];
+  }
+
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage full */ }
+  }
+
+  async show() {
+    this.render();
+    this.sets = await this.o.listSets().catch(() => []);
+    if (this.d.tab === "time") this.render();
+  }
+
+  render() {
+    const back = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "← Back" });
+    back.addEventListener("click", () => this.o.onBack());
+    const tab = (id, label) => {
+      const b = el("button", { type: "button", role: "tab", className: "cg-tab", textContent: label, id: `cg-t-${id}` });
+      b.setAttribute("aria-selected", this.d.tab === id);
+      b.addEventListener("click", () => { this.d.tab = id; this.save(); this.render(); });
+      return b;
+    };
+    const tabs = el("div", { className: "cg-tabs", role: "tablist", ariaLabel: "CGPA or exam timetable" }, tab("cgpa", "📊 My CGPA"), tab("time", "📅 Exam timetable"));
+    tabs.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      this.d.tab = this.d.tab === "cgpa" ? "time" : "cgpa";
+      this.save();
+      this.render();
+      document.getElementById(`cg-t-${this.d.tab}`)?.focus();
+    });
+    const panel = el("div", { className: "cg-panel", role: "tabpanel" });
+    panel.setAttribute("aria-labelledby", `cg-t-${this.d.tab}`);
+    this.root.replaceChildren(
+      el("div", { className: "cg-head" }, back),
+      el("div", { className: "cg-hero" },
+        el("h1", { textContent: "CGPA and exam timetable" }),
+        el("p", { textContent: "Work out your GPA and CGPA, see what grades you need for the CGPA you want, and plan your revision for every course up to the last exam. Everything stays on this device and works offline." })),
+      tabs, panel);
+    if (this.d.tab === "cgpa") this.renderCgpa(panel); else this.renderTimetable(panel);
+  }
+
+  /* ---------- My CGPA ---------- */
+  renderCgpa(panel) {
+    const d = this.d;
+    const scaleSel = el("select", { className: "cg-input" }, ...[["5", SCALES[5]], ["4", SCALES[4]]].map(([k, s]) => el("option", { value: k, textContent: s.name, selected: String(d.scale) === k })));
+    scaleSel.addEventListener("change", () => {
+      d.scale = Number(scaleSel.value);
+      for (const c of d.courses) if (c.grade && point(d.scale, c.grade) == null) c.grade = "";
+      this.save();
+      this.render();
+    });
+    const num = (key, props) => {
+      const i = el("input", { className: "cg-input", type: "number", inputMode: "decimal", value: d[key], ...props });
+      i.addEventListener("input", () => { d[key] = i.value; this.save(); this.updateResults(); });
+      return i;
+    };
+    const field = (label, input, hint) => el("label", { className: "cg-field" }, el("span", { textContent: label }), input, hint ? el("small", { textContent: hint }) : "");
+
+    const rows = el("div", { className: "cg-rows" }, ...d.courses.map((c) => this.courseRow(c)));
+    const add = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "＋ Add a course" });
+    add.addEventListener("click", () => {
+      const c = blankCourse();
+      d.courses.push(c);
+      this.save();
+      rows.append(this.courseRow(c));
+      rows.lastChild.querySelector("input").focus();
+    });
+    this.results = el("div", { className: "cg-results", ariaLive: "polite" });
+
+    panel.append(
+      el("div", { className: "card cg-card" },
+        el("h2", { textContent: "1. Your results so far" }),
+        el("div", { className: "cg-grid3" },
+          field("Grading scale", scaleSel, SCALES[d.scale].grades.map((g) => `${g[0]} ${g[2]}`).join(" · ")),
+          field("CGPA so far", num("prevCgpa", { min: 0, max: MAX(d.scale), step: "0.01", placeholder: "e.g. 3.85" }), "Leave empty if this is your first semester"),
+          field("Units done so far", num("prevUnits", { min: 0, max: 400, step: "1", placeholder: "e.g. 48" }), "All your units before this semester"))),
+      el("div", { className: "card cg-card" },
+        el("h2", { textContent: "2. This semester's courses" }),
+        el("p", { className: "cg-sub", textContent: "Pick the grade you got, or the grade you expect. Courses without a grade aren't counted yet." }),
+        el("div", { className: "cg-row cg-row-head", ariaHidden: "true" }, el("span", { textContent: "Course" }), el("span", { textContent: "Units" }), el("span", { textContent: "Grade" }), el("span")),
+        rows, add),
+      el("div", { className: "card cg-card" },
+        el("h2", { textContent: "3. Your results" }),
+        this.results,
+        el("div", { className: "cg-target" },
+          field("The CGPA I want after this semester", num("target", { min: 0, max: MAX(d.scale), step: "0.01", placeholder: d.scale === 5 ? "e.g. 4.50" : "e.g. 3.50" })),
+          this.targetOut = el("div", { className: "cg-need", ariaLive: "polite" }))),
+      el("p", { className: "sv-note", textContent: "Grading scales and degree classes differ between schools. Check your student handbook if yours is different." }));
+    this.updateResults();
+  }
+
+  courseRow(c) {
+    const d = this.d;
+    const name = el("input", { className: "cg-input", value: c.name, placeholder: "e.g. BIO 101", ariaLabel: "Course" });
+    const units = el("input", { className: "cg-input", type: "number", inputMode: "numeric", min: 0, max: 30, value: c.units, ariaLabel: "Units" });
+    const grade = el("select", { className: "cg-input", ariaLabel: "Grade" }, el("option", { value: "", textContent: "No grade yet" }),
+      ...SCALES[d.scale].grades.map((g) => el("option", { value: g[0], textContent: `${g[0]} (${g[1]})`, selected: c.grade === g[0] })));
+    const del = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: "Remove this course", title: "Remove this course" });
+    const row = el("div", { className: "cg-row" }, name, units, grade, del);
+    name.addEventListener("input", () => { c.name = name.value; this.save(); });
+    units.addEventListener("input", () => { c.units = units.value; this.save(); this.updateResults(); });
+    grade.addEventListener("change", () => { c.grade = grade.value; this.save(); this.updateResults(); });
+    del.addEventListener("click", () => {
+      d.courses = d.courses.filter((x) => x !== c);
+      this.save();
+      row.remove();
+      this.updateResults();
+    });
+    return row;
+  }
+
+  updateResults() {
+    const d = this.d;
+    const sem = semester(d.courses, d.scale);
+    const cg = cgpaAfter(d, sem);
+    const tile = (big, label, small) => el("div", { className: "cg-tile" }, el("b", { textContent: big }), el("span", { textContent: label }), small ? el("small", { textContent: small }) : "");
+    this.results.replaceChildren(
+      tile(sem.gpa == null ? "–" : sem.gpa.toFixed(2), "GPA this semester", sem.units ? `${sem.units} units counted` : "Add grades to see it"),
+      tile(cg == null ? "–" : cg.toFixed(2), Number(d.prevUnits) ? "New CGPA" : "CGPA", cg == null ? "" : degreeClass(cg, d.scale)),
+      tile(String((Number(d.prevUnits) || 0) + sem.units), "Total units", ""));
+    if (!this.targetOut) return;
+    const target = Number(d.target);
+    const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
+    if (!target) { this.targetOut.replaceChildren(); return; }
+    if (target > MAX(d.scale)) { this.targetOut.replaceChildren(el("p", { textContent: `The highest CGPA on this scale is ${MAX(d.scale).toFixed(2)}.` })); return; }
+    if (!units) { this.targetOut.replaceChildren(el("p", { textContent: "Add this semester's courses and units above first." })); return; }
+    const n = needed({ prevCgpa: d.prevCgpa, prevUnits: d.prevUnits, units, target, scale: d.scale });
+    if (n.possible && n.need === 0) {
+      this.targetOut.replaceChildren(el("p", { className: "cg-good", textContent: `🎉 You're already there: you'd stay at or above ${target.toFixed(2)} with any grades this semester. Aim high anyway!` }));
+    } else if (n.possible) {
+      this.targetOut.replaceChildren(
+        el("p", {}, "You need a GPA of ", el("b", { textContent: n.need.toFixed(2) }), ` this semester (across ${units} units).`),
+        el("p", { className: "cg-mix", textContent: `For example: ${n.mix}.` }),
+        el("p", { className: "sv-note", textContent: `That's ${degreeClass(target, d.scale)} territory. Use the exam timetable tab to plan your revision.` }));
+    } else {
+      this.targetOut.replaceChildren(
+        el("p", { className: "cg-warn" }, "Even straight ", el("b", { textContent: SCALES[d.scale].grades[0][0] }), `'s this semester won't reach ${target.toFixed(2)} (you'd need ${n.need.toFixed(2)}).`),
+        el("p", { textContent: n.extraSemesters ? `With straight ${SCALES[d.scale].grades[0][0]}'s, you could reach it in about ${n.extraSemesters + 1} semesters of ${units} units. Keep going, every good grade moves it up.` : "Try a slightly lower target for now. Every good grade moves your CGPA up." }));
+    }
+  }
+
+  /* ---------- Exam timetable ---------- */
+  renderTimetable(panel) {
+    const d = this.d;
+    const named = d.courses.filter((c) => c.name.trim());
+    const rows = el("div", { className: "cg-rows" });
+    const draw = () => rows.replaceChildren(...d.courses.map((c) => this.examRow(c, () => this.updatePlan())));
+    draw();
+    const add = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "＋ Add a course" });
+    add.addEventListener("click", () => {
+      d.courses.push(blankCourse());
+      this.save();
+      draw();
+      rows.lastChild.querySelector("input").focus();
+    });
+    const per = el("select", { className: "cg-input" }, ...[1, 2, 3, 4, 5, 6].map((n) => el("option", { value: n, textContent: `${n} session${n > 1 ? "s" : ""} (about ${n} hour${n > 1 ? "s" : ""})`, selected: Number(d.perDay) === n })));
+    per.addEventListener("change", () => { d.perDay = Number(per.value); this.save(); this.updatePlan(); });
+    this.planOut = el("div", { className: "cg-plan", ariaLive: "polite" });
+    const pdfBtn = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "⬇️ Download timetable as PDF" });
+    pdfBtn.addEventListener("click", () => this.pdf(pdfBtn));
+    this.pdfBtn = pdfBtn;
+    panel.append(
+      el("div", { className: "card cg-card" },
+        el("h2", { textContent: "1. Your exams" }),
+        el("p", { className: "cg-sub", textContent: named.length ? "Add each exam date, and how ready you feel. Your courses come from the CGPA tab." : "Add your courses with their exam dates, and how ready you feel." }),
+        el("div", { className: "cg-row cg-row-exam cg-row-head", ariaHidden: "true" }, el("span", { textContent: "Course" }), el("span", { textContent: "Exam date" }), el("span", { textContent: "How ready?" }), el("span")),
+        rows, add,
+        el("label", { className: "cg-field cg-per" }, el("span", { textContent: "Study time each day" }), per)),
+      el("div", { className: "card cg-card" },
+        el("div", { className: "cg-plan-head" }, el("h2", { textContent: "2. Your revision timetable" }), pdfBtn),
+        el("p", { className: "cg-sub", textContent: "More time goes to courses with more units, that you feel less ready for, or whose exam is sooner. The day before each exam starts with a final review." }),
+        this.planOut));
+    this.updatePlan();
+  }
+
+  examRow(c, changed) {
+    const d = this.d;
+    const name = el("input", { className: "cg-input", value: c.name, placeholder: "e.g. BIO 101", ariaLabel: "Course" });
+    const exam = el("input", { className: "cg-input", type: "date", value: c.exam || "", min: dayKey(), ariaLabel: "Exam date" });
+    const ready = el("select", { className: "cg-input", ariaLabel: "How ready do you feel?" },
+      ...[["none", "😟 Not started"], ["some", "🙂 A bit ready"], ["most", "😎 Mostly ready"]].map(([v, t]) => el("option", { value: v, textContent: t, selected: (c.ready || "some") === v })));
+    const del = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: "Remove this course", title: "Remove this course" });
+    const kids = [name, exam, ready, del];
+    const row = el("div", { className: "cg-row cg-row-exam" }, ...kids);
+    if (this.sets.length) {
+      const link = el("select", { className: "cg-input cg-link", ariaLabel: "Study set for this course" }, el("option", { value: "", textContent: "📚 Link a study set (optional)" }),
+        ...this.sets.map((s) => el("option", { value: s.id, textContent: s.title, selected: c.setId === s.id })));
+      link.addEventListener("change", () => { c.setId = link.value; this.save(); changed(); });
+      row.append(link);
+    }
+    name.addEventListener("input", () => { c.name = name.value; this.save(); changed(); });
+    exam.addEventListener("change", () => { c.exam = exam.value; this.save(); changed(); });
+    ready.addEventListener("change", () => { c.ready = ready.value; this.save(); changed(); });
+    del.addEventListener("click", () => { d.courses = d.courses.filter((x) => x !== c); this.save(); row.remove(); changed(); });
+    return row;
+  }
+
+  plan() {
+    return timetable(this.d.courses.map((c) => ({ ...c, name: c.name.trim() })), { perDay: Number(this.d.perDay) || 3 });
+  }
+
+  updatePlan() {
+    const days = this.plan();
+    this.pdfBtn.hidden = !days.length;
+    if (!days.length) {
+      this.planOut.replaceChildren(el("p", { className: "cg-empty", textContent: "📅 Add at least one course with an exam date from today on, and your timetable appears here." }));
+      return;
+    }
+    const today = dayKey();
+    const byId = new Map(this.d.courses.map((c) => [c.id, c]));
+    const count = new Map();
+    for (const day of days) for (const s of day.sessions) count.set(s.name, (count.get(s.name) || 0) + 1);
+    this.planOut.replaceChildren(
+      el("div", { className: "cg-summary" }, ...[...count.entries()].map(([n, k]) => el("span", { className: "chip-sm", textContent: `${n}: ${k} session${k > 1 ? "s" : ""}` }))),
+      el("ol", { className: "cg-days" }, ...days.map((day) => {
+        const when = day.day === today ? "Today" : day.day === addDays(today, 1) ? "Tomorrow" : niceDate(day.day);
+        return el("li", { className: `cg-day${day.day === today ? " today" : ""}${day.exams.length ? " exam" : ""}` },
+          el("div", { className: "cg-date" }, el("b", { textContent: when }), day.day === today || day.day === addDays(today, 1) ? el("small", { textContent: niceDate(day.day) }) : ""),
+          el("div", { className: "cg-items" },
+            ...day.exams.map((n) => el("span", { className: "cg-exam", textContent: `📝 Exam: ${n}` })),
+            ...day.sessions.map((s) => {
+              const c = byId.get(s.id);
+              const label = `${s.final ? "🔁 Final review" : "📖 Revise"}: ${s.name}`;
+              if (!c?.setId) return el("span", { className: `cg-sess${s.final ? " final" : ""}`, textContent: label });
+              const b = el("button", { type: "button", className: `cg-sess cg-go${s.final ? " final" : ""}`, textContent: `${label} →`, title: "Open the study set" });
+              b.addEventListener("click", () => this.o.openSet(c.setId, b, s.final ? "tab-quiz" : "tab-cards"));
+              return b;
+            }),
+            !day.exams.length && !day.sessions.length ? el("span", { className: "cg-rest", textContent: "☕ Rest day" })
+              : day.free > 0 && day.sessions.length ? el("span", { className: "cg-rest", textContent: "☕ Free time: rest or catch up" }) : ""));
+      })));
+  }
+
+  async pdf(btn) {
+    const days = this.plan();
+    const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    const body = `<table class="tt"><thead><tr><th>Day</th><th>Exams</th><th>Revision</th><th>Done</th></tr></thead><tbody>${days.map((day) =>
+      `<tr><td>${esc(niceDate(day.day, { weekday: "short", day: "numeric", month: "short" }))}</td><td>${day.exams.map((n) => `<b>${esc(n)}</b>`).join("<br>")}</td><td>${
+        day.sessions.map((s) => `${s.final ? "Final review" : "Revise"}: ${esc(s.name)}`).join("<br>") || (day.exams.length ? "" : "Rest")}</td><td>☐</td></tr>`).join("")}</tbody></table>`;
+    btn.disabled = true;
+    try {
+      await this.o.savePdf({ title: "My exam timetable", kind: "Revision timetable", body, css: ".tt{width:100%;border-collapse:collapse;font-size:10.5pt}.tt th,.tt td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}.tt th{background:#f1effd}.tt td:last-child{text-align:center;width:40px}" });
+    } finally {
+      btn.disabled = false;
+    }
+  }
+}
