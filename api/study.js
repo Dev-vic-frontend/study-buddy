@@ -99,6 +99,8 @@ export async function POST(request) {
   if (isDemo()) return json(demoStudySet(body.title, body.text));
 
   const quota = await guard(request, "study");
+  // Out of free AI sets for today: still help, with the quick (no-AI) version.
+  if (quota.error?.body.code === "limit") return json({ ...quickStudySet(body.title, body.text), limited: true });
   if (quota.error) return json(quota.error.body, quota.error.status);
 
   // When the AI is busy or its answer is unusable, the site makes a quick set itself

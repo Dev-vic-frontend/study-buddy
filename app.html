@@ -81,6 +81,12 @@
       </button>
       <p class="privacy-note">🔒 Your PDF is sent to an AI service to make your study set. Please don't upload private or personal documents. <a href="privacy.html">Privacy and terms</a></p>
       <div class="error" id="up-error" role="alert" hidden></div>
+
+      <section class="library" id="library" aria-labelledby="lib-title" hidden>
+        <h2 id="lib-title">My study sets <span id="lib-count"></span></h2>
+        <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
+        <ul class="lib-list" id="lib-list"></ul>
+      </section>
     </div>
   </section>
 
@@ -113,8 +119,8 @@
     <div class="banner backup-banner" id="backup-banner" role="note" hidden>
       <span aria-hidden="true">⚡</span>
       <div class="grow">
-        <strong>The AI was busy, so we made this quick version for you.</strong>
-        It's built from your PDF's own sentences. For a full AI study set, try again in a minute.
+        <strong id="backup-title">The AI was busy, so we made this quick version for you.</strong>
+        <span id="backup-text">It's built from your PDF's own sentences. For a full AI study set, try again in a minute.</span>
         <span class="err" id="retry-msg" hidden></span>
       </div>
       <button class="btn btn-sm" id="retry-ai" type="button">Try the AI again</button>

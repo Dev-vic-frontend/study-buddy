@@ -162,3 +162,30 @@ export function takeLinkSession() {
     .catch(() => {});
   return p.get("type") === "recovery" ? "recovery" : "signin";
 }
+
+/** Calls the database's REST API as the signed-in user. Row level security limits it to their own rows. */
+export async function rest(path, { method = "GET", body, prefer } = {}) {
+  const token = await getToken();
+  if (!token) throw new Error("Please sign in first.");
+  let res;
+  try {
+    res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+      method,
+      headers: {
+        apikey: cfg.key,
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Couldn't reach your saved study sets. Check your internet connection.");
+  }
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = data?.message || "";
+    throw new Error(/up to 100 study sets/.test(msg) ? msg : "Couldn't save or load your study sets. Please try again.");
+  }
+  return data;
+}

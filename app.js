@@ -1,6 +1,7 @@
 import { renderMarkdown } from "./markdown.js";
 import { confetti, toast, getStreak, markStudied } from "./fun.js";
 import * as auth from "./auth.js";
+import * as library from "./library.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -19,10 +20,102 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 function show(view) {
   for (const v of ["upload", "work", "study"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
+  if (view === "upload") renderLibrary();
 }
 
+let syncTimer = null;
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full: keep working in memory */ }
+  // Saved sets also keep their progress (cards mastered, best score, chat) in the account.
+  if (state?.id && library.available()) {
+    clearTimeout(syncTimer);
+    const snapshot = state;
+    syncTimer = setTimeout(() => library.saveProgress(snapshot).catch((e) => console.warn("progress not saved", e)), 1500);
+  }
+}
+
+/** Saves the current study set to the student's account (not the sample). */
+let savingNow = null;
+async function saveToLibrary() {
+  const s = state;
+  if (!s?.set || s.id || s.sample || s.set.demo || savingNow === s || !library.available()) return;
+  savingNow = s; // only one save per set, even if sign-in and upload finish together
+  try {
+    s.id = await library.add(s);
+    if (state === s) save();
+    toast("Saved to My study sets", "💾");
+  } catch (e) {
+    toast(e.message, "⚠️");
+  } finally {
+    if (savingNow === s) savingNow = null;
+  }
+}
+
+/* ---------------- My study sets ---------------- */
+const dateFmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+function whenText(iso) {
+  const d = new Date(iso);
+  const days = Math.floor((Date.now() - d) / 86400000);
+  if (days < 1 && new Date().toDateString() === d.toDateString()) return "today";
+  if (days < 2) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return dateFmt.format(d);
+}
+
+let libraryLoad = 0;
+async function renderLibrary() {
+  const box = $("library");
+  const listEl = $("lib-list");
+  if (!library.available()) { box.hidden = true; return; }
+  const mine = ++libraryLoad;
+  let rows;
+  try {
+    rows = await library.list();
+  } catch (e) {
+    if (mine !== libraryLoad) return;
+    box.hidden = false;
+    listEl.replaceChildren(el("p", { className: "lib-note", textContent: e.message }));
+    return;
+  }
+  if (mine !== libraryLoad) return;
+  box.hidden = rows.length === 0;
+  $("lib-count").textContent = rows.length ? `(${rows.length})` : "";
+  listEl.replaceChildren(...rows.map((r) => {
+    const openBtn = el("button", { type: "button", className: "lib-open" },
+      el("span", { className: "lib-ico", textContent: "📄", ariaHidden: "true" }),
+      el("span", { className: "lib-txt" },
+        el("b", { textContent: r.title }),
+        el("small", { textContent: [`${r.pages} page${r.pages === 1 ? "" : "s"}`, whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })));
+    openBtn.addEventListener("click", () => openSaved(r.id, openBtn));
+    const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"` });
+    del.addEventListener("click", async () => {
+      if (!confirm(`Delete "${r.title}" from My study sets? This can't be undone.`)) return;
+      del.disabled = true;
+      try {
+        await library.remove(r.id);
+        if (state?.id === r.id) { state = null; localStorage.removeItem(STORE); }
+        toast("Deleted.", "🗑️");
+        renderLibrary();
+      } catch (e) {
+        del.disabled = false;
+        toast(e.message, "⚠️");
+      }
+    });
+    return el("li", { className: "lib-item" }, openBtn, del);
+  }));
+}
+
+async function openSaved(id, btn) {
+  btn.disabled = true;
+  try {
+    state = await library.open(id);
+    save();
+    openStudy();
+  } catch (e) {
+    toast(e.message, "⚠️");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /* ---------------- status, sign-in and daily allowance ---------------- */
@@ -34,6 +127,8 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   else if (link === "signin") toast("You're signed in. Happy studying!", "👋");
   else if (link?.error) openAuth("signin", link.error);
   renderAccount();
+  if (!$("view-upload").hidden) renderLibrary();
+  saveToLibrary(); // a set made before this update, or before signing in
 }).catch(() => {});
 
 const needsSignIn = () => auth.enabled() && !auth.user();
@@ -54,12 +149,18 @@ async function renderAccount() {
   chip.title = `Tutor questions left today: ${Math.max(0, q.chat_limit - q.chats)} of ${q.chat_limit}`;
   chip.hidden = false;
 }
-auth.onChange(() => renderAccount());
+auth.onChange(() => {
+  renderAccount();
+  if (!$("view-upload").hidden) renderLibrary();
+  if (auth.user()) saveToLibrary();
+});
 
 $("account-btn").addEventListener("click", async () => {
   if (!auth.user()) return openAuth("signin");
   if (!confirm(`Sign out of ${auth.user().email}?`)) return;
   await auth.signOut();
+  // Your study sets stay in your account; don't leave one open on a shared computer.
+  if (state?.id) { state = null; localStorage.removeItem(STORE); show("upload"); }
   toast("You're signed out.", "👋");
 });
 
@@ -227,7 +328,8 @@ if (location.hash === "#sample") {
   queueMicrotask(() => $("sample").click());
 }
 $("new-doc").addEventListener("click", () => {
-  if (!confirm("Start with a new PDF? Your current study set will be cleared.")) return;
+  // A set saved to the account isn't lost, so no need to ask.
+  if (!state?.id && !confirm("Start with a new PDF? Your current study set will be cleared.")) return;
   state = null;
   localStorage.removeItem(STORE);
   $("file").value = "";
@@ -313,9 +415,10 @@ async function handleFile(file, preset = null) {
   setStep("s-ai", "done");
   setStep("s-done", "done");
 
-  state = { title, text: doc.text, pages: doc.pages, truncatedAt: doc.truncatedAt, set, chat: [] };
+  state = { title, text: doc.text, pages: doc.pages, truncatedAt: doc.truncatedAt, set, chat: [], ...(preset ? { sample: true } : {}) };
   save();
   openStudy();
+  saveToLibrary();
 }
 
 /* ---------------- study view ---------------- */
@@ -333,6 +436,13 @@ function openStudy() {
     set.backup ? "⚡ quick version" : null,
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
   $("backup-banner").hidden = !set.backup;
+  $("backup-title").textContent = set.limited
+    ? "You've used your free AI study sets for today, so we made this quick version for you."
+    : "The AI was busy, so we made this quick version for you.";
+  $("backup-text").textContent = set.limited
+    ? "It's built from your PDF's own sentences. Tomorrow you can get the full AI version."
+    : "It's built from your PDF's own sentences. For a full AI study set, try again in a minute.";
+  $("retry-ai").hidden = Boolean(set.limited);
   $("retry-msg").hidden = true;
   renderProgress();
   renderSummary(set.summary);
@@ -365,6 +475,7 @@ $("retry-ai").addEventListener("click", async () => {
     state = { ...state, set, mastered: [], best: null };
     save();
     openStudy();
+    if (state.id) library.replaceSet(state).catch((e) => toast(e.message, "⚠️"));
     renderAccount();
   } catch (err) {
     msg.textContent = " " + (err.message === "Failed to fetch" ? "Couldn't reach the server." : err.message);

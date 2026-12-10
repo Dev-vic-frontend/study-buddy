@@ -218,15 +218,23 @@ test("a signed-in user within the limit gets a study set and it is counted", asy
   });
 });
 
-test("over the daily limit gets a friendly 429 and no AI call", async () => {
-  await withFakeSupabase(() => Response.json({ allowed: false, studies: 30, chats: 30, study_limit: 5, chat_limit: 30 }), async (calls) => {
-    const { POST } = await import("../api/chat.js");
-    const res = await POST(authed({ title: "P", text: TEXT, messages: [{ role: "user", content: "Hi" }] }));
-    assert.equal(res.status, 429);
-    const body = await res.json();
-    assert.equal(body.code, "limit");
-    assert.match(body.error, /30 free questions/);
+test("over the daily limit gets the quick version, with no AI call and nothing counted", async () => {
+  await withFakeSupabase(() => Response.json({ allowed: false, studies: 5, chats: 30, study_limit: 5, chat_limit: 30 }), async (calls) => {
+    const chat = await import("../api/chat.js");
+    const res = await chat.POST(authed({ title: "P", text: TEXT, messages: [{ role: "user", content: "What is chlorophyll?" }] }));
+    assert.equal(res.status, 200);
+    const reply = await res.text();
+    assert.match(reply, /free AI questions for today/);
+    assert.match(reply, /chlorophyll/i);
+
+    const study = await import("../api/study.js");
+    const set = await (await study.POST(authed({ title: "P", text: TEXT }))).json();
+    assert.equal(set.limited, true);
+    assert.equal(set.backup, true);
+    assert.ok(set.flashcards.length > 0 && set.quiz.length > 0);
+
     assert.ok(!calls.some((c) => c.url.includes("googleapis")));
+    assert.ok(!calls.some((c) => c.url.includes("quota_use")));
   });
 });
 

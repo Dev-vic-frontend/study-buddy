@@ -66,6 +66,10 @@ export async function POST(request) {
   }
 
   const quota = await guard(request, "chat");
+  if (quota.error?.body.code === "limit") {
+    const answer = quickAnswer(body.text, body.messages.at(-1).content, "limit");
+    return textStream(async (write) => write(answer));
+  }
   if (quota.error) return json(quota.error.body, quota.error.status);
 
   // If the AI fails before saying anything (busy, down), answer from the PDF instead.

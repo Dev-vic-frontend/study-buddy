@@ -610,3 +610,20 @@ section[id] { scroll-margin-top: 84px; }
 .backup-banner .grow { flex: 1 1 260px; }
 .backup-banner .err { display: block; margin-top: 4px; font-weight: 600; }
 .backup-banner .btn { flex: 0 0 auto; }
+
+/* My study sets */
+.library { margin-top: 28px; text-align: left; }
+.library h2 { font-size: 1.1rem; margin: 0 0 2px; }
+.library h2 span { color: var(--muted, #888); font-weight: 500; }
+.lib-note { font-size: .86rem; color: var(--muted, #777); margin: 0 0 12px; }
+.lib-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.lib-item { display: flex; align-items: stretch; gap: 6px; background: var(--card, #fff); border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 14px; overflow: hidden; }
+.lib-open { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lib-open:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+.lib-open:disabled { opacity: .6; cursor: progress; }
+.lib-ico { font-size: 1.3rem; }
+.lib-txt { display: flex; flex-direction: column; min-width: 0; }
+.lib-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-txt small { color: var(--muted, #777); font-size: .82rem; }
+.lib-del { flex: 0 0 auto; padding: 0 14px; background: none; border: 0; border-left: 1px solid var(--line, rgba(0,0,0,.08)); color: var(--muted, #888); font: inherit; font-size: .85rem; cursor: pointer; }
+.lib-del:hover { color: #c0392b; }

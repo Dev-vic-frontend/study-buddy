@@ -154,7 +154,7 @@ export function quickStudySet(title, text) {
 }
 
 /** Chat answer without AI, for when the AI is busy: the passages that best match the question. */
-export function quickAnswer(text, question) {
+export function quickAnswer(text, question, why = "busy") {
   const q = new Set(words(question));
   const best = sentences(text)
     .map((s) => ({ s, hits: words(s).filter((w) => q.has(w)).length }))
@@ -162,7 +162,9 @@ export function quickAnswer(text, question) {
     .sort((a, b) => b.hits - a.hits)
     .slice(0, 3)
     .map((r) => `> ${r.s}`);
-  const note = "⚡ *The AI tutor is busy right now, so this quick answer was taken straight from your PDF. Ask again in a minute for a full explanation.*";
+  const note = why === "limit"
+    ? "⚡ *You've used your free AI questions for today, so this quick answer was taken straight from your PDF. Tomorrow the AI tutor is back.*"
+    : "⚡ *The AI tutor is busy right now, so this quick answer was taken straight from your PDF. Ask again in a minute for a full explanation.*";
   if (!best.length) return `${note}\n\nI couldn't find a part of your PDF that matches this question. Try using words that appear in the document.`;
   return `${note}\n\nHere is what your PDF says about it:\n\n${best.join("\n\n")}`;
 }
