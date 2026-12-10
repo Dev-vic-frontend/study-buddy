@@ -1051,3 +1051,41 @@ body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }
 .rm-time { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink); color-scheme: light dark; }
 .rm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .rm-note { margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
+
+/* ---------- home page guide ---------- */
+.guide-link { display: inline-block; margin-top: 18px; font-weight: 700; color: var(--accent-ink); text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.guide-link:hover { border-bottom-color: var(--accent); }
+.guide { display: grid; grid-template-columns: 250px 1fr; gap: 18px; margin-top: 36px; align-items: start; }
+.g-nav { display: grid; gap: 6px; position: sticky; top: 100px; }
+.g-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.g-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.g-btn[aria-selected="true"] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.g-ico { font-size: 1.15rem; }
+.g-panel { border-radius: 22px; border: 1px solid var(--line); background: var(--card); padding: 28px; box-shadow: var(--shadow-sm); animation: fadeup .3s ease both; }
+.g-panel[hidden] { display: none; }
+.g-head { display: flex; gap: 16px; align-items: center; }
+.g-big { flex: none; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+.g-head h3 { margin: 0 0 2px; font-size: 1.4rem; }
+.g-head p { margin: 0; color: var(--muted); }
+.g-where { margin: 18px 0 10px; font-weight: 700; font-size: .92rem; }
+.g-where span { color: var(--accent-ink); text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; margin-right: 6px; }
+.g-tabs { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-2); overflow-x: auto; scrollbar-width: none; margin-bottom: 18px; }
+.g-tabs::-webkit-scrollbar { display: none; }
+.gt { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 8px; border-radius: 10px; font-size: .72rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.gt i { font-style: normal; font-size: 1rem; }
+.gt.on { background: var(--grad); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.g-steps { list-style: none; counter-reset: g; margin: 0; padding: 0; display: grid; gap: 10px; }
+.g-steps li { counter-increment: g; position: relative; padding: 2px 0 0 40px; min-height: 28px; line-height: 1.55; }
+.g-steps li::before { content: counter(g); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: .85rem; }
+.g-tip { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px dashed var(--line-2); color: var(--muted); font-size: .93rem; }
+.g-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.g-limits { margin: 18px auto 0; max-width: 46em; text-align: center; color: var(--muted); font-size: .92rem; }
+@media (max-width: 760px) {
+  .guide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .guide > * { min-width: 0; }
+  .g-nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .g-nav::-webkit-scrollbar { display: none; }
+  .g-btn { width: auto; flex: none; padding: 9px 12px; }
+  .g-panel { padding: 20px; }
+  .g-head h3 { font-size: 1.2rem; }
+}
