@@ -1,12 +1,17 @@
 // Tiny, safe Markdown renderer for chat answers: escapes all HTML first, then
 // supports **bold**, *italic*, `code`, bullet/numbered lists, > quotes and paragraphs.
+import { splitMath } from "./math.js";
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function inline(s) {
-  return esc(s)
+  // Math (\(x^2\), $$…$$) is set aside first so * and the like inside it aren't read as Markdown.
+  const math = [];
+  const text = splitMath(s).map((p) => (p.tex ? `\u0000${math.push(p.raw) - 1}\u0000` : p.text)).join("");
+  return esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => esc(math[i]));
 }
 
 export function renderMarkdown(md) {

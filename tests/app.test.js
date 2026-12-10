@@ -485,5 +485,43 @@ test("quick summary splits the document chapter by chapter", async () => {
   assert.ok(chs.every((c) => c.summary.length > 40));
   const { cleanSet } = await import("../api/study.js");
   const set = cleanSet({ summary: { overview: "x", chapters: [{ title: "A", summary: "B", points: ["p", ""] }, { title: "", summary: "s" }], key_points: [], key_terms: [] }, flashcards: [], quiz: [] });
-  assert.deepEqual(set.summary.chapters, [{ title: "A", summary: "B", points: ["p"] }]);
+  assert.deepEqual(set.summary.chapters, [{ title: "A", summary: "B", points: ["p"], worked_examples: [] }]);
+});
+
+test("math: LaTeX is found, money is left alone, and math is read out in words", async () => {
+  const { splitMath, mathToWords } = await import("../math.js");
+  assert.deepEqual(splitMath("Solve \\(x^2 - 5x + 6 = 0\\).").map((p) => p.tex ?? p.text), ["Solve ", "x^2 - 5x + 6 = 0", "."]);
+  assert.ok(splitMath("$$\\frac{a}{b}$$")[0].display);
+  assert.equal(splitMath("It costs $5 and $10.").length, 1, "money is not math");
+  assert.equal(mathToWords("\\(x^2 + 3 = \\frac{1}{2}\\)").trim(), "x squared plus 3 equals 1 over 2");
+  assert.match(mathToWords("\\(\\sqrt{16} = 4\\)"), /square root of 16 equals 4/);
+});
+
+test("math: LaTeX broken by JSON escapes is repaired", async () => {
+  const { fixLatex } = await import("../api/_math.js");
+  const broken = JSON.parse('{"q":"\\\\(2 \\times 3\\\\) and \\\\(\\frac{1}{2}\\\\) and \\\\(x \\neq 0\\\\)"}');
+  assert.equal(fixLatex(broken).q, "\\(2 \\times 3\\) and \\(\\frac{1}{2}\\) and \\(x \\neq 0\\)");
+  assert.equal(fixLatex({ a: ["line one\nline two"] }).a[0], "line one\nline two", "real new lines stay");
+});
+
+test("math: powers and subscripts in a PDF page are kept (x² is x^2, not x2)", async () => {
+  const { pageText } = await import("../scan.js");
+  const item = (str, x, y, h, eol = false) => ({ str, transform: [h, 0, 0, h, x, y], height: h, hasEOL: eol });
+  const items = [item("Solve x", 0, 100, 12), item("2", 40, 105, 8), item(" - 5x + 6 = 0 where a", 48, 100, 12), item("n", 160, 97, 8), item(" is a term.", 168, 100, 12, true)];
+  assert.equal(pageText(items), "Solve x^2 - 5x + 6 = 0 where a_n is a term.");
+});
+
+test("worked examples and the formula sheet are kept in the study set", async () => {
+  const { cleanSet } = await import("../api/study.js");
+  const set = cleanSet({
+    summary: {
+      overview: "o", key_points: [], key_terms: [],
+      chapters: [{ title: "Quadratics", summary: "s", points: [], worked_examples: [{ problem: "Solve \\(x^2=4\\)", steps: ["Square root both sides", ""], answer: "\\(x=\\pm 2\\)" }, { problem: "", answer: "" }] }],
+      formulas: [{ name: "Quadratic formula", formula: "x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}", meaning: "a, b, c are the coefficients" }, { name: "", formula: "" }],
+    },
+    flashcards: [], quiz: [],
+  });
+  assert.equal(set.summary.chapters[0].worked_examples.length, 1);
+  assert.deepEqual(set.summary.chapters[0].worked_examples[0].steps, ["Square root both sides"]);
+  assert.equal(set.summary.formulas.length, 1);
 });

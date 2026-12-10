@@ -1,5 +1,6 @@
 // Video summary: an animated tutor, Mr. Sam, explains the study set out loud, slide by slide,
 // with captions. It uses the device's own text-to-speech voice, so it's free: no AI call, no upload.
+import { mathToWords } from "./math.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -446,7 +447,7 @@ export class VideoLesson {
       this.timer = setTimeout(() => { this.talk(false); if (run === this.run) done(); }, estimate + 600);
       return;
     }
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(mathToWords(text));
     if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
     u.rate = this.rate;
     u.pitch = 0.95;

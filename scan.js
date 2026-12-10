@@ -92,3 +92,30 @@ export async function readPages(count, getPage, { title, fetcher, onProgress = (
   await Promise.all([worker(), worker()]);
   return texts;
 }
+
+/**
+ * Joins a PDF page's text pieces (from pdf.js getTextContent) into text, keeping powers and
+ * subscripts: a small piece written higher than the text before it becomes "^2" (so x² stays
+ * x^2 and doesn't turn into x2), a small lowered one becomes "_1".
+ */
+export function pageText(items) {
+  let out = "";
+  let base = null; // the last normal-size piece on this line: { y, h }
+  for (const it of items) {
+    let s = it.str ?? "";
+    const t = it.transform || [0, 0, 0, 0, 0, 0];
+    const h = Math.hypot(t[2], t[3]) || it.height || 0;
+    const y = t[5];
+    const word = s.trim();
+    if (word && base && h > 0 && h < base.h * 0.85 && Math.abs(y - base.y) < base.h && word.length <= 12) {
+      const wrapped = word.length > 1 ? `(${word})` : word;
+      if (y > base.y + base.h * 0.18) { out = out.replace(/[ \t]+$/, ""); s = `^${wrapped}`; }
+      else if (y < base.y - base.h * 0.08) { out = out.replace(/[ \t]+$/, ""); s = `_${wrapped}`; }
+    } else if (word) {
+      base = { y, h };
+    }
+    out += s + (it.hasEOL ? "\n" : " ");
+    if (it.hasEOL) base = null;
+  }
+  return out.replace(/[ \t]+/g, " ").trim();
+}

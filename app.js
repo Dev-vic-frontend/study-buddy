@@ -1,4 +1,5 @@
 import { renderMarkdown } from "./markdown.js";
+import { watchMath } from "./math.js";
 import { confetti, toast, getStreak, markStudied } from "./fun.js";
 import * as auth from "./auth.js";
 import * as library from "./library.js";
@@ -407,7 +408,7 @@ async function extractText(buffer, title, onScanProgress) {
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const content = await (await doc.getPage(i)).getTextContent();
-    pages.push(content.items.map((it) => (it.str ?? "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
+    pages.push(scan.pageText(content.items));
   }
   // Pages with (almost) no text are scans. A few blank pages in a normal PDF are left alone.
   const empty = pages.map((t, i) => (t.length < 60 ? i : -1)).filter((i) => i >= 0);
@@ -695,12 +696,25 @@ function renderSummary(s) {
       el("summary", {}, el("span", { className: "ch-num", textContent: String(i + 1) }), el("span", { className: "ch-title", textContent: c.title })),
       el("div", { className: "ch-body" },
         ...c.summary.split(/\n{2,}/).map((para) => el("p", { textContent: para.trim() })),
-        c.points.length ? el("ul", { className: "ch-points" }, ...c.points.map((p) => el("li", { textContent: p }))) : ""));
+        c.points.length ? el("ul", { className: "ch-points" }, ...c.points.map((p) => el("li", { textContent: p }))) : "",
+        ...(c.worked_examples || []).map((w, k, all) => el("div", { className: "worked" },
+          el("div", { className: "worked-tag", textContent: all.length > 1 ? `✏️ Worked example ${k + 1}` : "✏️ Worked example" }),
+          el("p", { className: "worked-q", textContent: w.problem }),
+          w.steps.length ? el("ol", { className: "worked-steps" }, ...w.steps.map((s) => el("li", { textContent: s }))) : "",
+          el("p", { className: "worked-a" }, el("strong", { textContent: "Answer: " }), w.answer)))));
     d.addEventListener("toggle", syncChToggle);
     return d;
   }));
   syncChToggle();
-  $("points").replaceChildren(...s.key_points.map((p) => el("li", { textContent: p })));
+  $("points").replaceChildren(...s.key_points.map((p) => el("li", {}, el("span", { textContent: p }))));
+  const formulas = s.formulas || [];
+  $("formulas-card").hidden = !formulas.length;
+  // Each formula is shown on its own line as real math (any delimiters the AI added are removed first).
+  const bare = (f) => f.trim().replace(/^(\$\$|\\\[|\\\(|\$)/, "").replace(/(\$\$|\\\]|\\\)|\$)$/, "").trim();
+  $("formulas").replaceChildren(...formulas.map((f) => el("div", { className: "formula" },
+    el("div", { className: "formula-name", textContent: f.name }),
+    el("div", { className: "formula-tex", textContent: `$$${bare(f.formula)}$$` }),
+    f.meaning ? el("div", { className: "formula-meaning", textContent: f.meaning }) : "")));
   $("terms-card").hidden = !s.key_terms.length;
   $("terms").replaceChildren(...s.key_terms.map((t) => el("div", {}, el("dt", { textContent: t.term }), el("dd", { textContent: t.definition }))));
 }
@@ -1152,4 +1166,5 @@ if (!voice.canRecord) $("mic").title = "Voice notes don't work in this browser";
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
+watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 if (state?.set) openStudy(); else show("upload");

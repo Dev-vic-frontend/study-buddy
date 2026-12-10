@@ -1,5 +1,6 @@
 // Voice notes for the Ask tab: record a question (the AI writes down what was said and answers
 // in writing), and an optional "Listen" button that reads an answer aloud with the device's own voice.
+import { mathToWords } from "./math.js";
 
 const W = typeof window !== "undefined" ? window : {};
 const synth = "speechSynthesis" in W ? W.speechSynthesis : null;
@@ -25,7 +26,7 @@ if (synth) synth.getVoices(); // starts loading the voice list early
 
 /** Markdown answer -> plain words that sound right when read out. */
 export function toSpeech(md) {
-  return String(md || "")
+  return mathToWords(String(md || ""))
     .replace(/```[\s\S]*?```/g, " (see the code on screen) ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")

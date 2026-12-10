@@ -2,6 +2,7 @@
 // short written answers marked by the AI), then a score, a review and the topics to revise.
 // If the AI isn't available, the exam is built from the study set and marked by key words.
 
+import { hasMath } from "./math.js";
 const el = (tag, props = {}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -254,6 +255,23 @@ export class ExamMode {
       ta.addEventListener("input", () => { this.answers[this.i] = ta.value; });
       ta.addEventListener("change", () => this.renderGridOnly());
       body = ta;
+      // Math questions get a row of math keys, so answers like x² or √2 are easy to type.
+      if (hasMath(`${q.question} ${q.model_answer || ""}`)) {
+        ta.placeholder = "Write your working and the answer…";
+        const keys = ["²", "³", "^", "√", "π", "±", "×", "÷", "/", "≤", "≥", "≠", "°", "(", ")"];
+        const pad = el("div", { className: "math-keys", role: "group", "aria-label": "Math symbols" }, ...keys.map((k) => {
+          const b = el("button", { className: "math-key", type: "button", textContent: k, "aria-label": `Type ${k}` });
+          b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the cursor in the answer box
+          b.addEventListener("click", () => {
+            const at = ta.selectionStart ?? ta.value.length;
+            ta.setRangeText(k, at, ta.selectionEnd ?? at, "end");
+            ta.focus();
+            ta.dispatchEvent(new Event("input"));
+          });
+          return b;
+        }));
+        body = el("div", { className: "exam-write-wrap" }, ta, pad);
+      }
     }
     const prev = el("button", { className: "btn btn-ghost", type: "button", textContent: "← Previous", disabled: this.i === 0 });
     prev.addEventListener("click", () => { this.save(); this.i--; this.renderQuestion(); });

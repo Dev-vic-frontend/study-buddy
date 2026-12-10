@@ -1,6 +1,7 @@
 // Free AI option: Google Gemini through its REST API (no extra package needed).
 // Used when GEMINI_API_KEY is set and ANTHROPIC_API_KEY is not.
 
+import { fixLatex } from "./_math.js";
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // "gemini-flash-latest" always points at Google's current Flash model, which has a free tier.
 // Set GEMINI_MODEL in Vercel to pin a specific model instead.
@@ -90,7 +91,7 @@ export function parseJsonReply(raw) {
       const inner = Object.values(obj).find((v) => v && typeof v === "object" && v.summary);
       if (inner) obj = inner;
     }
-    return obj;
+    return fixLatex(obj);
   } catch {
     return null;
   }
@@ -109,7 +110,7 @@ export async function geminiStudySet(instructions, schema, title, text, check, a
     const body = request(`${instructions}\n\nReply with JSON only.${strict ? "" : ` Use exactly this JSON shape:\n${JSON.stringify(schema)}`}`, title, text, [
       { role: "user", content: ask },
     ]);
-    body.generationConfig = { responseMimeType: "application/json", maxOutputTokens: 32768 };
+    body.generationConfig = { responseMimeType: "application/json", maxOutputTokens: 65536 };
     if (strict) body.generationConfig.responseJsonSchema = schema;
     let data;
     try {
