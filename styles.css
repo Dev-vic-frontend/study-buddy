@@ -434,15 +434,39 @@ button { font: inherit; }
 .mic { flex: none; width: 48px; align-self: stretch; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line-2); background: var(--card); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .mic:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .mic:disabled { opacity: .45; cursor: not-allowed; }
-.mic.on { background: #e5484d; border-color: #e5484d; color: #fff; animation: micpulse 1.3s ease-out infinite; }
-@keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.55); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
 .voice-status { margin: 0; padding: 0 16px 12px; font-size: .86rem; color: var(--muted); background: var(--card); }
-.voice-status.live { color: #c62f35; font-weight: 700; }
 .voice-status.err { color: var(--bad); }
+.rec-bar[hidden] { display: none; }
+.rec-bar { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px 0 6px; border: 1.5px solid #e5484d; border-radius: 14px; background: color-mix(in srgb, #e5484d 8%, var(--bg-2)); }
+.rec-cancel { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.rec-cancel:hover { color: var(--bad); background: color-mix(in srgb, #e5484d 14%, transparent); }
+.rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; animation: recblink 1s ease-in-out infinite; }
+@keyframes recblink { 50% { opacity: .25; } }
+.rec-time { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); min-width: 38px; }
+.rec-wave { display: flex; align-items: center; gap: 3px; height: 22px; }
+.rec-wave i { width: 3px; height: 30%; border-radius: 2px; background: #e5484d; animation: recwave 1s ease-in-out infinite; }
+.rec-wave i:nth-child(2) { animation-delay: -.2s; } .rec-wave i:nth-child(3) { animation-delay: -.5s; } .rec-wave i:nth-child(4) { animation-delay: -.1s; }
+.rec-wave i:nth-child(5) { animation-delay: -.7s; } .rec-wave i:nth-child(6) { animation-delay: -.35s; } .rec-wave i:nth-child(7) { animation-delay: -.6s; }
+@keyframes recwave { 50% { height: 100%; } }
+.rec-hint { color: var(--muted); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composer.recording #send { background: #25a560; }
+.msg.voice-note { min-width: 230px; }
+.vn-head { display: flex; align-items: center; gap: 10px; }
+.vn-play { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.95); color: var(--accent); font-size: .8rem; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
+.vn-icon { font-size: 1.1rem; }
+.vn-head audio { display: none; }
+.vn-bars { flex: 1; display: flex; align-items: center; gap: 2px; height: 22px; }
+.vn-bars i { flex: 1; max-width: 4px; border-radius: 2px; background: rgba(255,255,255,.75); height: 40%; }
+.vn-bars i:nth-child(3n) { height: 85%; } .vn-bars i:nth-child(4n+1) { height: 60%; } .vn-bars i:nth-child(5n+2) { height: 100%; } .vn-bars i:nth-child(7n) { height: 25%; }
+.vn-len { font-size: .8rem; font-weight: 700; opacity: .9; font-variant-numeric: tabular-nums; }
+.vn-text { margin-top: 8px; font-size: .92rem; font-style: italic; opacity: .95; }
+.vn-text.pending { font-style: normal; opacity: .8; animation: recblink 1.4s ease-in-out infinite; }
+.vn-text.failed { font-style: normal; background: rgba(0,0,0,.18); padding: 6px 10px; border-radius: 10px; }
+@media (max-width: 560px) { .rec-hint { display: none; } }
 .listen { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--accent-ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .listen:hover { border-color: var(--accent); background: var(--accent-soft); }
 .listen.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot, .rec-wave i, .vn-text.pending { animation: none; } }
 .empty-chat .big { width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 22px; display: grid; place-items: center; font-size: 34px; background: var(--accent-soft); }
 
 @media (max-width: 560px) {

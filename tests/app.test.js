@@ -292,3 +292,39 @@ test("voice answers are read out as plain words, without markdown symbols", asyn
   const said = toSpeech("Here are the passages:\n\n- **One** thing\n- Two `code`\n\n### Heading\n[link](http://x.y) done 🎉");
   assert.equal(said, "Here are the passages: One thing. Two code. Heading. link done");
 });
+
+test("voice notes: Gemini writes down the words, without counting a question", async () => {
+  const AUDIO = Buffer.alloc(600, 1).toString("base64");
+  const { POST } = await import("../api/transcribe.js");
+  assert.equal((await POST(post({ audio: "abc" }))).status, 400);
+  assert.equal((await POST(post({ audio: "A".repeat(3_000_001) }))).status, 413);
+  assert.ok((await (await POST(post({ audio: AUDIO }))).json()).demo); // demo mode
+
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  let words = "  What is   photosynthesis? ";
+  let allowed = true;
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    calls.push({ url, body: init?.body });
+    if (url.includes("/rpc/quota_check")) return Response.json({ allowed, study_limit: 5, chat_limit: 30 });
+    if (url.includes("/rpc/quota_use")) return new Response(null, { status: 204 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: words }] }, finishReason: "STOP" }] });
+  };
+  try {
+    assert.equal((await POST(post({ audio: AUDIO }))).status, 401); // needs sign-in
+    const res = await POST(authed({ title: "Biology", audio: AUDIO, mimeType: "audio/wav" }));
+    assert.deepEqual(await res.json(), { text: "What is photosynthesis?" });
+    const sent = JSON.parse(calls.find((c) => c.url.includes("generateContent")).body);
+    assert.equal(sent.contents[0].parts[0].inline_data.mime_type, "audio/wav");
+    assert.ok(!calls.some((c) => c.url.includes("quota_use")));
+    words = "";
+    assert.equal((await POST(authed({ audio: AUDIO }))).status, 422);
+    allowed = false;
+    assert.equal((await POST(authed({ audio: AUDIO }))).status, 429);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});

@@ -1,11 +1,8 @@
-// Voice questions for the Ask tab: speak a question (speech-to-text) and hear the answer
-// (the device's own text-to-speech voice). Both are built into the browser, so they're free.
+// Voice notes for the Ask tab: record a question (the AI writes down what was said and answers
+// in writing), and an optional "Listen" button that reads an answer aloud with the device's own voice.
 
 const W = typeof window !== "undefined" ? window : {};
 const synth = "speechSynthesis" in W ? W.speechSynthesis : null;
-const Recognition = W.SpeechRecognition || W.webkitSpeechRecognition || null;
-
-export const canListen = !!Recognition;
 export const canSpeak = !!synth;
 
 const MALE = /\b(male|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason)\b/i;
@@ -94,54 +91,88 @@ export function speak(text, onEnd = () => {}) {
   setTimeout(next, 60);
 }
 
+export const canRecord = !!(W.navigator?.mediaDevices?.getUserMedia && W.MediaRecorder);
+export const MAX_SECONDS = 60;
+
 /**
- * Listens for one spoken question.
- * onText(text, final) is called as words come in; onEnd(text, error) when listening stops.
- * Returns { stop() } to finish early (whatever was heard so far is kept).
+ * Records a voice note. onTick(seconds) runs every second; it stops by itself at MAX_SECONDS.
+ * Returns a promise for { stop(), cancel(), done }, where done resolves to { blob, seconds } (null if cancelled).
+ * Rejects with a friendly message if the microphone can't be used.
  */
-export function listen({ onText = () => {}, onEnd = () => {} } = {}) {
-  if (!Recognition) { onEnd("", "unsupported"); return { stop() {} }; }
+export async function record({ onTick = () => {} } = {}) {
+  if (!canRecord) throw new Error(recordError("unsupported"));
   stopSpeaking();
-  const r = new Recognition();
-  r.lang = navigator.language || "en-US";
-  r.interimResults = true;
-  r.continuous = true;
-  r.maxAlternatives = 1;
-  let finalText = "", interim = "", error = "", ended = false, silence = 0;
-  const heard = () => (finalText + " " + interim).replace(/\s+/g, " ").trim();
-  // Stop by itself after a short pause once something was said, or after 60 seconds.
-  const quiet = () => { clearTimeout(silence); silence = setTimeout(() => r.stop(), heard() ? 2200 : 8000); };
-  const cap = setTimeout(() => r.stop(), 60000);
-  r.onresult = (e) => {
-    interim = "";
-    for (let k = e.resultIndex; k < e.results.length; k++) {
-      const t = e.results[k][0].transcript;
-      if (e.results[k].isFinal) finalText += " " + t; else interim += " " + t;
-    }
-    onText(heard(), !interim);
-    quiet();
-  };
-  r.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") error = e.error; };
-  r.onend = () => {
-    if (ended) return;
-    ended = true;
-    clearTimeout(silence);
-    clearTimeout(cap);
-    onEnd(heard(), error || (heard() ? "" : "no-speech"));
-  };
-  try { r.start(); quiet(); } catch { ended = true; clearTimeout(cap); onEnd("", "busy"); }
-  return { stop: () => { try { r.stop(); } catch { /* already stopped */ } } };
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    throw new Error(recordError(e?.name));
+  }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported?.(t));
+  const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  const chunks = [];
+  let cancelled = false;
+  const started = Date.now();
+  const seconds = () => Math.round((Date.now() - started) / 1000);
+  const tick = setInterval(() => {
+    onTick(seconds());
+    if (seconds() >= MAX_SECONDS && rec.state === "recording") rec.stop();
+  }, 250);
+  const done = new Promise((resolve) => {
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      clearInterval(tick);
+      stream.getTracks().forEach((t) => t.stop());
+      resolve(cancelled || !chunks.length ? null : { blob: new Blob(chunks, { type: rec.mimeType || type || "audio/webm" }), seconds: Math.max(1, seconds()) });
+    };
+  });
+  rec.start(250);
+  const stop = () => { if (rec.state !== "inactive") rec.stop(); };
+  return { stop, cancel: () => { cancelled = true; stop(); }, done };
 }
 
-/** Friendly words for a listening problem. */
-export function listenError(code) {
+/** Any recording -> 16 kHz mono WAV (small, and a format the AI reads everywhere), as base64. */
+export async function toWavBase64(blob) {
+  const AC = W.AudioContext || W.webkitAudioContext;
+  const ctx = new AC();
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  } finally {
+    ctx.close?.();
+  }
+  const rate = 16000;
+  const frames = Math.max(1, Math.ceil(decoded.duration * rate));
+  const off = new OfflineAudioContext(1, frames, rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  // Turn the volume up if it was recorded quietly, so the words are clearer.
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
+  const gain = peak > 0.01 && peak < 0.5 ? 0.9 / peak : 1;
+  const buf = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) buf.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); buf.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE");
+  str(12, "fmt "); buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+  buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true);
+  str(36, "data"); buf.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i] * gain)) * 0x7fff, true);
+  const bytes = new Uint8Array(buf.buffer);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Friendly words for a microphone problem. */
+export function recordError(code) {
   return ({
-    "not-allowed": "Microphone access is blocked. Allow the microphone for this site (the 🔒 or 🎤 icon in the address bar), then try again.",
-    "service-not-allowed": "Microphone access is blocked. Allow the microphone for this site, then try again.",
-    "audio-capture": "No microphone was found. Plug one in or check your sound settings.",
-    network: "Voice typing needs the internet. Check your connection and try again.",
-    "no-speech": "I didn't hear anything. Tap the mic and speak a bit louder.",
-    unsupported: "Voice questions don't work in this browser. Try Chrome, Edge or Safari, or type your question.",
-    "language-not-supported": "Voice typing doesn't support your device's language. Type your question instead.",
-  })[code] || "Voice typing stopped. Tap the mic to try again.";
+    NotAllowedError: "Microphone access is blocked. Allow the microphone for this site (the 🔒 icon in the address bar), then try again.",
+    SecurityError: "Microphone access is blocked. Allow the microphone for this site, then try again.",
+    NotFoundError: "No microphone was found. Plug one in or check your sound settings.",
+    NotReadableError: "Your microphone is being used by another app. Close it and try again.",
+    unsupported: "Voice notes don't work in this browser. Update it or try Chrome, and you can still type your question.",
+  })[code] || "The microphone couldn't start. Please try again.";
 }

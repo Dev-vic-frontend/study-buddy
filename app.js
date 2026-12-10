@@ -497,7 +497,7 @@ const video = new VideoLesson($("video"), { onFinish: () => studied() });
 const tabs = [...document.querySelectorAll(".tab")];
 function selectTab(id) {
   if (id !== "tab-video") video.pause();
-  if (id !== "tab-chat") { voice.stopSpeaking(); mic.stop(); }
+  if (id !== "tab-chat") { voice.stopSpeaking(); mic.cancel(); }
   for (const t of tabs) {
     const on = t.id === id;
     t.setAttribute("aria-selected", on);
@@ -725,9 +725,33 @@ const chat = {
     $("chat-empty").hidden = state.chat.length > 0;
     $("suggest").hidden = state.chat.length > 0;
     for (const m of state.chat) {
-      const b = this.bubble(m.role, m.content);
+      const b = m.voice ? this.voiceBubble(null, m.seconds, m.content) : this.bubble(m.role, m.content);
       if (m.role !== "user") this.listenButton(b, m.content);
     }
+  },
+  /** A voice note in the chat: a play button (while the recording is still in this page) and the words heard. */
+  voiceBubble(url, seconds, words) {
+    $("chat-empty").hidden = true;
+    const b = el("div", { className: "msg user voice-note" });
+    const head = el("div", { className: "vn-head" });
+    if (url) {
+      const audio = el("audio", { src: url, preload: "metadata" });
+      const play = el("button", { type: "button", className: "vn-play", textContent: "▶" });
+      play.setAttribute("aria-label", "Play voice note");
+      play.addEventListener("click", () => (audio.paused ? (voice.stopSpeaking(), audio.play()) : audio.pause()));
+      audio.onplay = () => { play.textContent = "❚❚"; play.setAttribute("aria-label", "Pause voice note"); };
+      audio.onpause = audio.onended = () => { play.textContent = "▶"; play.setAttribute("aria-label", "Play voice note"); };
+      head.append(play, audio);
+    } else head.append(el("span", { className: "vn-icon", textContent: "🎤" }));
+    head.append(el("span", { className: "vn-bars" }, ...Array.from({ length: 18 }, () => el("i"))),
+      el("span", { className: "vn-len", textContent: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` }));
+    const said = el("div", { className: "vn-text" });
+    if (words) said.textContent = `“${words}”`;
+    else { said.textContent = "Listening to your voice note…"; said.classList.add("pending"); }
+    b.append(head, said);
+    $("msgs").append(b);
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+    return b;
   },
   /** A "Listen" button under an answer; reads it aloud, or stops if it's already reading. */
   listenButton(b, content, autoplay = false) {
@@ -754,16 +778,16 @@ const chat = {
     $("msgs").scrollTop = $("msgs").scrollHeight;
     return b;
   },
-  async send(question, { spoken = false } = {}) {
+  async send(question, { note } = {}) {
     question = question.trim();
-    if (!question || this.busy) return;
+    if (!question || (this.busy && !note)) return;
     this.busy = true;
     $("send").disabled = true;
     $("mic").disabled = true;
     $("suggest").hidden = true;
     voice.stopSpeaking();
-    state.chat.push({ role: "user", content: question });
-    this.bubble("user", question);
+    state.chat.push(note ? { role: "user", content: question, voice: true, seconds: note.seconds } : { role: "user", content: question });
+    if (!note) this.bubble("user", question);
     const bot = this.bubble("assistant", "");
     bot.classList.add("typing");
     let answer = "";
@@ -800,7 +824,7 @@ const chat = {
     }
     bot.classList.remove("typing");
     state.chat.push({ role: "assistant", content: answer || "…" });
-    this.listenButton(bot, answer, spoken); // asked out loud -> answered out loud
+    this.listenButton(bot, answer);
     save();
     renderAccount();
     this.busy = false;
@@ -809,49 +833,87 @@ const chat = {
   },
 };
 const ask = $("ask");
-$("composer").addEventListener("submit", (e) => { e.preventDefault(); const q = ask.value; ask.value = ""; ask.style.height = ""; chat.send(q); });
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); if (mic.rec) return mic.finish(); const q = ask.value; ask.value = ""; ask.style.height = ""; chat.send(q); });
 ask.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } });
 ask.addEventListener("input", () => { ask.style.height = "auto"; ask.style.height = Math.min(ask.scrollHeight, 140) + "px"; });
 $("suggest").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") chat.send(e.target.textContent); });
 
-/* Voice questions: tap the mic, speak, and the question is sent when you pause. */
+/* Voice notes: tap the mic, speak, tap send. The AI writes down what you said and replies in writing. */
 const mic = {
-  session: null,
+  rec: null,
   status(text, kind = "") {
     const s = $("voice-status");
     s.hidden = !text;
     s.textContent = text || "";
     s.className = `voice-status ${kind}`;
   },
-  start() {
-    if (chat.busy) return;
-    if (!voice.canListen) return this.status(voice.listenError("unsupported"), "err");
-    const before = ask.value.trim();
-    $("mic").classList.add("on");
-    $("mic").setAttribute("aria-pressed", "true");
-    $("mic").setAttribute("aria-label", "Stop and send");
-    this.status("🎤 Listening… ask your question, then pause. Tap the mic again to send.", "live");
-    this.session = voice.listen({
-      onText: (text) => { ask.value = (before ? before + " " : "") + text; ask.dispatchEvent(new Event("input")); },
-      onEnd: (text, error) => {
-        this.session = null;
-        $("mic").classList.remove("on");
-        $("mic").setAttribute("aria-pressed", "false");
-        $("mic").setAttribute("aria-label", "Ask with your voice");
-        const q = ask.value.trim();
-        if (text && q) {
-          this.status("");
-          ask.value = "";
-          ask.style.height = "";
-          chat.send(q, { spoken: true });
-        } else this.status(voice.listenError(error), "err");
-      },
-    });
+  recording(on) {
+    $("composer").classList.toggle("recording", on);
+    $("rec-bar").hidden = !on;
+    ask.hidden = on;
+    $("mic").hidden = on;
+    $("send").setAttribute("aria-label", on ? "Send voice note" : "Send");
   },
-  stop() { this.session?.stop(); },
+  async start() {
+    if (chat.busy || this.rec) return;
+    this.status("");
+    $("rec-time").textContent = "0:00";
+    let rec;
+    try {
+      this.rec = "starting";
+      rec = await voice.record({
+        onTick: (s) => { $("rec-time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; if (s === voice.MAX_SECONDS - 10) this.status("10 seconds left. It sends by itself at one minute."); },
+      });
+    } catch (e) {
+      this.rec = null;
+      return this.status(e.message, "err");
+    }
+    this.rec = rec;
+    this.recording(true);
+    const note = await rec.done;
+    this.rec = null;
+    this.recording(false);
+    this.status("");
+    if (note) this.send(note);
+  },
+  finish() { if (this.rec && this.rec !== "starting") this.rec.stop(); },
+  cancel() { if (this.rec && this.rec !== "starting") this.rec.cancel(); },
+  async send({ blob, seconds }) {
+    if (seconds < 1 || blob.size < 1500) return this.status("That voice note was too short. Hold on a moment longer and speak.", "err");
+    chat.busy = true;
+    $("send").disabled = true;
+    $("mic").disabled = true;
+    $("suggest").hidden = true;
+    const b = chat.voiceBubble(URL.createObjectURL(blob), seconds);
+    const said = b.querySelector(".vn-text");
+    try {
+      const audio = await voice.toWavBase64(blob);
+      const res = await auth.authFetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav" }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (handleAuthError(body)) throw new Error("Please sign in to send voice notes to the AI tutor. It's free.");
+        throw new Error(body.error || "Something went wrong.");
+      }
+      said.textContent = `“${body.text}”`;
+      said.classList.remove("pending");
+      await chat.send(body.text, { note: { seconds } });
+    } catch (err) {
+      said.classList.remove("pending");
+      said.classList.add("failed");
+      said.textContent = `⚠️ ${err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message.startsWith("Unable to decode") || err.name === "EncodingError" ? "That recording couldn't be read. Please try again." : err.message}`;
+      chat.busy = false;
+      $("send").disabled = false;
+      $("mic").disabled = false;
+    }
+  },
 };
-$("mic").addEventListener("click", () => (mic.session ? mic.stop() : mic.start()));
-if (!voice.canListen) $("mic").title = "Voice questions need Chrome, Edge or Safari";
+$("mic").addEventListener("click", () => mic.start());
+$("rec-cancel").addEventListener("click", () => mic.cancel());
+if (!voice.canRecord) $("mic").title = "Voice notes don't work in this browser";
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
