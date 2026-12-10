@@ -64,6 +64,12 @@ test("markdown renderer escapes HTML", async () => {
   assert.ok(html.includes("<blockquote>quote</blockquote>"));
 });
 
+const MINI_SET = {
+  summary: { overview: "Hi.", key_points: [], key_terms: [] },
+  flashcards: [{ front: "Q", back: "A" }],
+  quiz: [{ question: "Ok?", options: ["a", "b", "c", "d"], answer_index: 0, explanation: "a." }],
+};
+
 // Gemini path, with fetch replaced by a fake Google server (no key or network needed).
 async function withFakeGemini(reply, run) {
   const realFetch = globalThis.fetch;
@@ -119,7 +125,7 @@ test("gemini chat streams text and rate limits get a friendly message", async ()
 });
 
 test("gemini retries a busy model, then falls back to the lighter one", async () => {
-  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: { overview: "Hi.", key_points: [], key_terms: [] }, flashcards: [], quiz: [] }) }] }, finishReason: "STOP" }] };
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify(MINI_SET) }] }, finishReason: "STOP" }] };
   await withFakeGemini((url) => (url.includes("flash-lite") ? Response.json(ok) : new Response("busy", { status: 503 })), async (calls) => {
     const { POST } = await import("../api/study.js");
     const res = await POST(post({ title: "P", text: TEXT }));
@@ -134,7 +140,7 @@ async function withFakeSupabase(quotaReply, run) {
   const realFetch = globalThis.fetch;
   const calls = [];
   Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
-  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: { overview: "Hi.", key_points: [], key_terms: [] }, flashcards: [], quiz: [] }) }] }, finishReason: "STOP" }] };
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify(MINI_SET) }] }, finishReason: "STOP" }] };
   globalThis.fetch = async (url, init) => {
     url = String(url);
     calls.push({ url, init });
@@ -194,5 +200,26 @@ test("status shares only the public Supabase settings", async () => {
     const s = await GET().json();
     assert.deepEqual(s.auth, { url: "https://sb.test", key: "pub", google: null });
     assert.equal(s.ai, "gemini");
+  });
+});
+
+test("gemini replies in code fences or wrapped in an extra key are still read", async () => {
+  const { parseJsonReply } = await import("../api/_gemini.js");
+  assert.deepEqual(parseJsonReply("```json\n" + JSON.stringify(MINI_SET) + "\n```"), MINI_SET);
+  assert.deepEqual(parseJsonReply("Here you go: " + JSON.stringify({ study_set: MINI_SET })), MINI_SET);
+  assert.equal(parseJsonReply("sorry, no JSON"), null);
+});
+
+test("an unreadable gemini reply is retried on the lighter model, and strict JSON mode is used", async () => {
+  const good = { candidates: [{ content: { parts: [{ text: JSON.stringify(MINI_SET) }] }, finishReason: "STOP" }] };
+  const bad = { candidates: [{ content: { parts: [{ text: '{"summary": {"overview": "cut off' }] }, finishReason: "MAX_TOKENS" }] };
+  await withFakeGemini((url) => Response.json(url.includes("flash-lite") ? good : bad), async (calls) => {
+    const { POST } = await import("../api/study.js");
+    const res = await POST(post({ title: "P", text: TEXT }));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).quiz.length, 1);
+    assert.equal(calls.length, 2);
+    const sent = JSON.parse(calls[0].init.body);
+    assert.ok(sent.generationConfig.responseJsonSchema, "strict JSON mode is requested");
   });
 });

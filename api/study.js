@@ -103,8 +103,11 @@ export async function POST(request) {
 
   try {
     if (provider() === "gemini") {
-      const set = cleanSet(await geminiStudySet(INSTRUCTIONS, JSON.stringify(SCHEMA), body.title, body.text));
-      if (!set) return fail("The AI's answer couldn't be read. Please try again.", 502);
+      const usable = (raw) => {
+        const c = cleanSet(raw);
+        return c && c.flashcards.length > 0 && c.quiz.length > 0 ? c : null;
+      };
+      const set = await geminiStudySet(INSTRUCTIONS, SCHEMA, body.title, body.text, usable);
       await quota.record();
       return json({ demo: false, ...set });
     }

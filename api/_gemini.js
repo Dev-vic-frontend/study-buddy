@@ -28,8 +28,8 @@ const FALLBACK = "gemini-flash-lite-latest";
 const RETRY = new Set([429, 500, 503]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function call(path, body) {
-  const models = [...new Set([model(), FALLBACK])];
+async function call(path, body, first = model()) {
+  const models = [...new Set([first, FALLBACK])];
   let last;
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -49,17 +49,60 @@ async function call(path, body) {
 
 const partsText = (data) => (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
 
-/** Returns the study set as a parsed object. */
-export async function geminiStudySet(instructions, schemaText, title, text) {
-  const body = request(`${instructions}\n\nReply with JSON only, in exactly this shape:\n${schemaText}`, title, text, [
-    { role: "user", content: "Create my study set for this document." },
-  ]);
-  body.generationConfig = { responseMimeType: "application/json", maxOutputTokens: 16000 };
-  const data = await (await call("generateContent", body)).json();
-  const reason = data.candidates?.[0]?.finishReason;
-  if (!data.candidates?.length || reason === "SAFETY" || reason === "PROHIBITED_CONTENT") throw new GeminiError(422, "blocked");
-  if (reason === "MAX_TOKENS") throw new GeminiError(413, "too long");
-  return JSON.parse(partsText(data).replace(/^```(?:json)?\s*|\s*```$/g, ""));
+/** Pulls the JSON object out of a reply, even if it is wrapped in a code fence or extra words. */
+export function parseJsonReply(raw) {
+  const a = raw.indexOf("{");
+  const b = raw.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  try {
+    let obj = JSON.parse(raw.slice(a, b + 1));
+    // Some replies wrap the set in one extra key, e.g. { "study_set": { summary, ... } }.
+    if (obj && !obj.summary) {
+      const inner = Object.values(obj).find((v) => v && typeof v === "object" && v.summary);
+      if (inner) obj = inner;
+    }
+    return obj;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns a study set that passes check(), or throws. Uses Gemini's strict JSON mode
+ * (responseJsonSchema) so the reply has the exact shape; tries twice, the second time
+ * on the lighter model, and logs why a reply was unusable.
+ */
+export async function geminiStudySet(instructions, schema, title, text, check) {
+  let strict = true;
+  const plan = [model(), FALLBACK];
+  for (let i = 0; i < plan.length; i++) {
+    const body = request(`${instructions}\n\nReply with JSON only.${strict ? "" : ` Use exactly this JSON shape:\n${JSON.stringify(schema)}`}`, title, text, [
+      { role: "user", content: "Create my study set for this document." },
+    ]);
+    body.generationConfig = { responseMimeType: "application/json", maxOutputTokens: 32768 };
+    if (strict) body.generationConfig.responseJsonSchema = schema;
+    let data;
+    try {
+      data = await (await call("generateContent", body, plan[i])).json();
+    } catch (e) {
+      // An older API version may not know responseJsonSchema: ask again without it.
+      if (strict && e instanceof GeminiError && e.status === 400 && /responseJsonSchema|schema/i.test(e.message)) {
+        console.error("gemini strict JSON not accepted, retrying without it:", e.message.slice(0, 200));
+        strict = false;
+        i--;
+        continue;
+      }
+      throw e;
+    }
+    const reason = data.candidates?.[0]?.finishReason;
+    if (!data.candidates?.length || reason === "SAFETY" || reason === "PROHIBITED_CONTENT") throw new GeminiError(422, "blocked");
+    const raw = partsText(data);
+    const set = check(parseJsonReply(raw));
+    if (set) return set;
+    console.error("gemini study set unusable", { model: plan[i], reason, length: raw.length, start: raw.slice(0, 200), end: raw.slice(-120) });
+    if (reason === "MAX_TOKENS" && i === plan.length - 1) throw new GeminiError(413, "too long");
+  }
+  throw new GeminiError(502, "unreadable");
 }
 
 /** Streams the chat answer, calling write() with each piece of text. */
@@ -93,6 +136,7 @@ export function geminiErrorMessage(error) {
   if (error.status === 429 || error.status === 503) return ["The free AI is busy right now (too many requests). Please try again in a minute.", 429];
   if (error.status === 400 || error.status === 401 || error.status === 403) return ["The AI service isn't set up correctly (check the Gemini key).", 500];
   if (error.status === 422) return ["The AI declined to work with this document.", 422];
+  if (error.status === 502) return ["The AI's answer couldn't be read. Please try again.", 502];
   if (error.status === 413) return ["The study set came out too long. Try a shorter PDF.", 422];
   return ["The AI service had a problem. Please try again.", 502];
 }
