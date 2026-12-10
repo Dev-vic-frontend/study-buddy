@@ -11,5 +11,5 @@ export function GET() {
         google: process.env.GOOGLE_CLIENT_ID || null, // public OAuth client ID for the Google button
       }
     : null;
-  return json({ demo: isDemo(), ai: provider(), auth, limits: limits() });
+  return json({ demo: isDemo(), ai: provider(), auth, limits: limits(), version: process.env.VERCEL_DEPLOYMENT_ID || "dev" });
 }

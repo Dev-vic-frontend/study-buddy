@@ -160,9 +160,26 @@ document.addEventListener("visibilitychange", () => {
 });
 
 let limits = null; // daily allowance, from the server
+let version = null; // the live version when this page was opened
+
+/* A page left open keeps running its old code. Before each upload (and when the student comes back
+   to the tab), check whether a newer version is live, and reload to get it while nothing is lost. */
+async function newerVersionLive() {
+  if (!version || version === "dev") return false;
+  try {
+    const s = await (await fetch("/api/status", { cache: "no-store" })).json();
+    return Boolean(s.version && s.version !== version);
+  } catch {
+    return false;
+  }
+}
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && !$("view-upload").hidden && (await newerVersionLive())) location.reload();
+});
 const ready = fetch("/api/status").then((r) => r.json()).then(async (s) => {
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
+  version = s.version || null;
   auth.configure(s.auth);
   const link = s.auth ? auth.takeLinkSession() : null;
   if (link === "recovery") openAuth("newpw");
@@ -478,6 +495,11 @@ function readError(err) {
 
 async function handleFiles(files, preset = null) {
   $("up-error").hidden = true;
+  if (!preset && (await newerVersionLive())) {
+    toast("Study Buddy was just updated. Reloading to get the newest version: please choose your file again.", "✨");
+    setTimeout(() => location.reload(), 1800);
+    return;
+  }
   const photos = files.filter(scan.isImage);
   const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
   if (!photos.length && !pdfs.length) return uploadError("Please choose a PDF or photos of your notes.");
@@ -574,8 +596,8 @@ function openStudy() {
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
   $("backup-banner").hidden = !set.backup;
   $("backup-title").textContent = set.limited
-    ? "You've used your free AI study sets for today, so the app made this summary itself."
-    : "The AI is busy right now, so the app made this summary itself.";
+    ? "✅ Your summary is ready. You've used today's AI study sets, so the app made it itself."
+    : "✅ Your summary is ready. The AI was busy, so the app made it itself.";
   $("backup-text").textContent = set.limited
     ? "It's built from your PDF's own sentences. Tomorrow you can get the full AI version."
     : "It's built from your PDF's own sentences. For a full AI study set, try again in a minute.";
