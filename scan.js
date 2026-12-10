@@ -1,0 +1,94 @@
+// Photos of notes and scanned PDF pages: shrink each page to a small JPEG in the browser,
+// then send a few at a time to /api/read, where the AI writes out the text.
+
+export const MAX_SCAN_PAGES = 30; // pages read by the AI per study set
+const BATCH = 4; // pages per request (matches the server)
+const MAX_SIDE = 1600; // px: enough for small handwriting, small enough to send quickly
+const QUALITY = 0.72;
+
+export const isImage = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+
+function canvasToBase64(canvas) {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(async (blob) => {
+      if (!blob) return reject(new Error("encode"));
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      resolve(btoa(bin));
+    }, "image/jpeg", QUALITY));
+}
+
+function fit(w, h) {
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+}
+
+/** A photo file -> { data, mimeType } (turned upright, shrunk, JPEG). */
+export async function photoToPage(file) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    // Older browsers: fall back to an <img>.
+    bmp = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(/\.hei[cf]$/i.test(file.name) ? "heic" : "image"));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const [w, h] = fit(bmp.width, bmp.height);
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  return { data: await canvasToBase64(c), mimeType: "image/jpeg" };
+}
+
+/** A PDF.js page -> { data, mimeType }. */
+export async function pdfPageToPage(page) {
+  const base = page.getViewport({ scale: 1 });
+  const [w] = fit(base.width * 2, base.height * 2);
+  const viewport = page.getViewport({ scale: w / base.width });
+  const c = Object.assign(document.createElement("canvas"), { width: Math.ceil(viewport.width), height: Math.ceil(viewport.height) });
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return { data: await canvasToBase64(c), mimeType: "image/jpeg" };
+}
+
+/**
+ * Sends the pages to the AI a few at a time (two requests at once).
+ * getPage(i) returns a promise for page i's image, so only a few images are in memory.
+ * onProgress(done, total) after each batch. Returns the text of every page, in order.
+ */
+export async function readPages(count, getPage, { title, fetcher, onProgress = () => {} }) {
+  const texts = new Array(count).fill("");
+  const batches = [];
+  for (let i = 0; i < count; i += BATCH) batches.push([i, Math.min(count, i + BATCH)]);
+  let done = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < batches.length) {
+      const [a, b] = batches[next++];
+      const images = [];
+      for (let i = a; i < b; i++) images.push(await getPage(i));
+      const res = await fetcher("/api/read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, images }),
+      });
+      const body = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try fewer at a time." : "The server sent an unexpected answer. Please try again." }));
+      if (!res.ok || body.error) throw Object.assign(new Error(body.error || "Something went wrong."), { body });
+      body.pages.forEach((t, k) => { texts[a + k] = t; });
+      done += b - a;
+      onProgress(done, count);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  return texts;
+}

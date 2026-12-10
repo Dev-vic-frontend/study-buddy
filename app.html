@@ -66,10 +66,15 @@
         <div class="drop-ico" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
         </div>
-        <strong>Drop your PDF here</strong>
-        <span>or click to browse · PDF up to 50&nbsp;MB</span>
+        <strong>Drop your PDF or photos here</strong>
+        <span>or click to browse · PDF up to 50&nbsp;MB · scans and handwritten notes work too</span>
         <span class="btn">Choose PDF</span>
-        <input class="sr-only" type="file" id="file" accept="application/pdf,.pdf">
+        <input class="sr-only" type="file" id="file" accept="application/pdf,.pdf,image/*" multiple>
+      </label>
+      <label class="photo-btn" id="photo-btn" for="photos">
+        <span aria-hidden="true">📷</span>
+        <span><b>Snap or pick photos of your notes</b><small>Handouts, textbook pages or handwriting · up to 30 photos</small></span>
+        <input class="sr-only" type="file" id="photos" accept="image/*" multiple>
       </label>
       <ul class="you-get" aria-label="What you get">
         <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>💬</span>AI tutor</li>
@@ -79,7 +84,7 @@
         <span class="sc-txt"><b>No PDF handy? Try a sample</b><small>Photosynthesis · 3-page study guide</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
-      <p class="privacy-note">🔒 Your PDF is sent to an AI service to make your study set. Please don't upload private or personal documents. <a href="privacy.html">Privacy and terms</a></p>
+      <p class="privacy-note">🔒 Your PDF or photos are sent to an AI service to make your study set. Please don't upload private or personal documents. <a href="privacy.html">Privacy and terms</a></p>
       <div class="error" id="up-error" role="alert" hidden></div>
 
       <section class="library" id="library" aria-labelledby="lib-title" hidden>
@@ -97,7 +102,7 @@
       <h2>Building your study set…</h2>
       <p class="file" id="work-file"></p>
       <ol>
-        <li id="s-read"><span class="dot"></span>Reading your PDF</li>
+        <li id="s-read"><span class="dot"></span><span id="s-read-label">Reading your PDF</span></li>
         <li id="s-ai"><span class="dot"></span>Writing summary, flashcards and quiz</li>
         <li id="s-done"><span class="dot"></span>Getting everything ready</li>
       </ol>

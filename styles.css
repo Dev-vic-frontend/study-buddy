@@ -295,6 +295,10 @@ button { font: inherit; }
 .drop .btn { margin-top: 18px; pointer-events: none; color: #fff; font-size: 1rem; }
 .you-get { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .you-get li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: .88rem; font-weight: 700; color: var(--muted); box-shadow: var(--shadow-sm); }
+.photo-btn { margin: 14px auto 0; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 18px; border-radius: 18px; border: 1.5px dashed var(--line-2); background: var(--card); color: var(--ink); cursor: pointer; transition: border-color .2s, background .2s; }
+.photo-btn:hover, .photo-btn:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.photo-btn > span:first-child { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; background: var(--accent-soft); flex: none; }
+.photo-btn b { display: block; font-size: .96rem; } .photo-btn small { color: var(--faint); font-size: .84rem; }
 .sample-card { margin: 26px auto 0; display: flex; align-items: center; gap: 14px; width: min(440px, 100%); text-align: left; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-sm); transition: border-color .2s, transform .2s, box-shadow .2s; }
 .sample-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
 .sc-ico { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; background: var(--good-soft); flex: none; }

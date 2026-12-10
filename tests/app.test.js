@@ -328,3 +328,39 @@ test("voice notes: Gemini writes down the words, without counting a question", a
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("photos and scans: the AI reads each page, one text per picture, without counting a set", async () => {
+  const IMG = { data: Buffer.alloc(300, 7).toString("base64"), mimeType: "image/jpeg" };
+  const { POST } = await import("../api/read.js");
+  assert.equal((await POST(post({ images: [] }))).status, 400);
+  assert.equal((await POST(post({ images: [IMG, IMG, IMG, IMG, IMG] }))).status, 400);
+  assert.equal((await POST(post({ images: [{ ...IMG, mimeType: "image/gif" }] }))).status, 400);
+  const demo = await (await POST(post({ images: [IMG, IMG] }))).json();
+  assert.equal(demo.pages.length, 2);
+
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  let reply = { pages: ["Page one   text", "Page two\n\n\n\ntext"] };
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    calls.push({ url, body: init?.body });
+    if (url.includes("/rpc/quota_check")) return Response.json({ allowed: true, study_limit: 5, chat_limit: 30 });
+    if (url.includes("/rpc/quota_use")) return new Response(null, { status: 204 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] }, finishReason: "STOP" }] });
+  };
+  try {
+    assert.equal((await POST(post({ images: [IMG] }))).status, 401); // needs sign-in
+    const res = await POST(authed({ title: "Notes", images: [IMG, IMG] }));
+    assert.deepEqual(await res.json(), { pages: ["Page one text", "Page two\n\ntext"] });
+    const sent = JSON.parse(calls.find((c) => c.url.includes("generateContent")).body);
+    assert.equal(sent.contents[0].parts.filter((p) => p.inline_data).length, 2);
+    assert.ok(sent.generationConfig.responseJsonSchema);
+    assert.ok(!calls.some((c) => c.url.includes("quota_use")));
+    reply = { pages: ["only one"] }; // a missing page comes back empty, not shifted
+    assert.deepEqual((await (await POST(authed({ images: [IMG, IMG] }))).json()).pages, ["only one", ""]);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});

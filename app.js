@@ -4,6 +4,7 @@ import * as auth from "./auth.js";
 import * as library from "./library.js";
 import { VideoLesson } from "./video.js";
 import * as voice from "./voice.js";
+import * as scan from "./scan.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -305,17 +306,20 @@ function handleAuthError(body) {
 /* ---------------- upload ---------------- */
 const drop = $("drop");
 // Ask people to sign in before they pick a file, not after.
-drop.addEventListener("click", (e) => {
-  if (needsSignIn()) { e.preventDefault(); openAuth("signup", "Create a free account to turn your own PDFs into study sets. The sample works without one."); }
-});
-$("file").addEventListener("change", (e) => e.target.files[0] && handleFile(e.target.files[0]));
+for (const picker of [drop, $("photo-btn")]) {
+  picker.addEventListener("click", (e) => {
+    if (needsSignIn()) { e.preventDefault(); openAuth("signup", "Create a free account to turn your own PDFs and photos into study sets. The sample works without one."); }
+  });
+}
+$("file").addEventListener("change", (e) => e.target.files.length && handleFiles([...e.target.files]));
+$("photos").addEventListener("change", (e) => e.target.files.length && handleFiles([...e.target.files]));
 for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
 for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
 drop.addEventListener("drop", (e) => {
-  const f = e.dataTransfer.files[0];
-  if (!f) return;
-  if (needsSignIn()) return openAuth("signup", "Create a free account to turn your own PDFs into study sets. The sample works without one.");
-  handleFile(f);
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
+  if (needsSignIn()) return openAuth("signup", "Create a free account to turn your own PDFs and photos into study sets. The sample works without one.");
+  handleFiles(files);
 });
 // The sample uses a study set made by the AI in advance, so it's instant, free and needs no account.
 $("sample").addEventListener("click", async () => {
@@ -323,7 +327,7 @@ $("sample").addEventListener("click", async () => {
     fetch("samples/photosynthesis.pdf").then((r) => r.blob()),
     fetch("samples/photosynthesis-set.json").then((r) => r.json()).catch(() => null),
   ]);
-  handleFile(new File([pdf], "Photosynthesis – study guide.pdf", { type: "application/pdf" }), set);
+  handleFiles([new File([pdf], "Photosynthesis – study guide.pdf", { type: "application/pdf" })], set);
 });
 // The landing page's "Try the sample" button links to app.html#sample.
 if (location.hash === "#sample") {
@@ -336,11 +340,14 @@ $("new-doc").addEventListener("click", () => {
   state = null;
   localStorage.removeItem(STORE);
   $("file").value = "";
+  $("photos").value = "";
   show("upload");
 });
 
 function uploadError(msg) {
   show("upload");
+  $("file").value = "";
+  $("photos").value = "";
   $("up-error").textContent = msg;
   $("up-error").hidden = false;
 }
@@ -351,48 +358,114 @@ function setStep(id, status) {
   li.querySelector(".dot").textContent = status === "done" ? "✓" : "";
 }
 
-async function extractText(buffer) {
+const pageCount = (text) => text.replace(/\[Page \d+\]/g, "").trim().length;
+const scanLimitNote = (n) => (n > scan.MAX_SCAN_PAGES ? ` Only the first ${scan.MAX_SCAN_PAGES} pages can be read from pictures, so the rest were left out.` : "");
+
+/** Reads a PDF's text. Pages that are pictures (scans, photos) are read by the AI. */
+async function extractText(buffer, title, onScanProgress) {
   const pdfjs = await import("./vendor/pdf.min.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).href;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
-  let text = "";
-  let truncatedAt = null;
+  const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
-    const pageText = content.items.map((it) => (it.str ?? "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim();
-    if (text.length + pageText.length > MAX_CHARS) { truncatedAt = i - 1; break; }
-    text += `\n\n[Page ${i}]\n${pageText}`;
+    const content = await (await doc.getPage(i)).getTextContent();
+    pages.push(content.items.map((it) => (it.str ?? "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
   }
-  return { text: text.trim(), pages: doc.numPages, truncatedAt };
+  // Pages with (almost) no text are scans. A few blank pages in a normal PDF are left alone.
+  const empty = pages.map((t, i) => (t.length < 60 ? i : -1)).filter((i) => i >= 0);
+  const total = pages.join("").length;
+  const scanned = total < 200 || empty.length > pages.length * 0.3 ? empty : [];
+  let note = "";
+  if (scanned.length) {
+    const todo = scanned.slice(0, scan.MAX_SCAN_PAGES);
+    note = scanLimitNote(scanned.length);
+    const texts = await scan.readPages(todo.length, async (k) => scan.pdfPageToPage(await doc.getPage(todo[k] + 1)), {
+      title, fetcher: auth.authFetch, onProgress: (d) => onScanProgress(d, todo.length),
+    });
+    todo.forEach((p, k) => { pages[p] = texts[k]; });
+  }
+  return { ...joinPages(pages), pages: doc.numPages, scanned: scanned.length, note };
 }
 
-async function handleFile(file, preset = null) {
-  $("up-error").hidden = true;
-  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return uploadError("Please choose a PDF file.");
-  if (file.size > MAX_BYTES) return uploadError("That PDF is bigger than 50 MB. Try splitting it into smaller parts.");
+function joinPages(pages) {
+  let text = "";
+  let truncatedAt = null;
+  for (let i = 0; i < pages.length; i++) {
+    if (text.length + pages[i].length > MAX_CHARS) { truncatedAt = i; break; }
+    text += `\n\n[Page ${i + 1}]\n${pages[i]}`;
+  }
+  return { text: text.trim(), truncatedAt };
+}
 
-  const title = file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim() || "Untitled";
-  $("work-file").textContent = file.name;
+/** Photos of notes: the AI reads each one. */
+async function readPhotos(files, title, onProgress) {
+  const todo = files.slice(0, scan.MAX_SCAN_PAGES);
+  const texts = await scan.readPages(todo.length, (k) => scan.photoToPage(todo[k]), { title, fetcher: auth.authFetch, onProgress });
+  return { ...joinPages(texts), pages: todo.length, scanned: todo.length, note: scanLimitNote(files.length) };
+}
+
+function readError(err) {
+  console.error(err);
+  if (err?.body && handleAuthError(err.body)) return "Please sign in first, then upload again.";
+  if (err?.body) return err.message;
+  if (err?.message === "Failed to fetch") return "Couldn't reach the server. Check your internet connection.";
+  if (err?.message === "heic") return "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of the photo and upload that.";
+  if (err?.message === "image") return "One of the pictures couldn't be opened. Try a JPG or PNG photo.";
+  if (err?.name === "PasswordException") return "This PDF is password-protected. Remove the password and try again.";
+  return "Couldn't read this file. It may be damaged.";
+}
+
+async function handleFiles(files, preset = null) {
+  $("up-error").hidden = true;
+  const photos = files.filter(scan.isImage);
+  const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!photos.length && !pdfs.length) return uploadError("Please choose a PDF or photos of your notes.");
+  if (photos.length && pdfs.length) return uploadError("Please choose either one PDF or some photos, not both at once.");
+  if (pdfs.length > 1) return uploadError("Please choose one PDF at a time.");
+  if (files.some((f) => f.size > MAX_BYTES)) return uploadError("That file is bigger than 50 MB. Try splitting it into smaller parts.");
+  if (photos.length) photos.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+  const file = pdfs[0];
+  const title = file
+    ? file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim() || "Untitled"
+    : photos.length === 1 ? photos[0].name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "Photo notes"
+    : `Photo notes · ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+  $("work-file").textContent = file ? file.name : `${photos.length} photo${photos.length === 1 ? "" : "s"}`;
+  $("s-read-label").textContent = file ? "Reading your PDF" : "Reading your photos";
+  $("work-hint").textContent = file ? "Longer documents can take up to a minute." : "The AI is reading your photos. This takes a few seconds per photo.";
   ["s-read", "s-ai", "s-done"].forEach((id) => setStep(id, ""));
   setStep("s-read", "active");
   show("work");
 
+  const progress = (done, total) => {
+    $("s-read-label").textContent = `Reading ${file ? "scanned page" : "photo"} ${Math.min(done + 1, total)} of ${total}…`;
+    if (done >= total) $("s-read-label").textContent = file ? "Reading your PDF" : "Reading your photos";
+  };
   let doc;
   try {
-    doc = await extractText(await file.arrayBuffer());
+    await ready;
+    if (file) {
+      doc = await extractText(await file.arrayBuffer(), title, (d, t) => {
+        if (d === 0) $("work-hint").textContent = "This PDF is scanned, so the AI is reading the pages. This takes a few seconds per page.";
+        progress(d, t);
+      });
+    } else {
+      progress(0, Math.min(photos.length, scan.MAX_SCAN_PAGES));
+      doc = await readPhotos(photos, title, progress);
+    }
   } catch (err) {
-    console.error(err);
-    return uploadError(err?.name === "PasswordException" ? "This PDF is password-protected. Remove the password and try again." : "Couldn't read this PDF. It may be damaged.");
+    return uploadError(readError(err));
   }
-  if (doc.text.replace(/\[Page \d+\]/g, "").trim().length < 200) {
-    return uploadError("This PDF has almost no selectable text. It's probably a scan or photos. Try a PDF where you can highlight the text.");
+  if (pageCount(doc.text) < 200) {
+    return uploadError(doc.scanned
+      ? "The AI couldn't find enough words to study in these pictures. Use clear, bright photos with the page filling the picture."
+      : "This PDF has almost no text to study.");
   }
   setStep("s-read", "done");
   setStep("s-ai", "active");
-  $("work-hint").textContent = doc.truncatedAt
-    ? `This PDF is long, so only the first ${doc.truncatedAt} of ${doc.pages} pages will be used.`
-    : "Longer documents can take up to a minute.";
+  $("work-hint").textContent = (doc.truncatedAt
+    ? `This document is long, so only the first ${doc.truncatedAt} of ${doc.pages} pages will be used.`
+    : "Longer documents can take up to a minute.") + doc.note;
 
   let set = preset ? { demo: false, ...preset } : null;
   if (!set) {
@@ -405,7 +478,7 @@ async function handleFile(file, preset = null) {
       });
       set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
       if (!res.ok || set.error) {
-        if (handleAuthError(set)) return uploadError("Please sign in first, then upload your PDF again.");
+        if (handleAuthError(set)) return uploadError("Please sign in first, then upload again.");
         throw new Error(set.error || "Something went wrong. Please try again.");
       }
     } catch (err) {
