@@ -267,3 +267,22 @@ test("an unreadable gemini reply is retried on the lighter model, and strict JSO
     assert.ok(sent.generationConfig.responseJsonSchema, "strict JSON mode is requested");
   });
 });
+
+test("the video lesson covers the summary, slide by slide", async () => {
+  const { buildLesson } = await import("../video.js");
+  const set = JSON.parse(await readFile(new URL("../samples/photosynthesis-set.json", import.meta.url), "utf8"));
+  const slides = buildLesson("Photosynthesis", set.summary);
+  const said = slides.flatMap((s) => s.lines.map((l) => l.say)).join(" ");
+  assert.match(slides[0].lines[0].say, /Mr\. Sam/);
+  for (const p of set.summary.key_points) assert.ok(said.includes(p), "every key point is read out");
+  for (const t of set.summary.key_terms) assert.ok(said.includes(t.term), "every key term is read out");
+  assert.match(slides.at(-1).lines.at(-1).say, /flashcards and the quiz/);
+  for (const s of slides) {
+    assert.ok(s.items.length <= 3, "no slide is crowded");
+    for (const l of s.lines) assert.ok(l.reveal == null || l.reveal <= s.items.length);
+  }
+  // A quick (no-AI) set with no key terms still makes a sensible video.
+  const bare = buildLesson("", { overview: "Short one.", key_points: [], key_terms: [] });
+  assert.equal(bare.at(-1).heading, "Well done!");
+  assert.ok(!bare.some((s) => s.heading === "Words to know"));
+});

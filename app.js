@@ -2,6 +2,7 @@ import { renderMarkdown } from "./markdown.js";
 import { confetti, toast, getStreak, markStudied } from "./fun.js";
 import * as auth from "./auth.js";
 import * as library from "./library.js";
+import { VideoLesson } from "./video.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -18,6 +19,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 
 /* ---------------- views ---------------- */
 function show(view) {
+  if (view !== "study") video?.pause();
   for (const v of ["upload", "work", "study"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
@@ -446,6 +448,7 @@ function openStudy() {
   $("retry-msg").hidden = true;
   renderProgress();
   renderSummary(set.summary);
+  video.load(title, set.summary);
   cards.start(set.flashcards);
   quiz.start(set.quiz);
   chat.restore();
@@ -486,9 +489,13 @@ $("retry-ai").addEventListener("click", async () => {
   }
 });
 
+/* video summary: Mr. Sam reads and explains the summary out loud */
+const video = new VideoLesson($("video"), { onFinish: () => studied() });
+
 /* tabs (with arrow-key support) */
 const tabs = [...document.querySelectorAll(".tab")];
 function selectTab(id) {
+  if (id !== "tab-video") video.pause();
   for (const t of tabs) {
     const on = t.id === id;
     t.setAttribute("aria-selected", on);
