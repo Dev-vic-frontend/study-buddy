@@ -1442,3 +1442,8 @@ body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }
   .cg-day { grid-template-columns: 1fr; gap: 6px; }
 }
 .sum-mode button[aria-checked="true"], .cg-tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.nav-cgpa { white-space: nowrap; }
+.cgpa-pill { display: flex; width: fit-content; max-width: 100%; box-sizing: border-box; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: .92rem; color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--accent) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.cgpa-pill:hover { border-color: var(--accent); }
+/* small phones: the logo alone, so the top bar's buttons fit */
+@media (max-width: 430px) { .top .brand-word { display: none; } .top .nav { gap: 6px; } .top .nav .btn-sm { padding-inline: 10px; } }

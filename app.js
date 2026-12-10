@@ -1932,6 +1932,7 @@ function openCgpa() {
 }
 $("cgpa-btn").addEventListener("click", openCgpa);
 $("lib-cgpa").addEventListener("click", openCgpa);
+$("nav-cgpa").addEventListener("click", openCgpa); // in the top bar, on every screen
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
