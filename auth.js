@@ -120,21 +120,34 @@ export async function usage() {
   return res?.ok ? res.json() : null;
 }
 
-/** Handles the link from a password-reset email (#access_token=…&type=recovery). Returns true if it was one. */
-export function takeRecoveryLink() {
+/** Sends the user to Google to sign in; Supabase brings them back to the app afterwards. */
+export function signInWithGoogle() {
+  const back = `${location.origin}/app.html`;
+  location.href = `${cfg.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+}
+
+/**
+ * Handles the session Supabase puts in the address after Google sign-in or a password-reset
+ * email (#access_token=…). Returns "recovery", "signin", { error } or null if there was none.
+ */
+export function takeLinkSession() {
   const p = new URLSearchParams(location.hash.slice(1));
-  if (p.get("type") !== "recovery" || !p.get("access_token")) return false;
+  if (p.get("error")) {
+    history.replaceState(null, "", location.pathname);
+    return { error: (p.get("error_description") || "Sign-in didn't work. Please try again.").replace(/\+/g, " ") };
+  }
+  if (!p.get("access_token")) return null;
   history.replaceState(null, "", location.pathname);
   store({
     access_token: p.get("access_token"),
     refresh_token: p.get("refresh_token"),
     expires_at: Number(p.get("expires_at")) || Math.floor(Date.now() / 1000) + Number(p.get("expires_in") || 3600),
-    email: session?.email || "",
+    email: "",
   });
-  // The reset link doesn't include the email, so look it up for the header.
+  // The link doesn't include the email, so look it up for the header.
   fetch(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.key, Authorization: `Bearer ${session.access_token}` } })
     .then((r) => (r.ok ? r.json() : null))
     .then((u) => { if (u?.email && session) store({ ...session, email: u.email }); })
     .catch(() => {});
-  return true;
+  return p.get("type") === "recovery" ? "recovery" : "signin";
 }

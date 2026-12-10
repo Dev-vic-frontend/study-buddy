@@ -29,7 +29,10 @@ function save() {
 const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   $("demo-banner").hidden = !s.demo;
   auth.configure(s.auth);
-  if (s.auth && auth.takeRecoveryLink()) openAuth("newpw");
+  const link = s.auth ? auth.takeLinkSession() : null;
+  if (link === "recovery") openAuth("newpw");
+  else if (link === "signin") toast("You're signed in. Happy studying!", "👋");
+  else if (link?.error) openAuth("signin", link.error);
   renderAccount();
 }).catch(() => {});
 
@@ -78,6 +81,8 @@ function setMode(m) {
   $("email-field").hidden = m === "newpw";
   $("pw-field").hidden = !c.pw;
   $("auth-forgot").hidden = !c.forgot;
+  $("google-btn").hidden = !c.seg;
+  $("auth-or").hidden = !c.seg;
   $("auth-sub").hidden = m === "newpw";
   $("auth-pw").autocomplete = m === "signin" ? "current-password" : "new-password";
   for (const b of $("auth-seg").children) b.classList.toggle("on", b.dataset.mode === m);
@@ -94,6 +99,7 @@ $("auth-close").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 $("auth-seg").addEventListener("click", (e) => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
 $("auth-forgot").addEventListener("click", () => setMode("forgot"));
+$("google-btn").addEventListener("click", () => auth.signInWithGoogle());
 $("auth-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("auth-email").value.trim();

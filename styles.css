@@ -589,3 +589,17 @@ section[id] { scroll-margin-top: 84px; }
 .auth-submit { width: 100%; margin-top: 2px; }
 .auth-forgot { align-self: center; font-size: .86rem; }
 @media (max-width: 720px) { .quota-chip.hide-sm { display: none; } }
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
+.google-btn:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: .8rem; font-weight: 600; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- privacy and terms page ---------- */
+.legal { max-width: 760px; padding-top: 48px; padding-bottom: 72px; }
+.legal h1 { font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -.03em; margin: 10px 0 12px; }
+.legal .lead-in { color: var(--muted); font-size: 1.08rem; margin: 0 0 28px; }
+.legal h2 { font-size: 1.2rem; margin: 32px 0 10px; }
+.legal p, .legal li { color: var(--ink); line-height: 1.7; }
+.legal ul { padding-left: 20px; }
+.legal li { margin: 6px 0; }
+.legal a { color: var(--accent-ink); }
