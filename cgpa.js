@@ -133,7 +133,39 @@ const el = (tag, props = {}, ...kids) => {
 };
 const KEY = "sb-cgpa";
 const uid = () => Math.random().toString(36).slice(2, 9);
-const blankCourse = () => ({ id: uid(), name: "", units: 3, grade: "", exam: "", ready: "some", setId: "" });
+const blankCourse = () => ({ id: uid(), name: "", title: "", units: 3, grade: "", exam: "", ready: "some", setId: "" });
+const LEVELS = ["100", "200", "300", "400", "500"];
+
+/**
+ * Which semester a course code points to: most Nigerian universities number first-semester courses
+ * with an odd last digit (MTH 101) and second-semester ones with an even digit (MTH 102).
+ * CCMAS doesn't fix the semester, so this is a guess the page tells students about.
+ */
+export function semesterFromCode(code) {
+  const digits = String(code).split("/")[0].match(/\d{3}/);
+  if (!digits) return "";
+  return Number(digits[0][2]) % 2 ? "1" : "2";
+}
+
+/**
+ * The courses for one programme, level and semester, from the catalogue (data/ccmas.json):
+ * the general courses everyone takes (GST, ENT) and the programme's own core courses.
+ * Courses with a known semester are used as they are; the others are placed by their code number.
+ * Returns { courses: [{ code, title, units }], guessed } (guessed: some semesters came from the code).
+ */
+export function catalogueCourses(cat, prog, level, sem) {
+  const rows = (block) => {
+    if (!block) return { list: [], guessed: false };
+    const known = (block[sem] || []);
+    const placed = (block.unknown_semester || []).filter(([code]) => semesterFromCode(code) === sem);
+    return { list: [...known, ...placed], guessed: placed.length > 0 };
+  };
+  const g = rows(cat?.general?.[level]);
+  const own = rows(cat?.programmes?.[prog]?.levels?.[level]);
+  const seen = new Set();
+  const courses = [...g.list, ...own.list].map(([code, title, units]) => ({ code, title, units })).filter((c) => !seen.has(c.code) && seen.add(c.code));
+  return { courses, guessed: g.guessed || own.guessed };
+}
 
 function load() {
   try {
@@ -229,6 +261,7 @@ export class CgpaPage {
           field("Units done so far", num("prevUnits", { min: 0, max: 400, step: "1", placeholder: "e.g. 48" }), "All your units before this semester"))),
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "2. This semester's courses" }),
+        this.finder(),
         el("p", { className: "cg-sub", textContent: "Pick the grade you got, or the grade you expect. Courses without a grade aren't counted yet." }),
         el("div", { className: "cg-row cg-row-head", ariaHidden: "true" }, el("span", { textContent: "Course" }), el("span", { textContent: "Units" }), el("span", { textContent: "Grade" }), el("span")),
         rows, add),
@@ -242,14 +275,122 @@ export class CgpaPage {
     this.updateResults();
   }
 
+  /* ---------- fill in the courses: pick university, programme, level and semester, or scan the form ---------- */
+  finder() {
+    const d = this.d;
+    d.find ||= { uni: "", prog: "", level: "", sem: "" };
+    const f = d.find;
+    const box = el("div", { className: "cg-find" });
+    const status = el("div", { className: "cg-find-out", ariaLive: "polite" });
+    const draw = (cat) => {
+      const progs = Object.entries(cat?.programmes || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
+      const uniList = el("datalist", { id: "cg-unis" }, ...(cat?.universities || []).map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
+      const uni = el("input", { className: "cg-input", value: f.uni, placeholder: "Type to search, e.g. UNILAG", ariaLabel: "University", autocomplete: "off" });
+      uni.setAttribute("list", "cg-unis");
+      uni.addEventListener("change", () => { f.uni = uni.value.trim(); this.save(); });
+      const prog = el("select", { className: "cg-input", ariaLabel: "Programme" },
+        el("option", { value: "", textContent: "Choose your course of study" }),
+        ...progs.map(([k, p]) => el("option", { value: k, textContent: p.name, selected: f.prog === k })),
+        el("option", { value: "other", textContent: "Other (I'll scan or type my courses)", selected: f.prog === "other" }));
+      const levelsOf = () => LEVELS.filter((l) => cat?.programmes?.[prog.value]?.levels?.[l] || cat?.general?.[l]);
+      const level = el("select", { className: "cg-input", ariaLabel: "Level" });
+      const fillLevels = () => {
+        const ls = prog.value && prog.value !== "other" ? levelsOf() : LEVELS;
+        level.replaceChildren(el("option", { value: "", textContent: "Level" }), ...ls.map((l) => el("option", { value: l, textContent: `${l} level`, selected: f.level === l })));
+      };
+      fillLevels();
+      const sem = el("select", { className: "cg-input", ariaLabel: "Semester" }, el("option", { value: "", textContent: "Semester" }),
+        el("option", { value: "1", textContent: "First semester", selected: f.sem === "1" }), el("option", { value: "2", textContent: "Second semester", selected: f.sem === "2" }));
+      const go = el("button", { type: "button", className: "btn", textContent: "Fill in my courses" });
+      const sync = () => {
+        f.prog = prog.value; f.level = level.value; f.sem = sem.value;
+        this.save();
+        go.disabled = !prog.value || prog.value === "other" || !level.value || !sem.value;
+      };
+      prog.addEventListener("change", () => { fillLevels(); sync(); });
+      level.addEventListener("change", sync);
+      sem.addEventListener("change", sync);
+      sync();
+      go.addEventListener("click", () => {
+        const { courses, guessed } = catalogueCourses(cat, f.prog, f.level, f.sem);
+        if (!courses.length) {
+          status.replaceChildren(el("p", { className: "cg-warn-box", textContent: "We don't have the core courses for this level and semester yet. Scan your course registration form or type your courses below." }));
+          return;
+        }
+        if (!this.fill(courses)) return;
+        const name = cat.programmes[f.prog].name;
+        status.replaceChildren(
+          el("p", { className: "cg-ok-box", textContent: `✅ Added ${courses.length} courses (${courses.reduce((a, c) => a + c.units, 0)} units) for ${name}, ${f.level} level, ${f.sem === "1" ? "first" : "second"} semester. Now pick a grade for each.` }),
+          guessed ? el("p", { className: "sv-note", textContent: "ℹ️ The national curriculum lists courses by level, not semester, so we placed them by course number (odd numbers like 101 are usually first semester, even numbers like 102 second semester). If a course is in the other semester at your school, remove it or add it there." }) : "");
+      });
+      const scan = el("button", { type: "button", className: "btn btn-ghost", textContent: "📷 Scan my course registration form" });
+      const file = el("input", { type: "file", accept: "image/*,application/pdf", multiple: true, hidden: true });
+      scan.addEventListener("click", () => file.click());
+      file.addEventListener("change", async () => {
+        const files = [...file.files];
+        file.value = "";
+        if (!files.length) return;
+        scan.disabled = true;
+        scan.textContent = "Reading your form…";
+        status.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Reading your course form. This takes about 20 seconds."));
+        try {
+          const r = await this.o.scanForm(files);
+          if (!r.courses.length) throw new Error("No courses were found in that picture. Try a clearer, brighter photo of the whole form.");
+          if (!this.fill(r.courses)) { status.replaceChildren(); return; }
+          if (r.level) f.level = r.level;
+          if (r.semester) f.sem = r.semester;
+          this.save();
+          status.replaceChildren(el("p", { className: "cg-ok-box", textContent: `✅ Read ${r.courses.length} courses (${r.courses.reduce((a, c) => a + c.units, 0)} units) from your form. Check them, then pick a grade for each.${r.demo ? " (Demo mode: sample courses.)" : ""}` }));
+        } catch (e) {
+          status.replaceChildren(el("p", { className: "xm-err", role: "alert", textContent: `⚠️ ${e.message}` }));
+        } finally {
+          scan.disabled = false;
+          scan.textContent = "📷 Scan my course registration form";
+        }
+      });
+      const field = (label, input) => el("label", { className: "cg-field" }, el("span", { textContent: label }), input);
+      box.replaceChildren(
+        el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses automatically" }),
+        uniList,
+        el("div", { className: "cg-find-grid" }, field("University", uni), field("Course of study", prog), field("Level", level), field("Semester", sem)),
+        el("div", { className: "cg-find-btns" }, go, el("span", { className: "cg-or", textContent: "or" }), scan, file),
+        status,
+        el("p", { className: "sv-note", textContent: "Courses come from the NUC core curriculum (CCMAS) that every Nigerian university follows, and the general courses (GST, ENT). Your department may add electives or use different codes or units, so check them against your course form. You can edit, add or remove any course. Scanning your form uses 1 of today's AI questions." }));
+    };
+    draw(null);
+    this.o.loadCatalogue().then(draw).catch(() => {
+      box.prepend(el("p", { className: "xm-err", textContent: "⚠️ Couldn't load the course lists. Check your internet connection, or type your courses below." }));
+    });
+    return box;
+  }
+
+  /** Puts these courses in the list (asks first if there are courses already). Returns false if the student says no. */
+  fill(courses) {
+    const d = this.d;
+    const filled = d.courses.filter((c) => c.name.trim());
+    if (filled.length && !confirm(`Replace your ${filled.length} course${filled.length > 1 ? "s" : ""} in the list with these ${courses.length}?`)) return false;
+    // keep exam dates and links for courses that stay
+    const old = new Map(filled.map((c) => [c.name.trim().toUpperCase(), c]));
+    d.courses = courses.map((c) => {
+      const was = old.get(c.code.toUpperCase());
+      return { ...blankCourse(), ...(was ? { id: was.id, grade: was.grade, exam: was.exam, ready: was.ready, setId: was.setId } : {}), name: c.code, title: c.title || "", units: c.units };
+    });
+    this.save();
+    const rows = this.root.querySelector(".cg-rows");
+    rows.replaceChildren(...d.courses.map((c) => this.courseRow(c)));
+    this.updateResults();
+    return true;
+  }
+
   courseRow(c) {
     const d = this.d;
     const name = el("input", { className: "cg-input", value: c.name, placeholder: "e.g. BIO 101", ariaLabel: "Course" });
     const units = el("input", { className: "cg-input", type: "number", inputMode: "numeric", min: 0, max: 30, value: c.units, ariaLabel: "Units" });
+    const nameCell = c.title ? el("div", { className: "cg-name" }, name, el("small", { textContent: c.title })) : name;
     const grade = el("select", { className: "cg-input", ariaLabel: "Grade" }, el("option", { value: "", textContent: "No grade yet" }),
       ...SCALES[d.scale].grades.map((g) => el("option", { value: g[0], textContent: `${g[0]} (${g[1]})`, selected: c.grade === g[0] })));
     const del = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: "Remove this course", title: "Remove this course" });
-    const row = el("div", { className: "cg-row" }, name, units, grade, del);
+    const row = el("div", { className: "cg-row" }, nameCell, units, grade, del);
     name.addEventListener("input", () => { c.name = name.value; this.save(); });
     units.addEventListener("input", () => { c.units = units.value; this.save(); this.updateResults(); });
     grade.addEventListener("change", () => { c.grade = grade.value; this.save(); this.updateResults(); });

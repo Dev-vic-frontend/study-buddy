@@ -1447,3 +1447,21 @@ body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }
 .cgpa-pill:hover { border-color: var(--accent); }
 /* small phones: the logo alone, so the top bar's buttons fit */
 @media (max-width: 430px) { .top .brand-word { display: none; } .top .nav { gap: 6px; } .top .nav .btn-sm { padding-inline: 10px; } }
+/* CGPA: fill in courses from the university, programme, level and semester, or a scanned form */
+.cg-find { margin: 4px 0 18px; padding: 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 7%, var(--card)); display: grid; gap: 12px; }
+.cg-find-title { font-weight: 800; }
+.cg-find-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1fr); gap: 10px; }
+.cg-find-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cg-or { color: var(--muted); font-size: .88rem; }
+.cg-find-out:empty { display: none; }
+.cg-find-out p { margin: 0; }
+.cg-ok-box, .cg-warn-box { padding: 10px 12px; border-radius: 10px; font-weight: 600; font-size: .92rem; }
+.cg-ok-box { background: color-mix(in srgb, #10b981 12%, var(--card)); border: 1px solid color-mix(in srgb, #10b981 35%, transparent); }
+.cg-warn-box { background: var(--warn-soft); color: var(--warn-ink); }
+.cg-find .sv-note { margin: 0; }
+.cg-unsure { margin-top: 10px; font-size: .9rem; }
+.cg-unsure p { margin: 0 0 6px; }
+.cg-unsure-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.cg-name { display: grid; gap: 2px; min-width: 0; }
+.cg-name small { color: var(--muted); font-size: .78rem; padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .cg-find-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .cg-find-grid > :nth-child(-n+2) { grid-column: 1 / -1; } .cg-find-btns .btn { flex: 1 1 auto; } .cg-or { display: none; } }

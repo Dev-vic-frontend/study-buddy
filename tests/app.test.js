@@ -978,3 +978,44 @@ test("stays within the free Vercel plan: at most 12 server functions in api/", a
   const fns = (await readdir(new URL("../api/", import.meta.url))).filter((f) => f.endsWith(".js") && !f.startsWith("_"));
   assert.ok(fns.length <= 12, `${fns.length} functions: put shared code in a file starting with _ instead`);
 });
+
+test("CGPA course finder: catalogue lookup, scanned form cleaning, and the course list file", async () => {
+  const { catalogueCourses, semesterFromCode } = await import("../cgpa.js");
+  const cat = {
+    general: { 100: { unknown_semester: [["GST 111", "Communication in English", 2], ["GST 112", "Nigerian Peoples and Culture", 2]] } },
+    programmes: { cs: { name: "Computer Science", levels: {
+      100: { unknown_semester: [["COS 101", "Introduction to Computing Sciences", 3], ["GST 111", "dup", 2], ["COS 102", "Problem Solving", 2]] },
+      400: { 2: [["GET 299", "SIWES I", 3]] },
+    } } },
+  };
+  let r = catalogueCourses(cat, "cs", "100", "1");
+  assert.deepEqual(r.courses.map((c) => c.code), ["GST 111", "COS 101"]); // general first, odd codes, no repeats
+  assert.equal(r.guessed, true);
+  assert.deepEqual(catalogueCourses(cat, "cs", "100", "2").courses.map((c) => c.code), ["GST 112", "COS 102"]);
+  r = catalogueCourses(cat, "cs", "400", "2"); // a semester the curriculum states is used as it is
+  assert.deepEqual([r.courses.map((c) => c.code), r.guessed], [["GET 299"], false]);
+  assert.deepEqual(catalogueCourses(cat, "cs", "200", "2"), { courses: [], guessed: false });
+  assert.deepEqual(["MTH 101", "MTH 102", "LIT 306I", "MCM 401", "ABC"].map(semesterFromCode), ["1", "2", "2", "1", ""]);
+
+  const { cleanCourses, POST } = await import("../api/read.js");
+  const c = cleanCourses({ level: "200", semester: "2", courses: [{ code: "csc201", title: " Programming ", units: 3 }, { code: "CSC-202", title: "B", units: 2 }, { code: "CSC 201", title: "repeat", units: 3 }, { code: "X 1", units: 99 }, { code: "", units: 2 }] });
+  assert.deepEqual(c, { level: "200", semester: "2", courses: [{ code: "CSC 201", title: "Programming", units: 3 }, { code: "CSC 202", title: "B", units: 2 }] });
+  assert.deepEqual(cleanCourses({ courses: [], level: "first", semester: "harmattan" }), { courses: [], level: "", semester: "" });
+  assert.equal(cleanCourses({}), null);
+  const img = { data: "A".repeat(200), mimeType: "image/jpeg" };
+  const res = await POST(post({ mode: "courses", images: [img] }));
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).courses.length >= 1); // demo courses
+
+  // the real course list file: every course is [code, title, units] with sensible units
+  const data = JSON.parse(await readFile(new URL("../data/ccmas.json", import.meta.url), "utf8"));
+  assert.ok(data.universities.length >= 40);
+  const blocks = [...Object.values(data.general), ...Object.values(data.programmes).flatMap((p) => Object.values(p.levels))];
+  let n = 0;
+  for (const b of blocks) for (const list of Object.values(b)) for (const row of list) {
+    assert.ok(Array.isArray(row) && /^[A-Z]{2,5} \d{3}[A-Z]?$/.test(row[0]) && row[1] && Number.isInteger(row[2]) && row[2] >= 0 && row[2] <= 15, JSON.stringify(row));
+    n++;
+  }
+  assert.ok(n >= 50, `only ${n} courses`);
+  for (const p of Object.values(data.programmes)) assert.ok(p.name && Object.keys(p.levels).length);
+});

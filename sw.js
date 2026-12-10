@@ -5,7 +5,7 @@
 // offline or when the network is too slow. Pictures and fonts: use the saved copy at once and
 // refresh it in the background. The AI (/api) and the account database always need the internet.
 
-const VERSION = "2026-12-11";
+const VERSION = "2026-12-11b";
 const CACHE = `sb-${VERSION}`;
 const SLOW_MS = 4000; // a weak network: show the saved copy instead of waiting longer
 
@@ -16,7 +16,7 @@ const CORE = [
   "/voice.js", "/scan.js", "/srs.js", "/exam.js", "/pdf.js", "/plan.js", "/past.js", "/reminder.js",
   "/explain.js", "/progress.js", "/lecture.js", "/sumviews.js", "/cgpa.js",
   "/vendor/katex/katex.mjs", "/vendor/katex/katex.min.css",
-  "/samples/photosynthesis-set.json",
+  "/samples/photosynthesis-set.json", "/data/ccmas.json",
   "/images/icons/icon-192.png", "/images/icons/apple-touch-icon.png",
 ];
 

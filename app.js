@@ -1924,7 +1924,44 @@ const cgpaPage = new CgpaPage($("view-cgpa"), {
   },
   openSet: (id, btn, tab) => (id === state?.id ? (show("study"), selectTab(tab)) : openSaved(id, btn, tab)),
   savePdf: (o) => pdf.savePdf({ ...o, toast }),
+  loadCatalogue: () => (catalogue ||= fetch("data/ccmas.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { catalogue = null; throw e; })),
+  scanForm: (files) => readCourseForm(files),
 });
+let catalogue = null; // the NUC course lists, loaded the first time the CGPA page needs them
+
+/** Reads a course registration form (photos or a PDF, up to 4 pages) with the AI. */
+async function readCourseForm(files) {
+  const images = [];
+  for (const f of files) {
+    if (images.length >= 4) break;
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      const pdfjs = await import("./vendor/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).href;
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      for (let i = 1; i <= doc.numPages && images.length < 4; i++) images.push(await scan.pdfPageToPage(await doc.getPage(i)));
+    } else {
+      try {
+        images.push(await scan.photoToPage(f));
+      } catch (e) {
+        throw new Error(e?.message === "heic" ? "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of the form." : "This picture couldn't be opened. Try a JPG or PNG photo.");
+      }
+    }
+  }
+  if (!images.length) throw new Error("Choose a photo or PDF of your course registration form.");
+  let res;
+  try {
+    res = await auth.authFetch("/api/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "courses", images }) });
+  } catch {
+    throw new Error("Couldn't reach the server. Check your internet connection.");
+  }
+  const data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
+  if (!res.ok || data.error) {
+    if (handleAuthError(data)) throw new Error("Please sign in first, then try again.");
+    throw new Error(data.error || "Something went wrong. Please try again.");
+  }
+  if (!data.demo) renderAccount();
+  return data;
+}
 function openCgpa() {
   beforeCgpa = !$("view-study").hidden ? "study" : "upload";
   show("cgpa");
