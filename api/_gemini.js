@@ -57,7 +57,7 @@ export function parseJsonReply(raw) {
   try {
     let obj = JSON.parse(raw.slice(a, b + 1));
     // Some replies wrap the set in one extra key, e.g. { "study_set": { summary, ... } }.
-    if (obj && !obj.summary) {
+    if (obj && !obj.summary && !obj.questions && !obj.results) {
       const inner = Object.values(obj).find((v) => v && typeof v === "object" && v.summary);
       if (inner) obj = inner;
     }
@@ -72,12 +72,12 @@ export function parseJsonReply(raw) {
  * (responseJsonSchema) so the reply has the exact shape; tries twice, the second time
  * on the lighter model, and logs why a reply was unusable.
  */
-export async function geminiStudySet(instructions, schema, title, text, check) {
+export async function geminiStudySet(instructions, schema, title, text, check, ask = "Create my study set for this document.") {
   let strict = true;
   const plan = [model(), FALLBACK];
   for (let i = 0; i < plan.length; i++) {
     const body = request(`${instructions}\n\nReply with JSON only.${strict ? "" : ` Use exactly this JSON shape:\n${JSON.stringify(schema)}`}`, title, text, [
-      { role: "user", content: "Create my study set for this document." },
+      { role: "user", content: ask },
     ]);
     body.generationConfig = { responseMimeType: "application/json", maxOutputTokens: 32768 };
     if (strict) body.generationConfig.responseJsonSchema = schema;

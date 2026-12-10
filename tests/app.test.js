@@ -364,3 +364,96 @@ test("photos and scans: the AI reads each page, one text per picture, without co
     for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
   }
 });
+
+test("smart review: hard cards come back soon, easy ones much later, and intervals grow", async () => {
+  const srs = await import("../srs.js");
+  const now = Date.UTC(2026, 0, 1, 12);
+  const MIN = 60e3, DAY = 864e5;
+  assert.equal(srs.grade(null, 1, now).due - now, MIN);
+  assert.equal(srs.grade(null, 2, now).due - now, 10 * MIN);
+  assert.equal(srs.grade(null, 3, now).due - now, DAY);
+  assert.equal(srs.grade(null, 4, now).due - now, 4 * DAY);
+  let c = srs.grade(null, 3, now);
+  c = srs.grade(c, 3, c.due);
+  assert.ok(c.ivl >= 2);
+  const before = c.ivl;
+  c = srs.grade(c, 3, c.due);
+  assert.ok(c.ivl > before);
+  const lapse = srs.grade(c, 1, c.due);
+  assert.equal(lapse.ivl, 0);
+  assert.equal(lapse.lapses, 1);
+  assert.ok(lapse.ease < c.ease);
+  assert.deepEqual(["1m", "10m", "1d", "4d"], [1, 2, 3, 4].map((r) => srs.nextLabel(null, r, now)));
+  // Due today first (most overdue first), then new cards; future cards wait.
+  const sched = { 0: { due: now + 5 * DAY, ivl: 5 }, 1: { due: now - DAY, ivl: 1 }, 2: { due: now - 2 * DAY, ivl: 1 } };
+  assert.deepEqual(srs.dueCards(4, sched, now).queue, [2, 1, 3]);
+  assert.deepEqual(srs.dueCount(4, sched, now), { due: 2, fresh: 1 });
+  assert.deepEqual(srs.learned(sched).sort(), [0, 1, 2]);
+  assert.equal(Object.keys(srs.fromMastered([0, 3], now)).length, 2);
+});
+
+test("quick exam: mixed questions from the study set, marked fairly", async () => {
+  const { localExam, keywordMark, scoreOf, weakTopics } = await import("../exam.js");
+  const set = JSON.parse(await readFile(new URL("../samples/photosynthesis-set.json", import.meta.url), "utf8"));
+  const qs = localExam(set, 10);
+  assert.equal(qs.length, 10);
+  const types = new Set(qs.map((q) => q.type));
+  assert.ok(types.has("mcq") && types.has("tf") && types.has("short"));
+  for (const q of qs) {
+    assert.ok(q.question && q.topic);
+    if (q.type === "mcq") assert.ok(q.options.length === 4 && q.answer_index >= 0 && q.answer_index < 4);
+    if (q.type === "tf") assert.equal(typeof q.answer_bool, "boolean");
+    if (q.type === "short") assert.ok(q.model_answer);
+  }
+  const model = "Chlorophyll absorbs light energy, which is used to make glucose from carbon dioxide and water.";
+  assert.equal(keywordMark("Chlorophyll absorbs light energy to make glucose from carbon dioxide and water", model).score, 1);
+  assert.equal(keywordMark("I don't know", model).score, 0);
+  assert.equal(keywordMark("", model).score, 0);
+  assert.equal(scoreOf({ type: "tf", answer_bool: false }, false), 1);
+  assert.equal(scoreOf({ type: "mcq", answer_index: 2 }, 1), 0);
+  assert.equal(scoreOf({ type: "short" }, "x", { score: 0.5 }), 0.5);
+  assert.deepEqual(weakTopics([{ topic: "A" }, { topic: "B" }, { topic: "B" }], [1, 0, 0.5]), ["B"]);
+});
+
+test("exam API: AI-written mixed questions, counted once; falls back when it can't", async () => {
+  const { POST, cleanExam } = await import("../api/exam.js");
+  assert.equal((await (await POST(post({ title: "P", text: TEXT, count: 10 }))).json()).fallback, true); // demo mode
+  assert.equal(cleanExam({ questions: [
+    { type: "mcq", question: "Q", options: ["a", "b", "c", "d"], answer_index: 1, explanation: "e", topic: "t" },
+    { type: "mcq", question: "bad", options: ["a", "b"], answer_index: 0 },
+    { type: "tf", question: "S", answer_bool: false, explanation: "e", topic: "t" },
+    { type: "short", question: "W", model_answer: "M", explanation: "e", topic: "t" },
+    { type: "short", question: "no model" },
+  ] }).length, 3);
+
+  const exam = { questions: Array.from({ length: 10 }, (_, i) => ({ type: "tf", question: `S${i}`, answer_bool: i % 2 === 0, explanation: "e", topic: "t" })) };
+  let gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(exam) }] }, finishReason: "STOP" }] });
+  const realFetch = globalThis.fetch;
+  const used = [];
+  Object.assign(process.env, { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "pub", GEMINI_API_KEY: "test-key" });
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes("/rpc/quota_check")) return Response.json({ allowed: true, study_limit: 5, chat_limit: 30 });
+    if (url.includes("/rpc/quota_use")) { used.push(JSON.parse(init.body).kind); return new Response(null, { status: 204 }); }
+    return gemini();
+  };
+  try {
+    const res = await (await POST(authed({ title: "P", text: TEXT, count: 10 }))).json();
+    assert.equal(res.questions.length, 10);
+    assert.deepEqual(used, ["chat"]);
+    gemini = () => new Response("busy", { status: 503 });
+    assert.equal((await (await POST(authed({ title: "P", text: TEXT, count: 10 }))).json()).why, "busy");
+    assert.equal(used.length, 1); // a failed exam isn't counted
+
+    const mark = (await import("../api/mark.js")).POST;
+    gemini = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ results: [{ score: 1, feedback: "Good" }, { score: 0.8, feedback: "Mostly" }] }) }] }, finishReason: "STOP" }] });
+    const marked = await (await mark(authed({ title: "P", answers: [
+      { question: "Q1", model_answer: "M1", answer: "A1" }, { question: "Q2", model_answer: "M2", answer: "A2" },
+    ] }))).json();
+    assert.deepEqual(marked.results.map((r) => r.score), [1, 1]);
+    assert.equal(used.length, 1); // marking isn't counted
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]) delete process.env[k];
+  }
+});

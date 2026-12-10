@@ -77,7 +77,7 @@
         <input class="sr-only" type="file" id="photos" accept="image/*" multiple>
       </label>
       <ul class="you-get" aria-label="What you get">
-        <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>💬</span>AI tutor</li>
+        <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>📝</span>Exam</li><li><span>💬</span>AI tutor</li>
       </ul>
       <button class="sample-card" id="sample" type="button">
         <span class="sc-ico" aria-hidden="true">🌿</span>
@@ -88,6 +88,11 @@
       <div class="error" id="up-error" role="alert" hidden></div>
 
       <section class="library" id="library" aria-labelledby="lib-title" hidden>
+        <div class="due-today" id="due-today" hidden>
+          <span class="due-ico" aria-hidden="true">🔥</span>
+          <div><b id="due-count"></b><small id="due-sub"></small></div>
+          <button class="btn" id="due-go" type="button">Start review</button>
+        </div>
         <h2 id="lib-title">My study sets <span id="lib-count"></span></h2>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
         <ul class="lib-list" id="lib-list"></ul>
@@ -133,15 +138,16 @@
 
     <div class="pstrip" aria-label="Your progress">
       <div class="pstat"><span class="ps-ico streak-ico" aria-hidden="true">🔥</span><div><b id="ps-streak">0 days</b><small>Study streak</small></div></div>
-      <div class="pstat grow"><span class="ps-ico" aria-hidden="true">🧠</span><div class="ps-mastery"><div class="ps-row"><b id="ps-mastered">0 / 0</b><small>cards mastered</small></div><div class="ps-bar"><i id="ps-bar"></i></div></div></div>
-      <div class="pstat"><span class="ps-ico" aria-hidden="true">🏆</span><div><b id="ps-best">–</b><small>Best quiz score</small></div></div>
+      <div class="pstat grow"><span class="ps-ico" aria-hidden="true">🧠</span><div class="ps-mastery"><div class="ps-row"><b id="ps-mastered">0 / 0</b><small>cards learned · <span id="ps-due"></span></small></div><div class="ps-bar"><i id="ps-bar"></i></div></div></div>
+      <div class="pstat"><span class="ps-ico" aria-hidden="true">🏆</span><div><b id="ps-best">–</b><small>Best score</small></div></div>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Study tools">
       <button class="tab" role="tab" id="tab-summary" aria-controls="p-summary" aria-selected="true"><span class="ti" aria-hidden="true">📝</span><span>Summary</span></button>
       <button class="tab" role="tab" id="tab-video" aria-controls="p-video" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🎬</span><span>Video</span></button>
-      <button class="tab" role="tab" id="tab-cards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🃏</span><span>Flashcards</span></button>
+      <button class="tab" role="tab" id="tab-cards" aria-label="Flashcards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🃏</span><span><span class="tl-long">Flashcards</span><span class="tl-short">Cards</span></span></button>
       <button class="tab" role="tab" id="tab-quiz" aria-controls="p-quiz" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">✅</span><span>Quiz</span></button>
+      <button class="tab" role="tab" id="tab-exam" aria-controls="p-exam" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📝</span><span>Exam</span></button>
       <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">💬</span><span>Ask</span></button>
     </div>
 
@@ -161,6 +167,10 @@
 
     <div class="panel" id="p-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
       <div class="quiz-wrap"><div class="card" id="quiz"></div></div>
+    </div>
+
+    <div class="panel" id="p-exam" role="tabpanel" aria-labelledby="tab-exam" hidden>
+      <div class="quiz-wrap" id="exam"></div>
     </div>
 
     <div class="panel" id="p-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>

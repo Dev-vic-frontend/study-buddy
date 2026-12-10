@@ -780,3 +780,85 @@ section[id] { scroll-margin-top: 84px; }
   .talking .teacher .t-head, .talking .teacher .t-arm, .talking .teacher .t-brows, .teacher .t-eyes { animation: none; }
   .vid-board.enter { animation: none; }
 }
+
+/* smart flashcard review */
+.fc-actions .fc-show { flex: 1; justify-content: center; padding: 14px; font-size: 1rem; }
+.fc-ask { text-align: center; margin: 18px 0 0; color: var(--muted); font-weight: 700; font-size: .92rem; }
+.fc-rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.fc-rate .btn { flex-direction: column; gap: 1px; padding: 10px 4px; border-width: 2px; border-style: solid; min-width: 0; }
+.fc-rate b { font-size: .98rem; } .fc-rate small { font-size: .78rem; opacity: .8; font-weight: 600; }
+.fc-rate kbd { font-size: .68rem; opacity: .55; }
+.fc-rate .rate-1 { border-color: color-mix(in srgb, var(--bad) 55%, transparent); color: var(--bad); }
+.fc-rate .rate-2 { border-color: color-mix(in srgb, #d98a00 60%, transparent); color: #c27a00; }
+.fc-rate .rate-3 { border-color: color-mix(in srgb, var(--good) 60%, transparent); color: var(--good); }
+.fc-rate .rate-4 { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent-ink); }
+.fc-rate .btn:hover { transform: translateY(-2px); }
+.fc-rate .rate-1:hover { background: var(--bad-soft); } .fc-rate .rate-3:hover { background: var(--good-soft); } .fc-rate .rate-4:hover { background: var(--accent-soft); }
+.fc-rate .rate-2:hover { background: color-mix(in srgb, #d98a00 12%, transparent); }
+
+/* cards due today (home screen) */
+.due-today { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: 0 0 18px; border-radius: 18px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); text-align: left; }
+.due-today[hidden] { display: none; }
+.due-ico { font-size: 1.6rem; flex: none; }
+.due-today > div { flex: 1; min-width: 0; } .due-today b { display: block; font-size: 1.02rem; } .due-today small { color: var(--muted); font-size: .85rem; }
+.lib-due { flex: none; align-self: center; margin-left: auto; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .76rem; font-weight: 800; white-space: nowrap; }
+@media (max-width: 560px) { .due-today { flex-wrap: wrap; } .due-today .btn { width: 100%; } }
+
+/* practice exam */
+.exam-setup { text-align: center; padding: 30px 24px; }
+.exam-badge { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; background: var(--accent-soft); }
+.exam-setup h2 { margin: 0 0 6px; }
+.exam-lead { color: var(--muted); max-width: 520px; margin: 0 auto 18px; }
+.exam-opt { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.exam-opt-label { font-weight: 800; min-width: 84px; text-align: right; }
+.seg-pick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+.seg-pick button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+.seg-pick button.on { background: var(--card); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.exam-go { margin-top: 18px; } .exam-go .btn { padding: 14px 30px; font-size: 1.05rem; }
+.exam-note { color: var(--faint); font-size: .84rem; margin: 12px auto 0; max-width: 480px; }
+.exam-history { margin: 24px auto 0; max-width: 440px; text-align: left; border-top: 1px solid var(--line); padding-top: 16px; }
+.exam-history h3 { font-size: .95rem; margin: 0 0 8px; }
+.exam-history ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.exam-history li { display: grid; grid-template-columns: 64px 1fr 44px 92px; align-items: center; gap: 10px; font-size: .88rem; color: var(--muted); }
+.exam-history b { color: var(--ink); text-align: right; } .exam-history small { color: var(--faint); }
+.eh-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; } .eh-bar i { display: block; height: 100%; background: var(--grad, var(--accent)); border-radius: 99px; }
+.exam-wait { text-align: center; padding: 48px 24px; } .exam-wait p { color: var(--muted); }
+.exam-spin { font-size: 44px; animation: bob 1.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-6deg); } }
+.exam-card { padding: 24px; }
+.exam-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.exam-count { font-weight: 800; }
+.exam-type { font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
+.exam-timer { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+.exam-timer.low { color: var(--bad); animation: recblink 1s ease-in-out infinite; }
+.exam-progress { height: 6px; border-radius: 99px; background: var(--line); margin: 12px 0; overflow: hidden; } .exam-progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.exam-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.exam-grid button { width: 32px; height: 32px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+.exam-grid button.done { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+.exam-grid button.now { border-color: var(--accent); color: var(--ink); }
+.exam-q { white-space: pre-line; }
+.opt.picked { border-color: var(--accent); background: var(--accent-soft); }
+.opt.picked .letter { background: var(--accent); border-color: var(--accent); color: #fff; }
+.options.tf { grid-template-columns: 1fr 1fr; }
+.exam-write { width: 100%; box-sizing: border-box; resize: vertical; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; background: var(--bg-2); color: var(--ink); }
+.exam-write:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+.exam-nav { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; } .exam-nav .exam-submit { margin-left: auto; }
+.exam-warn { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, #d98a00 14%, transparent); color: #a86a00; font-weight: 700; font-size: .9rem; }
+.exam-sum { color: var(--muted); margin: 0 0 10px; }
+.exam-topics { margin: 14px auto 6px; max-width: 520px; } .exam-topics h3 { font-size: .98rem; margin: 0 0 8px; }
+.exam-topics .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.review .part { border-left: 4px solid #d98a00; }
+.rv-line { margin: 6px 0 0; } .rv-line span { color: var(--faint); font-weight: 700; }
+.rv-fb { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); }
+.rv-ex { margin: 6px 0 0; color: var(--muted); font-size: .88rem; }
+.rv-mark { display: block; margin-top: 6px; color: var(--faint); font-size: .78rem; }
+@media (max-width: 560px) {
+  .exam-card { padding: 18px 14px; }
+  .exam-opt-label { min-width: 0; text-align: center; width: 100%; }
+  .exam-nav .btn { flex: 1; } .exam-nav .exam-submit { flex-basis: 100%; margin-left: 0; }
+  .exam-history li { grid-template-columns: 54px 1fr 40px; } .exam-history small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .exam-spin, .exam-timer.low { animation: none; } }
+
+.tl-short { display: none; }
+@media (max-width: 560px) { .tl-long { display: none; } .tl-short { display: inline; } }

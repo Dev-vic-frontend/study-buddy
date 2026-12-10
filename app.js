@@ -5,6 +5,8 @@ import * as library from "./library.js";
 import { VideoLesson } from "./video.js";
 import * as voice from "./voice.js";
 import * as scan from "./scan.js";
+import * as srs from "./srs.js";
+import { ExamMode } from "./exam.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -84,12 +86,31 @@ async function renderLibrary() {
   if (mine !== libraryLoad) return;
   box.hidden = rows.length === 0;
   $("lib-count").textContent = rows.length ? `(${rows.length})` : "";
-  listEl.replaceChildren(...rows.map((r) => {
+  // Cards to review today, across every saved set.
+  const dueOf = (r) => {
+    if (!r.total) return 0;
+    const sched = r.srs || srs.fromMastered(r.mastered || []);
+    const c = srs.dueCount(r.total, sched);
+    return c.due + c.fresh;
+  };
+  const withDue = rows.map((r) => ({ r, n: dueOf(r) }));
+  const totalDue = withDue.reduce((a, x) => a + x.n, 0);
+  const top = withDue.filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+  const dueBox = $("due-today");
+  dueBox.hidden = !totalDue;
+  if (totalDue) {
+    const sets = withDue.filter((x) => x.n).length;
+    $("due-count").textContent = `${totalDue} card${totalDue === 1 ? "" : "s"} to review today`;
+    $("due-sub").textContent = sets > 1 ? `Across ${sets} study sets. Start with "${top.r.title}" (${top.n}).` : `In "${top.r.title}".`;
+    $("due-go").onclick = () => openSaved(top.r.id, $("due-go"), "tab-cards");
+  }
+  listEl.replaceChildren(...withDue.map(({ r, n }) => {
     const openBtn = el("button", { type: "button", className: "lib-open" },
       el("span", { className: "lib-ico", textContent: "📄", ariaHidden: "true" }),
       el("span", { className: "lib-txt" },
         el("b", { textContent: r.title }),
-        el("small", { textContent: [`${r.pages} page${r.pages === 1 ? "" : "s"}`, whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })));
+        el("small", { textContent: [`${r.pages} page${r.pages === 1 ? "" : "s"}`, whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
+      n ? el("span", { className: "lib-due", textContent: `🃏 ${n} due`, title: `${n} flashcard${n === 1 ? "" : "s"} to review today` }) : "");
     openBtn.addEventListener("click", () => openSaved(r.id, openBtn));
     const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"` });
     del.addEventListener("click", async () => {
@@ -109,12 +130,13 @@ async function renderLibrary() {
   }));
 }
 
-async function openSaved(id, btn) {
+async function openSaved(id, btn, tab) {
   btn.disabled = true;
   try {
     state = await library.open(id);
     save();
     openStudy();
+    if (tab) selectTab(tab);
   } catch (e) {
     toast(e.message, "⚠️");
   } finally {
@@ -541,6 +563,7 @@ function openStudy() {
   video.load(title, set.summary);
   cards.start(set.flashcards);
   quiz.start(set.quiz);
+  exam.load();
   chat.restore();
   selectTab("tab-summary");
   show("study");
@@ -620,6 +643,8 @@ function renderProgress() {
   const total = state.set.flashcards.length;
   const done = state.mastered.length;
   $("ps-mastered").textContent = `${done} / ${total}`;
+  const { due, fresh } = srs.dueCount(total, state.srs || {});
+  $("ps-due").textContent = due + fresh ? `${due + fresh} to review today` : "all caught up today";
   $("ps-bar").style.width = total ? `${(done / total) * 100}%` : "0";
   $("ps-best").textContent = state.best == null ? "–" : `${state.best}%`;
 }
@@ -633,85 +658,103 @@ function studied() {
 }
 
 /* ---------------- flashcards ----------------
-   Smart review: a card you're still learning comes back a few cards later,
-   and keeps coming back until you mark it "Got it". */
+   Smart review (spaced repetition): after each card the student says how well they knew it
+   (Again, Hard, Good, Easy). Hard cards come back soon, easy ones days or weeks later. */
+const dayWord = (t) => {
+  const days = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  return days <= 0 ? "later today" : days === 1 ? "tomorrow" : days < 7 ? `in ${days} days` : `on ${new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+};
 const cards = {
-  all: [], queue: [], seen: 0, flipped: false, missed: new Set(),
-  start(list) {
+  all: [], queue: [], flipped: false, cram: false, done: 0, again: new Set(),
+  start(list, { cram = false } = {}) {
     this.all = list;
-    this.queue = list.map((_, k) => k).filter((k) => !state.mastered.includes(k));
-    if (!this.queue.length) this.queue = list.map((_, k) => k); // all mastered: practise everything again
-    this.seen = 0; this.flipped = false; this.missed = new Set();
+    state.srs ??= srs.fromMastered(state.mastered);
+    this.cram = cram;
+    this.queue = cram ? list.map((_, k) => k) : srs.dueCards(list.length, state.srs).queue;
+    this.done = 0; this.flipped = false; this.again = new Set();
     this.render();
   },
   render() {
     const root = $("fc");
     if (!this.all.length) { root.replaceChildren(el("div", { className: "card fc-done" }, el("p", { textContent: "No flashcards were made for this document." }))); return; }
     if (!this.queue.length) return this.renderDone(root);
-    const card = this.all[this.queue[0]];
+    const k = this.queue[0];
+    const card = this.all[k];
+    const sched = state.srs[k];
     const left = new Set(this.queue).size;
-    const total = this.all.length;
-    const pct = (state.mastered.length / total) * 100;
-    const isRetry = this.missed.has(this.queue[0]);
+    const pct = (this.done / (this.done + left)) * 100;
+    const tag = this.again.has(k) ? "Question · again" : !sched ? "Question · new" : "Question · review";
     const flip = el("button", { className: "flip" + (this.flipped ? " flipped" : ""), type: "button", ariaLabel: this.flipped ? "Show question" : "Show answer" },
       el("div", { className: "flip-inner" },
-        el("div", { className: "face front", ariaHidden: String(this.flipped) }, el("span", { className: "tag", textContent: isRetry ? "Question · again" : "Question" }), el("div", { className: "txt", textContent: card.front }), el("span", { className: "tap", textContent: "Tap to see the answer" })),
+        el("div", { className: "face front", ariaHidden: String(this.flipped) }, el("span", { className: "tag", textContent: tag }), el("div", { className: "txt", textContent: card.front }), el("span", { className: "tap", textContent: "Tap to see the answer" })),
         el("div", { className: "face back", ariaHidden: String(!this.flipped) }, el("span", { className: "tag", textContent: "Answer" }), el("div", { className: "txt", textContent: card.back }))));
     flip.addEventListener("click", () => this.flip());
     const shuffle = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "🔀 Shuffle" });
     shuffle.addEventListener("click", () => { this.queue.sort(() => Math.random() - 0.5); this.flipped = false; this.render(); });
-    const no = el("button", { className: "btn btn-ghost know-no", type: "button" }, el("span", { textContent: "↺ Still learning" }), el("kbd", { textContent: "1" }));
-    no.addEventListener("click", () => this.answer(false));
-    const yes = el("button", { className: "btn btn-ghost know-yes", type: "button" }, el("span", { textContent: "✓ Got it" }), el("kbd", { textContent: "2" }));
-    yes.addEventListener("click", () => this.answer(true));
+    const { due, fresh } = srs.dueCount(this.all.length, state.srs);
+    const top = this.cram ? "Practice round: your schedule isn't changed" : `${left} card${left === 1 ? "" : "s"} to go · ${due} due · ${fresh} new`;
+    let actions;
+    if (!this.flipped) {
+      const show = el("button", { className: "btn fc-show", type: "button" }, el("span", { textContent: "Show answer" }), el("kbd", { textContent: "Space" }));
+      show.addEventListener("click", () => this.flip());
+      actions = el("div", { className: "fc-actions" }, show);
+    } else {
+      actions = el("div", { className: "fc-rate", role: "group", "aria-label": "How well did you know it?" }, ...srs.RATINGS.map((r) => {
+        const b = el("button", { className: `btn btn-ghost rate-${r.id}`, type: "button" },
+          el("b", { textContent: r.label }), el("small", { textContent: this.cram && r.id > 1 && !this.isDue(k) ? "–" : srs.nextLabel(sched, r.id) }), el("kbd", { textContent: r.key }));
+        b.addEventListener("click", () => this.answer(r.id));
+        return b;
+      }));
+    }
     root.replaceChildren(
-      el("div", { className: "fc-top" }, el("span", { textContent: `${left} card${left === 1 ? "" : "s"} left in this round` }), shuffle),
-      el("div", { className: "fc-bar", title: "Cards mastered" }, el("i", { style: `width:${pct}%` })),
+      el("div", { className: "fc-top" }, el("span", { textContent: top }), shuffle),
+      el("div", { className: "fc-bar", title: "This sitting" }, el("i", { style: `width:${pct}%` })),
       flip,
-      el("div", { className: "fc-actions fc-actions2" }, no, yes),
-      el("p", { className: "keyhint", textContent: "Keyboard: Space to flip · 1 still learning · 2 got it" }),
+      this.flipped ? el("p", { className: "fc-ask", textContent: "How well did you know it?" }) : "",
+      actions,
+      el("p", { className: "keyhint", textContent: this.flipped ? "Keyboard: 1 Again · 2 Hard · 3 Good · 4 Easy" : "Keyboard: Space to see the answer" }),
     );
   },
-  answer(knew) {
+  isDue(k) { const c = state.srs[k]; return !c || c.due <= Date.now() + srs.SAME_SESSION; },
+  answer(rating) {
+    if (!this.flipped) return;
     const k = this.queue.shift();
     studied();
-    if (knew) {
-      this.missed.delete(k);
-      if (!state.mastered.includes(k)) state.mastered.push(k);
-    } else {
-      this.missed.add(k);
-      state.mastered = state.mastered.filter((m) => m !== k);
-      this.queue.splice(Math.min(3, this.queue.length), 0, k); // comes back 3 cards later
-    }
+    // A practice round only changes the schedule for cards you got wrong (or that are due anyway).
+    if (!this.cram || rating === 1 || this.isDue(k)) state.srs[k] = srs.grade(state.srs[k], rating);
+    if (rating === 1) this.again.add(k); else this.again.delete(k);
+    if (state.srs[k].due - Date.now() <= srs.SAME_SESSION) {
+      this.queue.splice(Math.min(rating === 1 ? 3 : 6, this.queue.length), 0, k); // comes back a few cards later
+    } else this.done++;
+    state.mastered = srs.learned(state.srs);
     save();
     renderProgress();
     this.flipped = false;
     this.render();
-    const card = document.querySelector(".flip");
-    if (card) { card.classList.add(knew ? "slide-yes" : "slide-no"); }
+    document.querySelector(".flip")?.classList.add(rating >= 3 ? "slide-yes" : "slide-no");
   },
   renderDone(root) {
     const total = this.all.length;
-    const all = state.mastered.length === total;
-    if (all) confetti();
-    const restart = el("button", { className: "btn", type: "button", textContent: "Practise all cards again" });
-    restart.addEventListener("click", () => { state.mastered = []; save(); renderProgress(); this.start(this.all); });
-    const quizBtn = el("button", { className: "btn btn-ghost", type: "button", textContent: "Take the quiz →" });
-    quizBtn.addEventListener("click", () => selectTab("tab-quiz"));
+    const next = srs.nextDue(state.srs);
+    const nextCount = next ? Object.values(state.srs).filter((c) => dayWord(c.due) === dayWord(next)).length : 0;
+    if (this.done) confetti();
+    const cram = el("button", { className: "btn btn-ghost", type: "button", textContent: "Practise all cards anyway" });
+    cram.addEventListener("click", () => this.start(this.all, { cram: true }));
+    const quizBtn = el("button", { className: "btn", type: "button", textContent: "Take a practice exam →" });
+    quizBtn.addEventListener("click", () => selectTab("tab-exam"));
     root.replaceChildren(el("div", { className: "card fc-done" },
-      el("div", { className: "big", textContent: "🎉" }),
-      el("h2", { textContent: all ? "You've mastered every card!" : "Round complete!" }),
-      el("p", { textContent: `${state.mastered.length} of ${total} cards mastered. Come back tomorrow to keep your streak going.` }),
-      el("div", { className: "hero-actions", style: "justify-content:center" }, quizBtn, restart)));
+      el("div", { className: "big", textContent: this.done ? "🎉" : "✅" }),
+      el("h2", { textContent: this.done ? "All caught up for today!" : "Nothing due right now" }),
+      el("p", { textContent: `${state.mastered.length} of ${total} cards learned.` + (next ? ` Next review ${dayWord(next)} (${nextCount} card${nextCount === 1 ? "" : "s"}). Coming back then keeps them in your memory.` : "") }),
+      el("div", { className: "hero-actions", style: "justify-content:center" }, quizBtn, cram)));
   },
-  flip() { this.flipped = !this.flipped; this.render(); document.querySelector(".flip")?.focus(); },
+  flip() { this.flipped = !this.flipped; this.render(); document.querySelector(this.flipped ? ".fc-rate .rate-3" : ".flip")?.focus(); },
 };
 document.addEventListener("keydown", (e) => {
-  if ($("p-cards").hidden || $("view-study").hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if ($("p-cards").hidden || $("view-study").hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   if (!cards.queue.length) return;
-  if (e.key === " ") { e.preventDefault(); cards.flip(); }
-  else if (e.key === "1") cards.answer(false);
-  else if (e.key === "2") cards.answer(true);
+  if (e.key === " " && !cards.flipped) { e.preventDefault(); cards.flip(); }
+  else if (cards.flipped && "1234".includes(e.key) && e.key.length === 1) cards.answer(Number(e.key));
 });
 
 /* ---------------- quiz ---------------- */
@@ -804,6 +847,30 @@ document.addEventListener("keydown", (e) => {
   if ($("p-quiz").hidden || $("view-study").hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   const k = "abcd".indexOf(e.key.toLowerCase());
   if (k >= 0 && quiz.i < quiz.qs.length && quiz.picks[quiz.i] === undefined && k < quiz.qs[quiz.i].options.length) quiz.pick(k);
+});
+
+/* ---------------- practice exam ---------------- */
+const exam = new ExamMode($("exam"), {
+  getState: () => state,
+  fetcher: auth.authFetch,
+  onNeedSignIn: (body) => handleAuthError(body),
+  onStudied: () => studied(),
+  toast,
+  celebrate: () => confetti(),
+  goTo: (tab, question) => {
+    selectTab(tab);
+    if (question) { ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); }
+  },
+  onDone: (attempt) => {
+    state.exams = [...(state.exams || []), attempt].slice(-20);
+    if (state.best == null || attempt.score > state.best) state.best = attempt.score;
+    save();
+    renderProgress();
+    renderAccount();
+  },
+});
+document.addEventListener("keydown", (e) => {
+  if (!$("p-exam").hidden && !$("view-study").hidden) exam.key(e);
 });
 
 /* ---------------- chat ---------------- */

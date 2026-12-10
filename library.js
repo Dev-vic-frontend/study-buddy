@@ -1,7 +1,7 @@
 // "My study sets": saved to the student's account in Supabase, so they're there on any device.
 import * as auth from "./auth.js";
 
-const LIST_FIELDS = "id,title,pages,updated_at,quick:study->backup";
+const LIST_FIELDS = "id,title,pages,updated_at,quick:study->backup,srs:progress->srs,total:progress->total,mastered:progress->mastered";
 
 export const available = () => auth.enabled() && Boolean(auth.user());
 
@@ -17,10 +17,14 @@ export async function open(id) {
   return {
     id: r.id, title: r.title, text: r.doc_text, pages: r.pages, truncatedAt: r.truncated_at,
     set: r.study, chat: p.chat || [], mastered: p.mastered || [], best: p.best ?? null,
+    ...(p.srs ? { srs: p.srs } : {}), exams: p.exams || [],
   };
 }
 
-const progressOf = (s) => ({ chat: s.chat || [], mastered: s.mastered || [], best: s.best ?? null });
+const progressOf = (s) => ({
+  chat: s.chat || [], mastered: s.mastered || [], best: s.best ?? null,
+  srs: s.srs || null, total: s.set?.flashcards?.length || 0, exams: (s.exams || []).slice(-20),
+});
 
 /** Saves a new study set and returns its id. */
 export async function add(s) {
