@@ -236,7 +236,7 @@ test("a signed-in user within the limit gets a study set and it is counted", asy
 });
 
 test("over the daily limit gets the quick version, with no AI call and nothing counted", async () => {
-  await withFakeSupabase(() => Response.json({ allowed: false, studies: 5, chats: 30, study_limit: 5, chat_limit: 30 }), async (calls) => {
+  await withFakeSupabase(() => Response.json({ allowed: false, studies: 20, chats: 60, study_limit: 5, chat_limit: 30 }), async (calls) => {
     const chat = await import("../api/chat.js");
     const res = await chat.POST(authed({ title: "P", text: TEXT, messages: [{ role: "user", content: "What is chlorophyll?" }] }));
     assert.equal(res.status, 200);
@@ -325,7 +325,7 @@ test("voice notes: Gemini writes down the words, without counting a question", a
   globalThis.fetch = async (url, init) => {
     url = String(url);
     calls.push({ url, body: init?.body });
-    if (url.includes("/rpc/quota_check")) return Response.json({ allowed, study_limit: 5, chat_limit: 30 });
+    if (url.includes("/rpc/quota_check")) return Response.json({ allowed, studies: allowed ? 0 : 999, chats: allowed ? 0 : 999, study_limit: 5, chat_limit: 30 });
     if (url.includes("/rpc/quota_use")) return new Response(null, { status: 204 });
     return Response.json({ candidates: [{ content: { parts: [{ text: words }] }, finishReason: "STOP" }] });
   };

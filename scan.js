@@ -3,7 +3,7 @@
 // If no AI can read them (all busy, or the day's limit is used), the browser reads them itself
 // with Tesseract (free text recognition that runs on the student's own device, no AI needed).
 
-export const MAX_SCAN_PAGES = 30; // pages read by the AI per study set
+export const MAX_SCAN_PAGES = 50; // picture pages read per study set
 const BATCH = 4; // pages per request (matches the server)
 const MAX_SIDE = 1600; // px: enough for small handwriting, small enough to send quickly
 const QUALITY = 0.72;

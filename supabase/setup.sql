@@ -1,6 +1,7 @@
 -- Study Buddy: daily AI limit per signed-in user.
 -- Run once in the Supabase SQL editor. Safe to run again.
--- To change the limits, edit lim_study / lim_chat in quota_check and run it again.
+-- The limits the app uses are set in api/_quota.js (or STUDY_LIMIT / CHAT_LIMIT in Vercel);
+-- this table only counts what each user has used.
 
 create table if not exists public.usage (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -30,8 +31,8 @@ as $$
 declare
   uid uuid := auth.uid();
   today date := (now() at time zone 'utc')::date;
-  lim_study int := 5;
-  lim_chat int := 30;
+  lim_study int := 20;
+  lim_chat int := 60;
   s int := 0;
   c int := 0;
 begin

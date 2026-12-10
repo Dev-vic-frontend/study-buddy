@@ -159,8 +159,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && Date.now() - lastCheck > 10 * 60 * 1000) checkSignIn().then(renderAccount);
 });
 
+let limits = null; // daily allowance, from the server
 const ready = fetch("/api/status").then((r) => r.json()).then(async (s) => {
   $("demo-banner").hidden = !s.demo;
+  limits = s.limits || null;
   auth.configure(s.auth);
   const link = s.auth ? auth.takeLinkSession() : null;
   if (link === "recovery") openAuth("newpw");
@@ -185,9 +187,11 @@ async function renderAccount() {
   if (!u) return;
   const q = await auth.usage();
   if (!q) return;
-  const left = Math.max(0, q.study_limit - q.studies);
-  chip.textContent = `📄 ${left} of ${q.study_limit} study sets left today`;
-  chip.title = `Tutor questions left today: ${Math.max(0, q.chat_limit - q.chats)} of ${q.chat_limit}`;
+  const studyLimit = limits?.study ?? q.study_limit;
+  const chatLimit = limits?.chat ?? q.chat_limit;
+  const left = Math.max(0, studyLimit - q.studies);
+  chip.textContent = `📄 ${left} of ${studyLimit} study sets left today`;
+  chip.title = `Tutor questions left today: ${Math.max(0, chatLimit - q.chats)} of ${chatLimit}`;
   chip.hidden = false;
 }
 auth.onChange(() => {
@@ -397,6 +401,8 @@ function setStep(id, status) {
   li.querySelector(".dot").textContent = status === "done" ? "✓" : "";
 }
 
+// A page with only a few words of real text (a header, a page number, "Scanned with …") is a picture to read.
+const pageHasRoom = (text) => text.replace(/scanned with \S+|camscanner|page \d+( of \d+)?|\d+/gi, "").trim().length < 120;
 const pageCount = (text) => text.replace(/\[Page \d+\]/g, "").trim().length;
 const scanLimitNote = (n) => (n > scan.MAX_SCAN_PAGES ? ` Only the first ${scan.MAX_SCAN_PAGES} pages can be read from pictures, so the rest were left out.` : "");
 
@@ -406,14 +412,22 @@ async function extractText(buffer, title, onScanProgress) {
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).href;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
   const pages = [];
+  const pictures = []; // pages that are mostly a picture: scans and photos, maybe with a scanner app's footer
+  const IMAGE_OPS = new Set([pdfjs.OPS.paintImageXObject, pdfjs.OPS.paintInlineImageXObject, pdfjs.OPS.paintImageXObjectRepeat, pdfjs.OPS.paintImageMaskXObject].filter((x) => x != null));
   for (let i = 1; i <= doc.numPages; i++) {
-    const content = await (await doc.getPage(i)).getTextContent();
-    pages.push(scan.pageText(content.items));
+    const page = await doc.getPage(i);
+    const text = scan.pageText((await page.getTextContent()).items);
+    pages.push(text);
+    if (text.length < 300) {
+      const ops = await page.getOperatorList().catch(() => null);
+      const img = !ops || ops.fnArray.some((f) => IMAGE_OPS.has(f));
+      if (img || text.length < 60) pictures.push({ i: i - 1, img });
+    }
   }
-  // Pages with (almost) no text are scans. A few blank pages in a normal PDF are left alone.
-  const empty = pages.map((t, i) => (t.length < 60 ? i : -1)).filter((i) => i >= 0);
+  // Read every picture page, unless it's a nearly blank page in a normal PDF (a cover or divider).
   const total = pages.join("").length;
-  const scanned = total < 200 || empty.length > pages.length * 0.3 ? empty : [];
+  const mostlyPictures = total < 200 || pictures.length > pages.length * 0.3;
+  const scanned = pictures.filter((p) => mostlyPictures || (p.img && pageHasRoom(pages[p.i]))).map((p) => p.i);
   let note = "";
   if (scanned.length) {
     const todo = scanned.slice(0, scan.MAX_SCAN_PAGES);
@@ -422,7 +436,8 @@ async function extractText(buffer, title, onScanProgress) {
     const texts = await scan.readPages(todo.length, async (k) => scan.pdfPageToPage(await doc.getPage(todo[k] + 1)), {
       title, fetcher: auth.authFetch, onProgress: (d) => onScanProgress(d, todo.length), onDevice: readingOnDevice,
     });
-    todo.forEach((p, k) => { pages[p] = texts[k]; });
+    // A page's own typed text is kept only when it's real text, not just a scanner app's footer.
+    todo.forEach((p, k) => { pages[p] = pageHasRoom(pages[p]) ? texts[k] : `${pages[p]}\n${texts[k]}`.trim(); });
   }
   return { ...joinPages(pages), pages: doc.numPages, scanned: scanned.length, note };
 }

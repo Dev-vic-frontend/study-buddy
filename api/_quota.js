@@ -3,6 +3,13 @@
 // passed to the quota_check / quota_use database functions, which check it themselves,
 // so no secret Supabase key is needed on the server.
 
+// Daily allowance per signed-in user. Change it here, or with STUDY_LIMIT / CHAT_LIMIT in Vercel;
+// the database only counts what each user has used.
+export const limits = () => ({
+  study: Number(process.env.STUDY_LIMIT) || 20,
+  chat: Number(process.env.CHAT_LIMIT) || 60,
+});
+
 export const authOn = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
 
 const LIMIT_MESSAGE = {
@@ -56,8 +63,9 @@ export async function guard(request, kind) {
   if (!token) return { error: { status: 401, body: { error: "Please sign in to use the AI. It's free.", code: "auth" } } };
   try {
     const q = await rpc("quota_check", kind, token);
-    if (!q?.allowed) {
-      const limit = kind === "study" ? q?.study_limit : q?.chat_limit;
+    const limit = limits()[kind];
+    const used = Number(kind === "study" ? q?.studies : q?.chats) || 0;
+    if (!q || used >= limit) {
       return { error: { status: 429, body: { error: LIMIT_MESSAGE[kind](limit), code: "limit" } } };
     }
   } catch (e) {
