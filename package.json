@@ -1,0 +1,17 @@
+{
+  "name": "study-buddy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI study buddy: turn a PDF into a summary, flashcards, a quiz and a chat tutor.",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0"
+  }
+}
