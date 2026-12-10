@@ -1543,7 +1543,7 @@ const chat = {
       const res = await auth.authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40) }),
+        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -1928,6 +1928,15 @@ const cgpaPage = new CgpaPage($("view-cgpa"), {
   savePdf: (o) => pdf.savePdf({ ...o, toast }),
   loadCatalogue: () => cgpaCatalogue(),
   scanForm: (files) => readCourseForm(files),
+  async progressSets() {
+    await ready;
+    const local = state?.set && !state.sample ? { id: state.id, title: state.title, exams: state.exams || [], best: state.best } : null;
+    if (!library.available()) return local ? [local] : [];
+    const rows = (await library.progressList()).map((r) => ({ id: r.id, title: r.title, exams: r.exams || [], best: r.best ?? null }));
+    const i = local ? rows.findIndex((r) => r.id === local.id) : -1;
+    if (i >= 0) rows[i] = local; else if (local) rows.unshift(local);
+    return rows;
+  },
 });
 let catalogue = null; // the NUC course lists, loaded the first time the CGPA page or class chat needs them
 function cgpaCatalogue() {
@@ -1935,7 +1944,12 @@ function cgpaCatalogue() {
 }
 
 /** Reads a course registration form (photos or a PDF, up to 4 pages) with the AI. */
-async function readCourseForm(files) {
+const readCourseForm = (files) => readPicturesWithAI(files, { mode: "courses" }, "your course registration form");
+/** Reads a past exam paper's year and topics for the class topic predictor. */
+const readPastPaper = (files, topics) => readPicturesWithAI(files, { mode: "paper", topics }, "the past paper");
+
+/** Sends up to 4 pictures (photos, or a PDF's pages) to /api/read with `body`. */
+async function readPicturesWithAI(files, body, what) {
   const images = [];
   for (const f of files) {
     if (images.length >= 4) break;
@@ -1948,14 +1962,14 @@ async function readCourseForm(files) {
       try {
         images.push(await scan.photoToPage(f));
       } catch (e) {
-        throw new Error(e?.message === "heic" ? "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of the form." : "This picture couldn't be opened. Try a JPG or PNG photo.");
+        throw new Error(e?.message === "heic" ? "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of it instead." : "This picture couldn't be opened. Try a JPG or PNG photo.");
       }
     }
   }
-  if (!images.length) throw new Error("Choose a photo or PDF of your course registration form.");
+  if (!images.length) throw new Error(`Choose a photo or PDF of ${what}.`);
   let res;
   try {
-    res = await auth.authFetch("/api/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "courses", images }) });
+    res = await auth.authFetch("/api/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, images }) });
   } catch {
     throw new Error("Couldn't reach the server. Check your internet connection.");
   }
@@ -1976,6 +1990,11 @@ $("cgpa-btn").addEventListener("click", openCgpa);
 $("lib-cgpa").addEventListener("click", openCgpa);
 $("nav-cgpa").addEventListener("click", openCgpa); // in the top bar, on every screen
 
+/* ---------------- the tutor's language ---------------- */
+const chatLang = () => $("chat-lang").value;
+$("chat-lang").value = ["english", "pidgin", "yoruba", "igbo", "hausa"].includes(localStorage.getItem("sb-chat-lang")) ? localStorage.getItem("sb-chat-lang") : "english";
+$("chat-lang").addEventListener("change", () => localStorage.setItem("sb-chat-lang", chatLang()));
+
 /* ---------------- class chat rooms ---------------- */
 let beforeRooms = "upload";
 var roomsPage = new RoomsPage($("view-rooms"), {
@@ -1983,6 +2002,7 @@ var roomsPage = new RoomsPage($("view-rooms"), {
   signIn: () => openAuth("signup", "Create a free account to chat with your classmates."),
   loadCatalogue: () => cgpaCatalogue(),
   toast: (msg) => toast(msg, "💬"),
+  readPaper: (files, topics) => readPastPaper(files, topics),
   async listSets() {
     await ready;
     return (await library.list()).map((r) => ({ id: r.id, title: r.title }));

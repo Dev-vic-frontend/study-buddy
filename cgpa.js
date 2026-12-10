@@ -79,6 +79,60 @@ export function needed({ prevCgpa = 0, prevUnits = 0, units, target, scale }) {
   return { need: round2(need), possible: true, mix };
 }
 
+/* ---------------- predicted grades, from practice in the study sets ---------------- */
+
+/** The grade a percentage gets on this scale (70+ is A, and so on). */
+export function gradeFromScore(scale, pct) {
+  for (const g of SCALES[scale].grades) if (pct >= parseInt(g[2], 10)) return g[0];
+  return SCALES[scale].grades.at(-1)[0];
+}
+
+/**
+ * Where a student is heading in a course, from their practice exams (the latest 3, newer ones
+ * counting more) or, with none yet, their best quiz score. { pct, basis } or null.
+ */
+export function predictScore({ exams = [], best = null } = {}) {
+  const scores = exams.filter((e) => Number.isFinite(e?.score)).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-3).map((e) => e.score);
+  if (scores.length) {
+    const w = scores.map((_, i) => i + 1);
+    const pct = Math.round(scores.reduce((a, s, i) => a + s * w[i], 0) / w.reduce((a, b) => a + b, 0));
+    return { pct, basis: scores.length === 1 ? "your practice exam" : `your last ${scores.length} practice exams` };
+  }
+  return Number.isFinite(best) ? { pct: Math.round(best), basis: "your best quiz score" } : null;
+}
+
+const codeOf = (s) => {
+  const m = String(s || "").toUpperCase().match(/^\s*([A-Z]{2,5})\s*-?\s*(\d{3}[A-Z]?)\b/);
+  return m ? `${m[1]} ${m[2]}` : "";
+};
+
+/**
+ * Predicted grades for the courses: each course uses the study set linked to it on the timetable
+ * tab, or else a study set whose title starts with the course code ("CSC 201 lecture notes").
+ * Returns Map(course id -> { pct, grade, basis, set }).
+ */
+export function predictions(courses, sets, scale) {
+  const out = new Map();
+  for (const c of courses) {
+    const code = codeOf(c.name);
+    const set = sets.find((s) => c.setId && s.id === c.setId) || (code && sets.find((s) => codeOf(s.title) === code));
+    const p = set && predictScore(set);
+    if (p) out.set(c.id, { ...p, grade: gradeFromScore(scale, p.pct), set: set.title });
+  }
+  return out;
+}
+
+/** This semester's GPA counting real grades where there are some, and predicted grades elsewhere. */
+export function predictedSemester(courses, preds, scale) {
+  let used = 0;
+  const mixed = courses.map((c) => {
+    if (point(scale, c.grade) != null || !preds.has(c.id)) return c;
+    used++;
+    return { ...c, grade: preds.get(c.id).grade };
+  });
+  return { ...semester(mixed, scale), used };
+}
+
 const READY = { none: 3, some: 2, most: 1 }; // how much revision a course still needs
 const PER_DAY = { none: 3, some: 2, most: 1 }; // the most sessions of one course in a day (one more the day before its exam)
 
@@ -251,6 +305,14 @@ export class CgpaPage {
       rows.lastChild.querySelector("input").focus();
     });
     this.results = el("div", { className: "cg-results", ariaLive: "polite" });
+    this.predOut = el("div", { className: "cg-pred", ariaLive: "polite" });
+    this.preds = new Map();
+    this.o.progressSets?.().then((sets) => {
+      this.preds = predictions(d.courses, sets, d.scale);
+      this.sets = sets;
+      for (const row of rows.querySelectorAll(".cg-row")) row.dispatchEvent(new Event("cg-pred"));
+      this.updateResults();
+    }).catch(() => {});
 
     panel.append(
       el("div", { className: "card cg-card" },
@@ -268,6 +330,7 @@ export class CgpaPage {
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "3. Your results" }),
         this.results,
+        this.predOut,
         el("div", { className: "cg-target" },
           field("The CGPA I want after this semester", num("target", { min: 0, max: MAX(d.scale), step: "0.01", placeholder: d.scale === 5 ? "e.g. 4.50" : "e.g. 3.50" })),
           this.targetOut = el("div", { className: "cg-need", ariaLive: "polite" }))),
@@ -391,7 +454,29 @@ export class CgpaPage {
       ...SCALES[d.scale].grades.map((g) => el("option", { value: g[0], textContent: `${g[0]} (${g[1]})`, selected: c.grade === g[0] })));
     const del = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: "Remove this course", title: "Remove this course" });
     const row = el("div", { className: "cg-row" }, nameCell, units, grade, del);
+    // "On track for B": the predicted grade from practice, shown until a real grade is picked
+    const chip = el("button", { type: "button", className: "cg-pred-chip", hidden: true });
+    row.append(chip);
+    const showPred = () => {
+      const p = this.preds?.get(c.id);
+      chip.hidden = !p || Boolean(c.grade);
+      if (!p) return;
+      chip.textContent = `🔮 On track for ${p.grade} (${p.pct}%)`;
+      chip.title = `From ${p.basis} in “${p.set}”. Tap to use it as your expected grade.`;
+    };
+    chip.addEventListener("click", () => {
+      const p = this.preds.get(c.id);
+      c.grade = p.grade;
+      grade.value = p.grade;
+      this.save();
+      showPred();
+      this.updateResults();
+    });
+    row.addEventListener("cg-pred", showPred);
+    grade.addEventListener("change", showPred);
+    showPred();
     name.addEventListener("input", () => { c.name = name.value; this.save(); });
+    name.addEventListener("change", () => this.updateResults()); // a new course code may match a study set
     units.addEventListener("input", () => { c.units = units.value; this.save(); this.updateResults(); });
     grade.addEventListener("change", () => { c.grade = grade.value; this.save(); this.updateResults(); });
     del.addEventListener("click", () => {
@@ -412,6 +497,7 @@ export class CgpaPage {
       tile(sem.gpa == null ? "–" : sem.gpa.toFixed(2), "GPA this semester", sem.units ? `${sem.units} units counted` : "Add grades to see it"),
       tile(cg == null ? "–" : cg.toFixed(2), Number(d.prevUnits) ? "New CGPA" : "CGPA", cg == null ? "" : degreeClass(cg, d.scale)),
       tile(String((Number(d.prevUnits) || 0) + sem.units), "Total units", ""));
+    this.drawPredictions(sem);
     if (!this.targetOut) return;
     const target = Number(d.target);
     const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
@@ -431,6 +517,40 @@ export class CgpaPage {
         el("p", { className: "cg-warn" }, "Even straight ", el("b", { textContent: SCALES[d.scale].grades[0][0] }), `'s this semester won't reach ${target.toFixed(2)} (you'd need ${n.need.toFixed(2)}).`),
         el("p", { textContent: n.extraSemesters ? `With straight ${SCALES[d.scale].grades[0][0]}'s, you could reach it in about ${n.extraSemesters + 1} semesters of ${units} units. Keep going, every good grade moves it up.` : "Try a slightly lower target for now. Every good grade moves your CGPA up." }));
     }
+  }
+
+  /** "If you keep studying like this": GPA and CGPA with predicted grades, and the courses that need work. */
+  drawPredictions(sem) {
+    const d = this.d;
+    if (!this.predOut) return;
+    const named = d.courses.filter((c) => c.name.trim());
+    if (this.sets) {
+      this.preds = predictions(d.courses, this.sets, d.scale);
+      for (const row of this.root.querySelectorAll(".cg-row")) row.dispatchEvent(new Event("cg-pred"));
+    }
+    const preds = this.preds || new Map();
+    const open = named.filter((c) => !c.grade && preds.has(c.id));
+    if (!named.length) { this.predOut.replaceChildren(); return; }
+    if (!preds.size) {
+      this.predOut.replaceChildren(el("p", { className: "sv-note", textContent: "🔮 See your predicted grades: start a study set's title with the course code (e.g. “CSC 201 notes”), or link a study set to the course on the Exam timetable tab, then take its practice exam." }));
+      return;
+    }
+    const ps = predictedSemester(d.courses, preds, d.scale);
+    const cg = cgpaAfter(d, ps);
+    const weak = named.filter((c) => preds.has(c.id) && !c.grade)
+      .map((c) => ({ c, p: preds.get(c.id) })).filter((x) => x.p.pct < 60).sort((a, b) => a.p.pct - b.p.pct).slice(0, 3);
+    this.predOut.replaceChildren(
+      el("div", { className: "cg-pred-box" },
+        el("div", { className: "cg-pred-title", textContent: "🔮 If you keep studying like this" }),
+        open.length
+          ? el("p", {}, "Predicted GPA ", el("b", { textContent: ps.gpa == null ? "–" : ps.gpa.toFixed(2) }),
+            cg == null ? "" : ", CGPA ", cg == null ? "" : el("b", { textContent: cg.toFixed(2) }), cg == null ? "" : ` (${degreeClass(cg, d.scale)})`,
+            `, counting predicted grades for ${open.length} course${open.length > 1 ? "s" : ""} without a grade yet.`)
+          : el("p", { textContent: "Every course with a prediction already has a grade picked." }),
+        weak.length
+          ? el("p", {}, "Focus on: ", ...weak.flatMap((x, i) => [i ? ", " : "", el("b", { textContent: x.c.name.trim() }), ` (heading for ${x.p.grade}, ${x.p.pct}%)`]), ". Lifting these protects your CGPA the most.")
+          : open.length ? el("p", { textContent: "You're heading for at least a B in every course with practice. Keep it up! 💪" }) : "",
+        el("p", { className: "sv-note", textContent: "Predictions come from your practice exams and quizzes in Study Buddy. Your real exam can differ, so use them to decide where to focus." })));
   }
 
   /* ---------- Exam timetable ---------- */

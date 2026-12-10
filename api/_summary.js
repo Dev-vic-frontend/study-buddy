@@ -2,7 +2,8 @@
 // Vercel plan allows 12 functions)
 //   mode "sheet":    a 1-page revision sheet           -> { sheet: { must_know, topics, formulas, definitions, exam_tips } }
 //   mode "detailed": a deeper summary, chapter by chapter -> { detailed: { chapters: [...] } }
-//   mode "explain":  one highlighted part, explained simply -> { explanation, example }
+//   mode "explain":  one highlighted part, explained simply -> { explanation, example }   (optional language)
+//   mode "local":    the whole document explained in Pidgin, Yoruba, Igbo or Hausa -> { local: { intro, sections, key_terms } }
 // Each uses 1 of the day's AI questions, and only when it works.
 import { MAX_DOC_CHARS, checkDocument, fail, isDemo, json, provider } from "./_lib.js";
 import { GeminiError, geminiStudySet } from "./_gemini.js";
@@ -11,6 +12,16 @@ import { MATH_RULES } from "./_math.js";
 import { demoStudySet } from "./_demo.js";
 
 export const MAX_PASSAGE = 1500;
+
+/** Nigerian languages students can get explanations in. */
+export const LANGUAGES = { pidgin: "Nigerian Pidgin English", yoruba: "Yoruba", igbo: "Igbo", hausa: "Hausa" };
+/** The instruction that makes the AI answer in one of LANGUAGES ("" for English or anything else). */
+export function languageRule(lang) {
+  const name = LANGUAGES[lang];
+  if (!name) return "";
+  return `LANGUAGE: Write everything in ${name} (this replaces any rule above about writing in English), the way a friendly Nigerian student explains to a classmate.
+Keep technical terms, formulas, names, numbers and units in English, because the student must write them in English in the exam: give the English term, then explain it in ${name}.${lang === "pidgin" ? "" : ` Use standard ${name} spelling with tone marks where they are usual.`}`;
+}
 
 const COMMON = `${MATH_RULES}
 Use only the document. Write in simple English (or the document's language if it isn't English), for a student revising.
@@ -36,6 +47,12 @@ ${COMMON}`;
 const EXPLAIN = `A student highlighted a part of their study summary that they don't understand. Explain just that part.
 - explanation: 3-6 short sentences in very simple English, as if to a friend. Say what it means, then why it is true or how it works, using the document. Explain any hard word.
 - example: one everyday, real-life example or comparison that makes it easy to picture (one or two sentences).
+${COMMON}`;
+
+const LOCAL = `You explain the whole document below to a student in their own language, so the ideas finally click.
+- intro: 2-3 sentences saying what the document is about and why it matters.
+- sections: the document's main topics in order (4-10). For each: title (the topic's English title, so it matches the notes) and explanation (4-8 sentences: what it means, how it works, and a simple everyday Nigerian example where it helps).
+- key_terms: the 6-12 most important English terms, each with its meaning explained simply.
 ${COMMON}`;
 
 const str = (v) => typeof v === "string" && v.trim().length > 0;
@@ -78,6 +95,15 @@ const SCHEMAS = {
     },
   },
   explain: { type: "object", required: ["explanation", "example"], properties: { explanation: S, example: S } },
+  local: {
+    type: "object",
+    required: ["intro", "sections", "key_terms"],
+    properties: {
+      intro: S,
+      sections: { type: "array", items: { type: "object", required: ["title", "explanation"], properties: { title: S, explanation: S } } },
+      key_terms: { type: "array", items: { type: "object", required: ["term", "meaning"], properties: { term: S, meaning: S } } },
+    },
+  },
 };
 
 /** A clean revision sheet, or null if it's unusable. */
@@ -110,7 +136,20 @@ export function cleanExplainPart(d) {
   return d && str(d.explanation) ? { explanation: d.explanation.trim(), example: str(d.example) ? d.example.trim() : "" } : null;
 }
 
-const CLEAN = { sheet: cleanSheet, detailed: cleanDetailed, explain: cleanExplainPart };
+/** A clean explanation in the student's language, or null if it's unusable. */
+export function cleanLocal(d) {
+  const sections = (Array.isArray(d?.sections) ? d.sections : []).filter((x) => x && str(x.title) && str(x.explanation)).slice(0, 12)
+    .map((x) => ({ title: x.title.trim(), explanation: x.explanation.trim() }));
+  if (!sections.length) return null;
+  return {
+    intro: str(d.intro) ? d.intro.trim() : "",
+    sections,
+    key_terms: (Array.isArray(d.key_terms) ? d.key_terms : []).filter((t) => t && str(t.term) && str(t.meaning)).slice(0, 12)
+      .map((t) => ({ term: t.term.trim(), meaning: t.meaning.trim() })),
+  };
+}
+
+const CLEAN = { sheet: cleanSheet, detailed: cleanDetailed, explain: cleanExplainPart, local: cleanLocal };
 
 /** Demo mode (no AI): built from the document's own sentences. */
 export function demoSummary(mode, title, text, passage) {
@@ -118,6 +157,16 @@ export function demoSummary(mode, title, text, passage) {
     return { demo: true, explanation: `Demo mode: with the AI on, you'd get this part explained in simple words: "${passage.slice(0, 200)}"`, example: "" };
   }
   const s = demoStudySet(title, text).summary;
+  if (mode === "local") {
+    return {
+      demo: true,
+      local: {
+        intro: "Demo mode: with the AI on, your notes are explained in the language you picked. Here are your notes' own sentences for now.",
+        sections: (s.chapters || []).slice(0, 8).map((c) => ({ title: c.title, explanation: c.summary })),
+        key_terms: s.key_terms.slice(0, 8).map((t) => ({ term: t.term, meaning: t.definition })),
+      },
+    };
+  }
   if (mode === "sheet") {
     return {
       demo: true,
@@ -143,7 +192,9 @@ export function demoSummary(mode, title, text, passage) {
 
 /** Called by api/explain.js when the request has a `mode`. */
 export async function summaryPOST(request, b) {
-  if (!b || !["sheet", "detailed", "explain"].includes(b.mode)) return fail("Invalid request.");
+  if (!b || !["sheet", "detailed", "explain", "local"].includes(b.mode)) return fail("Invalid request.");
+  if (b.language != null && b.language !== "english" && !LANGUAGES[b.language]) return fail("Unknown language.");
+  if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language: Pidgin, Yoruba, Igbo or Hausa.");
   const docError = checkDocument(b);
   if (docError) return fail(docError);
   if (b.mode === "explain" && (!str(b.passage) || b.passage.length > MAX_PASSAGE)) {
@@ -157,14 +208,16 @@ export async function summaryPOST(request, b) {
   const quota = await guard(request, "chat");
   if (quota.error) return json(quota.error.body, quota.error.status);
 
-  const instructions = { sheet: SHEET, detailed: DETAILED, explain: EXPLAIN }[b.mode];
+  const rule = b.mode === "explain" || b.mode === "local" ? languageRule(b.language) : "";
+  const instructions = `${{ sheet: SHEET, detailed: DETAILED, explain: EXPLAIN, local: LOCAL }[b.mode]}${rule ? `\n${rule}` : ""}`;
   const ask = {
     sheet: "Make my one-page revision sheet.",
     detailed: "Write my detailed study guide.",
     explain: `Explain this part of my summary:\n<part>${b.passage}</part>`,
+    local: `Explain my notes to me in ${LANGUAGES[b.language] || "English"}.`,
   }[b.mode];
   try {
-    const out = await geminiStudySet(instructions, SCHEMAS[b.mode], b.title, b.text, CLEAN[b.mode], ask, b.mode === "detailed" ? 240_000 : 60_000);
+    const out = await geminiStudySet(instructions, SCHEMAS[b.mode], b.title, b.text, CLEAN[b.mode], ask, b.mode === "detailed" || b.mode === "local" ? 240_000 : 60_000);
     await quota.record();
     return json(b.mode === "explain" ? out : { [b.mode]: out });
   } catch (error) {

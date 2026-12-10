@@ -44,6 +44,37 @@ export function chatContext(msgs, max = 12000) {
   return lines.join("\n");
 }
 
+/**
+ * The topic predictor's numbers: for each topic, the years it came up in (a topic counts once a
+ * year, however many papers or questions), from the past papers classmates added.
+ * Returns { years: [sorted], topics: [{ topic, years, count, questions, share, recent }] }, most frequent first.
+ */
+export function topicStats(papers) {
+  const years = [...new Set(papers.map((p) => p.year))].sort((a, b) => a - b);
+  const byKey = new Map();
+  for (const p of papers) {
+    const inPaper = new Map(); // this paper's question count per topic
+    for (const q of p.questions || []) {
+      const topic = String(q?.topic || "").trim();
+      const key = topic.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (!key) continue;
+      const seen = inPaper.get(key);
+      inPaper.set(key, { topic: seen?.topic || topic, n: (seen?.n || 0) + 1 });
+    }
+    for (const [key, { topic, n }] of inPaper) {
+      const e = byKey.get(key) || { topic, perYear: new Map() };
+      e.perYear.set(p.year, Math.max(e.perYear.get(p.year) || 0, n)); // two copies of one year's paper count once
+      byKey.set(key, e);
+    }
+  }
+  const last = years.at(-1);
+  const topics = [...byKey.values()].map((e) => {
+    const ys = [...e.perYear.keys()].sort((a, b) => a - b);
+    return { topic: e.topic, years: ys, count: ys.length, questions: [...e.perYear.values()].reduce((a, b) => a + b, 0), share: years.length ? ys.length / years.length : 0, recent: ys.includes(last) };
+  }).sort((a, b) => b.count - a.count || b.questions - a.questions || a.topic.localeCompare(b.topic));
+  return { years, topics };
+}
+
 function when(iso) {
   const d = new Date(iso);
   const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -280,8 +311,18 @@ export class RoomsPage {
     this.listBox = el("div", { className: "rm-list", role: "log", ariaLive: "polite", ariaLabel: `Messages in ${code}` });
     this.pinBox = el("div", { className: "rm-pins", hidden: true });
     this.composer = this.makeComposer();
+    this.predBox = el("div", { className: "card tp", hidden: true });
+    const predBtn = el("button", { type: "button", className: "btn btn-sm tp-toggle", textContent: "🔮 Topic predictor", ariaExpanded: "false" });
+    predBtn.addEventListener("click", () => {
+      const open = this.predBox.hidden;
+      this.predBox.hidden = !open;
+      predBtn.setAttribute("aria-expanded", String(open));
+      if (open) this.loadPredictor();
+    });
     this.root.replaceChildren(el("div", { className: "rm-room-head" }, back,
-      el("div", {}, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: `${this.s.school} · everyone at your school taking ${code}` }))),
+      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: `${this.s.school} · everyone at your school taking ${code}` })),
+      predBtn),
+    this.predBox,
     el("div", { className: "card rm-chat" }, this.pinBox, this.listBox, this.composer));
     this.listBox.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Loading messages…"));
     try {
@@ -298,6 +339,131 @@ export class RoomsPage {
     }
     this.draw(true);
     this.schedule();
+  }
+
+  /* ---------- the topic predictor ---------- */
+  async loadPredictor() {
+    const box = this.predBox;
+    const room = this.room;
+    box.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Counting topics in past papers…"));
+    try {
+      this.papers = await db(`room_papers?room=eq.${enc(room)}&select=id,year,user_id,name,questions&order=year.desc&limit=300`);
+    } catch (e) {
+      box.replaceChildren(this.errorCard(e, () => this.loadPredictor()));
+      return;
+    }
+    if (room === this.room) this.drawPredictor();
+  }
+
+  drawPredictor() {
+    const papers = this.papers || [];
+    const { years, topics } = topicStats(papers);
+    const add = el("button", { type: "button", className: "btn btn-sm", textContent: "📄 Add a past paper" });
+    add.addEventListener("click", () => this.paperDialog(topics.map((t) => t.topic)));
+    const head = el("div", { className: "tp-head" }, el("h2", { textContent: "🔮 Topic predictor" }), add);
+    if (!papers.length) {
+      this.predBox.replaceChildren(head,
+        el("p", { textContent: `See which ${this.code} topics come up in the exam most often. Add a photo or PDF of a past question paper: the AI finds the year and each question's topic, and the room counts them across the years.` }),
+        el("p", { className: "sv-note", textContent: "The more past papers classmates add, the better it gets. Only the year and topics are kept, not the questions themselves." }));
+      return;
+    }
+    const people = new Set(papers.map((p) => p.user_id)).size;
+    const span = years.length > 1 ? `${years[0]}–${years.at(-1)}` : String(years[0]);
+    const rows = topics.slice(0, 15).map((t) => el("li", { className: "tp-row" },
+      el("div", { className: "tp-top" },
+        el("b", { textContent: t.topic }),
+        t.count >= 2 && t.share >= 0.6 ? el("span", { className: "rm-badge tp-hot", textContent: "🔥 Comes up often" }) : "",
+        t.recent && years.length > 1 ? el("span", { className: "rm-badge", textContent: `In ${years.at(-1)}` }) : ""),
+      el("div", { className: "tp-bar", ariaHidden: "true" }, el("i", { style: `width:${Math.max(4, Math.round(t.share * 100))}%` })),
+      el("small", { textContent: `${t.count} of ${years.length} year${years.length > 1 ? "s" : ""} (${t.years.join(", ")}) · ${t.questions} question${t.questions > 1 ? "s" : ""}` })));
+    const mine = papers.filter((p) => p.user_id === this.me);
+    const list = el("p", { className: "tp-papers" }, "Papers: ", ...[...new Map(papers.map((p) => [`${p.year}`, p])).values()].sort((a, b) => b.year - a.year)
+      .flatMap((p, i) => [i ? ", " : "", String(p.year)]), ` · added by ${people} classmate${people > 1 ? "s" : ""}`);
+    this.predBox.replaceChildren(head,
+      el("p", { className: "cg-sub", textContent: `From ${papers.length} past paper${papers.length > 1 ? "s" : ""} covering ${years.length} year${years.length > 1 ? "s" : ""} (${span}).` }),
+      el("ol", { className: "tp-list" }, ...rows),
+      topics.length > 15 ? el("p", { className: "sv-note", textContent: `And ${topics.length - 15} more topics that came up less often.` }) : "",
+      list,
+      mine.length ? el("div", { className: "tp-mine" }, el("span", { textContent: "Your papers:" }), ...mine.map((p) => {
+        const b = el("button", { type: "button", className: "rm-act", textContent: `${p.year} ✕`, title: `Remove your ${p.year} paper` });
+        b.addEventListener("click", async () => {
+          if (!confirm(`Remove your ${p.year} past paper from the topic predictor?`)) return;
+          try { await db(`room_papers?id=eq.${p.id}`, { method: "DELETE" }); this.loadPredictor(); } catch (e) { this.o.toast(e.message); }
+        });
+        return b;
+      })) : "",
+      el("p", { className: "sv-note", textContent: "These are patterns from real past papers, not leaks or guarantees. Lecturers can change their questions, so study every topic, and use this to decide what to practise first." }));
+  }
+
+  paperDialog(topics) {
+    const dlg = el("dialog", { className: "xp-dlg rm-share tp-dlg" });
+    dlg.addEventListener("close", () => dlg.remove());
+    const out = el("div", { className: "tp-out", ariaLive: "polite" });
+    const file = el("input", { type: "file", accept: "image/*,application/pdf", multiple: true, hidden: true });
+    const pick = el("button", { type: "button", className: "btn", textContent: "📷 Choose photos or a PDF of the paper" });
+    pick.addEventListener("click", () => file.click());
+    const cancel = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "Cancel" });
+    cancel.addEventListener("click", () => dlg.close());
+    dlg.append(el("h2", { textContent: `📄 Add a ${this.code} past paper` }),
+      el("p", { className: "cg-sub", textContent: "Up to 4 photos or PDF pages. The AI finds the year and each question's topic (1 of today's AI questions). You check them before anything is saved." }),
+      pick, file, out, el("div", { className: "rm-share-btns" }, cancel));
+    document.body.append(dlg);
+    dlg.showModal();
+    file.addEventListener("change", async () => {
+      const files = [...file.files];
+      file.value = "";
+      if (!files.length) return;
+      pick.disabled = true;
+      out.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Reading the paper… about 20 seconds."));
+      try {
+        const r = await this.o.readPaper(files, topics.slice(0, 80));
+        if (!r.questions?.length) throw new Error("No questions were found. Try clearer, brighter photos of the whole paper.");
+        this.reviewPaper(out, r, dlg);
+      } catch (e) {
+        out.replaceChildren(el("p", { className: "xm-err", role: "alert", textContent: `⚠️ ${e.message}` }));
+      } finally {
+        pick.disabled = false;
+      }
+    });
+  }
+
+  reviewPaper(out, r, dlg) {
+    const year = el("input", { className: "cg-input", type: "number", min: 1980, max: new Date().getFullYear() + 1, value: r.year || "", placeholder: "e.g. 2022", ariaLabel: "Year of the exam" });
+    const save = el("button", { type: "button", className: "btn", textContent: "Save to the topic predictor" });
+    const err = el("p", { className: "xm-err", role: "alert", hidden: true });
+    const counts = new Map();
+    for (const q of r.questions) counts.set(q.topic, (counts.get(q.topic) || 0) + 1);
+    out.replaceChildren(
+      el("p", { textContent: `Found ${r.questions.length} question${r.questions.length > 1 ? "s" : ""}${r.demo ? " (demo mode: sample topics)" : ""}:` }),
+      el("div", { className: "cg-unsure-list" }, ...[...counts].map(([t, n]) => el("span", { className: "rm-badge", textContent: n > 1 ? `${t} ×${n}` : t }))),
+      el("label", { className: "cg-field tp-year" }, el("span", { textContent: r.year ? "Year of the exam (check it)" : "Year of the exam (the AI couldn't see it)" }), year),
+      save, err);
+    save.addEventListener("click", async () => {
+      const y = Number(year.value);
+      err.hidden = true;
+      if (!(y >= 1980 && y <= new Date().getFullYear() + 1)) { err.textContent = "⚠️ Type the year the exam was written, e.g. 2022."; err.hidden = false; return; }
+      save.disabled = true;
+      const questions = r.questions.map((q) => ({ n: q.number, topic: q.topic }));
+      try {
+        try {
+          await db("room_papers", { method: "POST", body: { room: this.room, year: y, questions } });
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          if (!confirm(`You already added a ${y} paper to this room. Replace it with this one?`)) { save.disabled = false; return; }
+          await db(`room_papers?room=eq.${enc(this.room)}&user_id=eq.${enc(this.me)}&year=eq.${y}`, { method: "DELETE" });
+          await db("room_papers", { method: "POST", body: { room: this.room, year: y, questions } });
+        }
+        dlg.close();
+        this.o.toast(`Added the ${y} paper. Thanks for helping your classmates!`);
+        this.loadPredictor();
+        db("room_messages?select=*", { method: "POST", prefer: "return=representation", body: { room: this.room, body: `📄 I added the ${y} past paper (${questions.length} questions) to the 🔮 topic predictor.` } })
+          .then((rows) => { this.merge(rows); this.draw(true); }).catch(() => {});
+      } catch (e) {
+        err.textContent = `⚠️ ${e.message}`;
+        err.hidden = false;
+        save.disabled = false;
+      }
+    });
   }
 
   async loadPins() {

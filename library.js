@@ -62,7 +62,7 @@ async function withLocalProgress(rows) {
 export const list = () => cachedList("list", `study_sets?select=${LIST_FIELDS}&order=updated_at.desc&limit=100`);
 
 /** Everything the progress page needs, for every saved set. */
-export const progressList = () => cachedList("progress", "study_sets?select=id,title,updated_at,total:progress->total,srs:progress->srs,mastered:progress->mastered,exams:progress->exams,exam_date:progress->plan->>examDate&order=updated_at.desc&limit=100");
+export const progressList = () => cachedList("progress", "study_sets?select=id,title,updated_at,total:progress->total,srs:progress->srs,mastered:progress->mastered,exams:progress->exams,best:progress->best,exam_date:progress->plan->>examDate&order=updated_at.desc&limit=100");
 
 export async function open(id) {
   const local = await offline.get(setKey(id));

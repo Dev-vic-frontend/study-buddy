@@ -8,6 +8,7 @@ import { GeminiError, geminiChat } from "./_gemini.js";
 import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoAnswer, quickAnswer } from "./_demo.js";
+import { LANGUAGES, languageRule } from "./_summary.js";
 
 export const config = { maxDuration: 300 };
 
@@ -80,7 +81,9 @@ export async function POST(request) {
   const problem = (room ? checkRoom(body) : checkDocument(body)) || checkMessages(body.messages);
   if (problem) return fail(problem);
   if (room) body.text = `Recent messages in the class chat (oldest first):\n${body.text.trim() || "(no messages yet)"}`;
-  const instructions = room ? ROOM_INSTRUCTIONS : INSTRUCTIONS;
+  if (body.language != null && body.language !== "english" && !LANGUAGES[body.language]) return fail("Unknown language.");
+  const rule = languageRule(body.language);
+  const instructions = `${room ? ROOM_INSTRUCTIONS : INSTRUCTIONS}${rule ? `\n${rule}` : ""}`;
 
   if (isDemo()) {
     const answer = demoAnswer(body.text, body.messages.at(-1).content);

@@ -1057,3 +1057,91 @@ test("class chat: room names, phone warning, AI context, the room AI mode and th
   assert.match(sql, /grant update \(deleted\) on public\.room_messages to authenticated/);
   assert.match(sql, /revoke all on public\.room_reported from anon, authenticated/);
 });
+
+test("topic predictor: counting topics across years, and reading a past paper", async () => {
+  const { topicStats } = await import("../rooms.js");
+  const papers = [
+    { year: 2021, questions: [{ topic: "Recursion" }, { topic: "Pointers" }, { topic: "recursion" }] },
+    { year: 2022, questions: [{ topic: "Recursion" }, { topic: "Sorting" }] },
+    { year: 2022, questions: [{ topic: "Recursion" }, { topic: "Recursion" }] }, // a second copy of 2022 counts once
+    { year: 2023, questions: [{ topic: "Pointers" }, { topic: "Recursion" }, { topic: "" }] },
+  ];
+  const s = topicStats(papers);
+  assert.deepEqual(s.years, [2021, 2022, 2023]);
+  assert.deepEqual(s.topics.map((t) => [t.topic, t.count, t.questions, t.recent]), [
+    ["Recursion", 3, 5, true], ["Pointers", 2, 2, true], ["Sorting", 1, 1, false],
+  ]);
+  assert.equal(s.topics[0].share, 1);
+  assert.deepEqual(topicStats([]), { years: [], topics: [] });
+
+  const { cleanPaper, POST } = await import("../api/read.js");
+  assert.deepEqual(cleanPaper({ year: "2021/2022 session", questions: [{ number: "1", topic: " Cell division. " }, { number: "2", topic: "x" }] }),
+    { year: 2022, questions: [{ number: "1", topic: "Cell division" }] });
+  assert.equal(cleanPaper({ year: "2021/22", questions: [] }).year, 2022);
+  assert.equal(cleanPaper({ year: "no year", questions: [] }).year, null);
+  assert.equal(cleanPaper({}), null);
+  const img = { data: "A".repeat(200), mimeType: "image/jpeg" };
+  let res = await POST(post({ mode: "paper", images: [img], topics: ["Recursion"] }));
+  assert.equal(res.status, 200);
+  const d = await res.json();
+  assert.ok(d.questions.length && d.questions[0].topic === "Recursion"); // demo reuses the room's topics
+  res = await POST(post({ mode: "paper", images: [img], topics: ["x".repeat(61)] }));
+  assert.equal(res.status, 400);
+
+  const sql = await readFile(new URL("../supabase/papers.sql", import.meta.url), "utf8");
+  assert.match(sql, /alter table public\.room_papers enable row level security/);
+  assert.match(sql, /revoke all on public\.room_papers from anon, authenticated/);
+  assert.doesNotMatch(sql, /grant[^;]*update[^;]*room_papers/i);
+});
+
+test("predicted grades: from practice exams to a predicted GPA", async () => {
+  const { gradeFromScore, predictScore, predictions, predictedSemester } = await import("../cgpa.js");
+  assert.deepEqual([75, 70, 69, 50, 45, 44, 40, 39, 0].map((p) => gradeFromScore(5, p)), ["A", "A", "B", "C", "D", "E", "E", "F", "F"]);
+  assert.equal(gradeFromScore(4, 42), "D");
+  // the latest 3 exams, newer ones counting more: (40*1 + 60*2 + 80*3) / 6 = 66.67
+  assert.deepEqual(predictScore({ exams: [{ at: 1, score: 10 }, { at: 2, score: 40 }, { at: 3, score: 60 }, { at: 4, score: 80 }] }), { pct: 67, basis: "your last 3 practice exams" });
+  assert.deepEqual(predictScore({ exams: [], best: 55 }), { pct: 55, basis: "your best quiz score" });
+  assert.equal(predictScore({ exams: [], best: null }), null);
+  const courses = [
+    { id: "a", name: "CSC 201", units: 3, grade: "" },
+    { id: "b", name: "mth201", units: 2, grade: "" },
+    { id: "c", name: "GST 111", units: 2, grade: "A" },
+    { id: "d", name: "PHY 101", units: 2, grade: "", setId: "s3" },
+  ];
+  const sets = [
+    { id: "s1", title: "CSC 201 – lecture notes", exams: [{ at: 1, score: 72 }] },
+    { id: "s2", title: "MTH-201 week 3", exams: [], best: 48 },
+    { id: "s3", title: "Mechanics", exams: [{ at: 1, score: 30 }] },
+  ];
+  const p = predictions(courses, sets, 5);
+  assert.deepEqual([...p].map(([id, x]) => [id, x.grade, x.pct]), [["a", "A", 72], ["b", "D", 48], ["d", "F", 30]]);
+  const sem = predictedSemester(courses, p, 5);
+  // A(5)*3 + D(2)*2 + A(5)*2 (real grade) + F(0)*2 = 29 over 9 units
+  assert.deepEqual([sem.units, sem.points, sem.gpa, sem.used], [9, 29, 3.22, 3]);
+});
+
+test("local languages: explain in Pidgin, Yoruba, Igbo or Hausa", async () => {
+  const { POST } = await import("../api/explain.js");
+  const { cleanLocal, languageRule, LANGUAGES } = await import("../api/_summary.js");
+  const text = "Photosynthesis is how plants make food from light. ".repeat(20);
+  let res = await POST(post({ mode: "local", language: "pidgin", title: "Bio", text }));
+  assert.equal(res.status, 200);
+  const d = await res.json();
+  assert.ok(d.local.sections.length >= 1 && d.demo);
+  assert.equal((await POST(post({ mode: "local", title: "Bio", text }))).status, 400); // must pick a language
+  assert.equal((await POST(post({ mode: "local", language: "french", title: "Bio", text }))).status, 400);
+  res = await POST(post({ mode: "explain", language: "yoruba", title: "Bio", text, passage: "plants make food" }));
+  assert.equal(res.status, 200);
+  assert.equal(Object.keys(LANGUAGES).join(), "pidgin,yoruba,igbo,hausa");
+  assert.match(languageRule("hausa"), /Hausa/);
+  assert.match(languageRule("pidgin"), /Keep technical terms/);
+  assert.equal(languageRule("english"), "");
+  assert.equal(cleanLocal({ sections: [] }), null);
+  assert.deepEqual(cleanLocal({ intro: " Hi ", sections: [{ title: "A", explanation: " B " }, { title: "", explanation: "x" }], key_terms: [{ term: "T", meaning: "M" }] }),
+    { intro: "Hi", sections: [{ title: "A", explanation: "B" }], key_terms: [{ term: "T", meaning: "M" }] });
+
+  const chat = (await import("../api/chat.js")).POST;
+  const ask = (language) => chat(post({ title: "Bio", text, messages: [{ role: "user", content: "What is it?" }], language }));
+  assert.equal((await ask("igbo")).status, 200);
+  assert.equal((await ask("klingon")).status, 400);
+});

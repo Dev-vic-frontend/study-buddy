@@ -213,6 +213,7 @@
           <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1">📄 1-page sheet</button>
           <button type="button" role="radio" data-mode="normal" aria-checked="true">📘 Normal</button>
           <button type="button" role="radio" data-mode="detailed" aria-checked="false" tabindex="-1">📚 Detailed</button>
+          <button type="button" role="radio" data-mode="local" aria-checked="false" tabindex="-1">🌍 My language</button>
         </div>
         <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
         <p class="sum-hint">💡 Don't understand something? Highlight it and tap <b>Explain this</b>.</p>
@@ -264,6 +265,16 @@
             <div class="big" aria-hidden="true">🎓</div>
             <p><strong>Ask anything about your document.</strong><br>I'll explain it simply, give examples, or quiz you.<br><span class="voice-tip">🎤 Or tap the mic and send me a voice note. I'll reply in writing.</span></p>
           </div>
+        </div>
+        <div class="chat-lang">
+          <label for="chat-lang">🌍 Tutor answers in</label>
+          <select id="chat-lang" class="cg-input">
+            <option value="english">English</option>
+            <option value="pidgin">Pidgin</option>
+            <option value="yoruba">Yorùbá</option>
+            <option value="igbo">Igbo</option>
+            <option value="hausa">Hausa</option>
+          </select>
         </div>
         <div class="suggest" id="suggest">
           <button type="button">Explain the main idea like I'm 12</button>
