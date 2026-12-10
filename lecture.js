@@ -83,6 +83,103 @@ const PDF_CSS = `
   .ln-ex li { margin-bottom: 8px; }
 `;
 
+/* ---------- exam questions ---------- */
+const LETTERS = "ABCD";
+
+/** Number of questions and marks on the paper (theory counts only the ones students must answer). */
+export function totals(exam, answer = "") {
+  const k = parseInt(answer, 10);
+  const theory = exam.theory.map((q) => q.marks);
+  const pick = k > 0 && k < theory.length ? theory.sort((a, b) => b - a).slice(0, k) : theory;
+  return {
+    count: exam.mcq.length + exam.short.length + exam.theory.length,
+    marks: exam.mcq.length + exam.short.reduce((a, q) => a + q.marks, 0) + pick.reduce((a, m) => a + m, 0),
+    topics: new Set([...exam.mcq, ...exam.short, ...exam.theory].map((q) => q.topic).filter(Boolean)).size,
+  };
+}
+
+function paperHead(s, sub) {
+  const c = s.course, x = s.examSetup;
+  return `<header class="ln-cover">
+    ${c.institution ? `<p class="ln-inst">${esc(c.institution)}</p>` : ""}
+    <h1>${esc(x.kind || "Examination")}</h1>
+    ${x.session ? `<p class="ln-course">${esc(x.session)}</p>` : ""}
+    <p class="ln-course">${esc([c.code, c.title].filter(Boolean).join(": "))}</p>
+    <p class="ln-meta">${[c.level, x.duration ? `Time allowed: ${x.duration}` : "", sub].filter(Boolean).map(esc).join(" · ")}</p>
+  </header>`;
+}
+
+/** Puts "(a)", "(b)", "(ii)"… parts of a theory question on their own lines. */
+const parts = (html) => html.replace(/\s(\((?:[a-h]|i{1,3}|iv|vi{0,3}|ix|x)\))\s/g, "<br>$1 ");
+
+/** The question paper (no answers). */
+export function paperHtml(s) {
+  const e = s.exam, x = s.examSetup;
+  const k = parseInt(x.answer, 10);
+  const pickTheory = k > 0 && k < e.theory.length;
+  const say = [];
+  if (e.mcq.length) say.push("Section A: answer all the questions. Choose the one correct option for each.");
+  if (e.short.length) say.push("Section B: answer all the questions.");
+  if (e.theory.length) say.push(`Section C: answer ${pickTheory ? `any ${k}` : "all the"} question${pickTheory && k === 1 ? "" : "s"}.`);
+  const t = totals(e, x.answer);
+  let h = paperHead(s, `Total: ${t.marks} marks`) +
+    `<div class="qx-instr"><b>Instructions</b><ul>${say.map((l) => `<li>${esc(l)}</li>`).join("")}<li>The marks for each question are shown in brackets.</li></ul></div>`;
+  let n = 0;
+  if (e.mcq.length) {
+    h += `<h2>Section A: Multiple choice <span class="qx-m">[${e.mcq.length} marks]</span></h2><ol class="qx-q">`;
+    h += e.mcq.map((q) => `<li value="${++n}"><p>${esc(q.question)}</p><ol class="qx-opts" type="A">${q.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ol></li>`).join("");
+    h += "</ol>";
+  }
+  if (e.short.length) {
+    const m = e.short.reduce((a, q) => a + q.marks, 0);
+    h += `<h2>Section B: Short answer <span class="qx-m">[${m} marks]</span></h2><ol class="qx-q">`;
+    h += e.short.map((q) => `<li value="${++n}"><p>${esc(q.question)} <span class="qx-m">[${q.marks}]</span></p></li>`).join("");
+    h += "</ol>";
+  }
+  if (e.theory.length) {
+    h += `<h2>Section C: Theory${pickTheory ? ` (answer any ${k})` : ""}</h2><ol class="qx-q">`;
+    h += e.theory.map((q) => `<li value="${++n}"><p>${parts(esc(q.question))} <span class="qx-m">[${q.marks}]</span></p></li>`).join("");
+    h += "</ol>";
+  }
+  return h;
+}
+
+/** The marking scheme: answer key, model answers and the points to award marks for. */
+export function schemeHtml(s, { print = false } = {}) {
+  const e = s.exam;
+  let h = paperHead(s, "Marking scheme: confidential");
+  let n = 0;
+  if (e.mcq.length) {
+    h += `<h2>Section A: Answer key</h2><div class="qx-key">${e.mcq.map((q, j) => `<span><b>${j + 1}.</b> ${LETTERS[q.answer_index]}</span>`).join("")}</div>`;
+    const why = `<ol class="qx-q">${e.mcq.map((q, j) => `<li value="${j + 1}">${LETTERS[q.answer_index]}. ${esc(q.options[q.answer_index])}${q.explanation ? `: ${esc(q.explanation)}` : ""}</li>`).join("")}</ol>`;
+    h += print ? `<h3>Why each answer is right</h3>${why}` : `<details class="ln-answers"><summary>Why each answer is right</summary>${why}</details>`;
+    n = e.mcq.length;
+  }
+  if (e.short.length) {
+    h += `<h2>Section B: Model answers</h2><ol class="qx-q">${e.short.map((q) => `<li value="${++n}"><p class="qx-qtext">${esc(q.question)}</p><p>${esc(q.answer)} <span class="qx-m">[${q.marks}]</span></p></li>`).join("")}</ol>`;
+  }
+  if (e.theory.length) {
+    h += `<h2>Section C: Marking guide</h2><ol class="qx-q">${e.theory.map((q) => `<li value="${++n}"><p class="qx-qtext">${parts(esc(q.question))}</p>` +
+      (q.scheme.length ? `<table class="qx-table"><thead><tr><th>Award marks for</th><th>Marks</th></tr></thead><tbody>${q.scheme.map((p) => `<tr><td>${esc(p.point)}</td><td>${p.marks}</td></tr>`).join("")}<tr class="qx-total"><td>Total</td><td>${q.marks}</td></tr></tbody></table>` : "") +
+      (q.answer ? `<p class="qx-model"><b>Model answer outline:</b> ${esc(q.answer)}</p>` : "") + "</li>").join("")}</ol>`;
+  }
+  return h;
+}
+
+const EXAM_CSS = `
+  .qx-instr { border: 1.5px solid #333; padding: 8px 12px; margin: 10px 0 14px; }
+  .qx-instr ul { margin: 4px 0 0; }
+  .qx-q > li { margin-bottom: 12px; break-inside: avoid; }
+  .qx-opts { margin: 4px 0 0; }
+  .qx-m { font-weight: 700; white-space: nowrap; }
+  .qx-key { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 12px; margin-bottom: 8px; }
+  .qx-table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+  .qx-table th, .qx-table td { border: 1px solid #bbb; padding: 4px 8px; text-align: left; vertical-align: top; }
+  .qx-table td:last-child, .qx-table th:last-child { width: 60px; text-align: center; }
+  .qx-total td { font-weight: 700; }
+  .qx-qtext { color: #555; font-style: italic; }
+`;
+
 export class LecturePage {
   /**
    * o: { readFiles(files, onProgress) -> { text, names }, fetcher, onNeedSignIn(body), toast,
@@ -255,6 +352,8 @@ export class LecturePage {
     const study = btn("📚 Make a study set from it", "btn btn-ghost btn-sm", () =>
       this.o.makeStudySet([s.course.code, s.note.title].filter(Boolean).join(" · "), noteText(s.note, s.course)));
     study.title = "Summary, flashcards, quiz and exam from this note (uses 1 study set)";
+    const exam = btn(s.exam ? "📝 Exam questions" : "📝 Make exam questions", "btn btn-ghost btn-sm", () => (s.exam ? this.renderExam(i) : this.renderExamSetup(i)));
+    exam.title = "A question paper and marking scheme from this note";
     const reset = s.html ? btn("↺ Undo my edits", "btn btn-ghost btn-sm", () => {
       if (!confirm("Go back to the AI's version and lose your edits?")) return;
       const list = this.saved;
@@ -268,10 +367,131 @@ export class LecturePage {
       el("small", { textContent: "This list isn't in the PDF." })) : "";
     this.root.replaceChildren(
       this.head("🎓 Lecture note", () => this.renderHome(), "← My lecture notes"),
-      el("div", { className: "ln-tools" }, edit, save, study, reset),
+      el("div", { className: "ln-tools" }, edit, save, exam, study, reset),
       s.note.demo ? el("p", { className: "muted", textContent: "🧪 Demo mode: the AI isn't connected, so this is only your own text in sections." }) : "",
       review,
       doc,
+    );
+    window.scrollTo({ top: 0 });
+  }
+
+  /** The note's current text: the lecturer's edited version when there is one (math turned back into LaTeX). */
+  noteSource(s) {
+    if (!s.html) return noteText(s.note, s.course);
+    const c = el("div");
+    c.innerHTML = s.html;
+    c.querySelectorAll(".katex").forEach((k) => {
+      const tex = k.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+      const block = k.closest(".math-block");
+      k.replaceWith(tex ? (block ? `$$${tex}$$` : `\\(${tex}\\)`) : k.textContent);
+    });
+    c.querySelectorAll("h1, h2, p, li, dt, dd, div").forEach((n) => n.append("\n"));
+    return c.textContent.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  renderExamSetup(i, error = "") {
+    const s = this.saved[i];
+    if (!s) return this.renderHome();
+    const last = s.examSetup || {};
+    const num = (id, label, value, max) => el("label", { className: "ln-field" }, el("span", { textContent: label }),
+      el("input", { id, type: "number", min: 0, max, value, inputMode: "numeric" }));
+    const field = (id, label, value, ph = "") => el("label", { className: "ln-field" }, el("span", { textContent: label }),
+      el("input", { id, type: "text", value, placeholder: ph, maxLength: 300 }));
+    let diff = last.difficulty || "mixed";
+    const seg = el("div", { className: "seg-pick", role: "group" });
+    for (const [v, t] of [["easy", "Easier"], ["mixed", "Mixed"], ["hard", "Harder"]]) {
+      const b = btn(t, v === diff ? "on" : "", () => { diff = v; [...seg.children].forEach((x) => x.classList.toggle("on", x === b)); });
+      seg.append(b);
+    }
+    const $v = (id) => this.root.querySelector(`#${id}`).value.trim();
+    const n = (id, max) => Math.min(max, Math.max(0, parseInt($v(id), 10) || 0));
+    const go = btn("✨ Write the questions", "btn btn-primary btn-lg", () => {
+      const counts = { mcq: n("qx-mcq", 40), short: n("qx-short", 20), theory: n("qx-theory", 10) };
+      if (!counts.mcq && !counts.short && !counts.theory) return this.o.toast("Please ask for at least one question.", "📝");
+      const setup = { counts, difficulty: diff, kind: $v("qx-kind") || "Examination", duration: $v("qx-time"), session: $v("qx-session"), answer: $v("qx-answer") };
+      this.makeExam(i, setup);
+    });
+    const c = last.counts || { mcq: 20, short: 5, theory: 4 };
+    this.root.replaceChildren(
+      this.head("📝 Exam questions", () => this.renderNote(i), "← Lecture note"),
+      el("div", { className: "card ln-card" },
+        el("h2", { textContent: `Exam questions from "${s.note.title}"` }),
+        el("p", { className: "ln-lead", textContent: "The AI writes a question paper from this lecture note, with a full marking scheme: the answer key, model answers, and the points to award marks for. You get the paper and the marking scheme as separate PDFs." }),
+        error ? el("p", { className: "pq-error", role: "alert", textContent: `⚠️ ${error}` }) : "",
+        el("h3", { className: "ln-sub", textContent: "How many questions?" }),
+        el("div", { className: "ln-grid ln-grid3" },
+          num("qx-mcq", "Section A: multiple choice (1 mark each)", c.mcq, 40),
+          num("qx-short", "Section B: short answer (2 to 5 marks)", c.short, 20),
+          num("qx-theory", "Section C: theory / essay (10 to 20 marks)", c.theory, 10)),
+        el("div", { className: "ln-opts" }, el("div", { className: "ln-opt" }, el("span", { textContent: "Difficulty" }), seg)),
+        el("h3", { className: "ln-sub", textContent: "On the paper" }),
+        el("div", { className: "ln-grid" },
+          field("qx-kind", "Title", last.kind || "Examination", "e.g. First Semester Examination, Test 1"),
+          field("qx-session", "Session (optional)", last.session || "", "e.g. 2026/2027 Session"),
+          field("qx-time", "Time allowed (optional)", last.duration || "", "e.g. 2 hours"),
+          field("qx-answer", "Theory: how many to answer (optional)", last.answer || "", "e.g. 3 (leave empty for all)")),
+        el("p", { className: "ln-small", textContent: "Uses 1 of your daily study sets. Please read every question before using it in a real exam." }),
+        go),
+    );
+    window.scrollTo({ top: 0 });
+  }
+
+  async makeExam(i, setup) {
+    if (this.busy) return;
+    const s = this.saved[i];
+    this.busy = true;
+    this.status("Writing your questions…", "The AI is writing the questions and the marking scheme. This can take 1 to 2 minutes. Please keep this page open.");
+    let data;
+    try {
+      const res = await this.o.fetcher("/api/questions", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: this.noteSource(s), course: { code: s.course.code, title: s.course.title, level: s.course.level }, counts: setup.counts, difficulty: setup.difficulty }),
+      });
+      data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
+      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+    } catch {
+      data = { error: "Couldn't reach the server. Check your internet connection." };
+    }
+    this.busy = false;
+    if (data.error) {
+      if (this.o.onNeedSignIn(data)) data.error = "Please sign in first, then try again.";
+      return this.renderExamSetup(i, data.error);
+    }
+    const list = this.saved;
+    list[i] = { ...list[i], exam: data.exam, examSetup: setup };
+    this.saved = list;
+    if (!data.exam.demo) this.o.onUsed?.();
+    this.renderExam(i);
+    this.o.toast("Your questions are ready. Please read them through before using them.", "✅");
+  }
+
+  renderExam(i) {
+    const s = this.saved[i];
+    if (!s?.exam) return this.renderNote(i);
+    const paper = el("article", { className: "card ln-doc qx-paper" });
+    paper.innerHTML = paperHtml(s);
+    const scheme = el("article", { className: "card ln-doc qx-scheme" });
+    scheme.innerHTML = schemeHtml(s);
+    renderMath(paper);
+    renderMath(scheme);
+    const name = [s.course.code, s.examSetup.kind].filter(Boolean).join(" - ");
+    const dlPaper = btn("⬇️ Question paper (PDF)", "btn btn-primary btn-sm");
+    dlPaper.addEventListener("click", () => pdf.fromButton(dlPaper, async () =>
+      pdf.savePdf({ title: name, kind: "Question paper", body: await pdf.withMath(paperHtml(s)), toast: this.o.toast, bare: true, css: PDF_CSS + EXAM_CSS }), this.o.toast));
+    const dlScheme = btn("⬇️ Marking scheme (PDF)", "btn btn-ghost btn-sm");
+    dlScheme.addEventListener("click", () => pdf.fromButton(dlScheme, async () =>
+      pdf.savePdf({ title: `${name} - Marking scheme`, kind: "Marking scheme", body: await pdf.withMath(schemeHtml(s, { print: true })), toast: this.o.toast, bare: true, css: PDF_CSS + EXAM_CSS }), this.o.toast));
+    const redo = btn("🔁 New questions", "btn btn-ghost btn-sm", () => this.renderExamSetup(i));
+    redo.title = "Change the numbers or difficulty and write a new set (uses 1 study set)";
+    const t = totals(s.exam, s.examSetup.answer);
+    this.root.replaceChildren(
+      this.head("📝 Exam questions", () => this.renderNote(i), "← Lecture note"),
+      el("div", { className: "ln-tools" }, dlPaper, dlScheme, redo),
+      s.exam.demo ? el("p", { className: "muted", textContent: "🧪 Demo mode: the AI isn't connected, so these are only sample questions." }) : "",
+      el("p", { className: "qx-count", textContent: `${t.count} questions · ${t.marks} marks in total${t.topics ? ` · covering ${t.topics} topic${t.topics === 1 ? "" : "s"}` : ""}` }),
+      paper,
+      el("h2", { className: "qx-h", textContent: "🔑 Marking scheme (for you only)" }),
+      scheme,
     );
     window.scrollTo({ top: 0 });
   }

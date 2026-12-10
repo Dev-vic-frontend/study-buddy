@@ -1220,3 +1220,27 @@ body:has(.reader-bar:not([hidden])) main { padding-bottom: 90px; }
 .lect-list span { font-size: 1.2rem; }
 @media (max-width: 760px) { .lect { grid-template-columns: 1fr; padding: 22px; } }
 .lecturer-card + .sample-card { margin-top: 12px; }
+
+/* lecturer: exam questions */
+.ln-sub { margin: 18px 0 10px; font-size: 1rem; }
+.ln-grid3 { grid-template-columns: repeat(3, 1fr); }
+.ln-grid3 .ln-field span { min-height: 2.6em; }
+.qx-count { margin: 0; color: var(--muted); font-weight: 700; }
+.qx-h { margin: 10px 0 0; font-size: 1.2rem; }
+.qx-instr { border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 14px; margin: 14px 0; background: var(--bg-2); }
+.qx-instr ul { margin: 6px 0 0; }
+.ln-doc .qx-q > li { margin-bottom: 14px; }
+.ln-doc .qx-q > li > p { margin-bottom: 4px; }
+.qx-opts { margin: 4px 0 0; }
+.qx-m { font-weight: 800; color: var(--accent-ink); white-space: nowrap; }
+.qx-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.qx-key span { padding: 6px 8px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); text-align: center; }
+.qx-table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: .95rem; }
+.qx-table th, .qx-table td { border: 1px solid var(--line-2); padding: 6px 10px; text-align: left; vertical-align: top; }
+.qx-table td:last-child, .qx-table th:last-child { width: 70px; text-align: center; }
+.qx-total td { font-weight: 800; }
+.qx-qtext { color: var(--muted); font-style: italic; }
+.qx-model { font-size: .95rem; }
+@media (max-width: 640px) { .ln-grid3 { grid-template-columns: 1fr; } .ln-grid3 .ln-field span { min-height: 0; } }
+.lecture-page > * { min-width: 0; }
+.ln-doc .katex-display, .ln-doc .math-block { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
