@@ -9,6 +9,7 @@ import * as scan from "./scan.js";
 import * as srs from "./srs.js";
 import { ExamMode } from "./exam.js";
 import * as pdf from "./pdf.js";
+import * as plans from "./plan.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -111,7 +112,7 @@ async function renderLibrary() {
       el("span", { className: "lib-ico", textContent: "📄", ariaHidden: "true" }),
       el("span", { className: "lib-txt" },
         el("b", { textContent: r.title }),
-        el("small", { textContent: [`${r.pages} page${r.pages === 1 ? "" : "s"}`, whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
+        el("small", { textContent: [r.files?.length > 1 ? `📚 ${r.files.length} files` : null, `${r.pages} page${r.pages === 1 ? "" : "s"}`, examText(r.exam_date) || whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
       n ? el("span", { className: "lib-due", textContent: `🃏 ${n} due`, title: `${n} flashcard${n === 1 ? "" : "s"} to review today` }) : "");
     openBtn.addEventListener("click", () => openSaved(r.id, openBtn));
     const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"` });
@@ -505,13 +506,15 @@ async function handleFiles(files, preset = null) {
   const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
   if (!photos.length && !pdfs.length) return uploadError("Please choose a PDF or photos of your notes.");
   if (photos.length && pdfs.length) return uploadError("Please choose either one PDF or some photos, not both at once.");
-  if (pdfs.length > 1) return uploadError("Please choose one PDF at a time.");
+  if (pdfs.length > MAX_COURSE_FILES) return uploadError(`Please choose up to ${MAX_COURSE_FILES} PDFs at a time. You can add more later with "Add PDF".`);
   if (files.some((f) => f.size > MAX_BYTES)) return uploadError("That file is bigger than 50 MB. Try splitting it into smaller parts.");
   if (photos.length) photos.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  pdfs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (pdfs.length > 1) return readCourse(pdfs);
 
   const file = pdfs[0];
   const title = file
-    ? file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim() || "Untitled"
+    ? fileTitle(file)
     : photos.length === 1 ? photos[0].name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "Photo notes"
     : `Photo notes · ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
   $("work-file").textContent = file ? file.name : `${photos.length} photo${photos.length === 1 ? "" : "s"}`;
@@ -575,11 +578,173 @@ async function handleFiles(files, preset = null) {
   setStep("s-ai", "done");
   setStep("s-done", "done");
 
-  state = { title, text: doc.text, pages: doc.pages, truncatedAt: doc.truncatedAt, set, chat: [], ...(preset ? { sample: true } : {}) };
+  state = { title, text: doc.text, pages: doc.pages, truncatedAt: doc.truncatedAt, set, chat: [], ...(preset ? { sample: true } : {}), ...(doc.files ? { files: doc.files } : {}) };
   save();
   openStudy();
   saveToLibrary();
 }
+
+/* ---------------- courses: several PDFs in one study set ----------------
+   Each file's text starts with a "Part 2: <file name>" line, so the AI (and the quick summary)
+   can follow the course file by file. */
+const MAX_COURSE_FILES = 10;
+const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+const fileTitle = (f) => f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() || "Untitled";
+
+/** A name for a course: the files' shared start ("MAT 222 lecture 1", "MAT 222 lecture 2" → "MAT 222"). */
+function courseTitle(names) {
+  let common = names[0];
+  for (const n of names) while (common && !n.toLowerCase().startsWith(common.toLowerCase())) common = common.slice(0, -1);
+  common = common.replace(/[\s\d.:,(-]*(lecture|lec|chapter|ch|week|unit|part|note|notes|topic|module|section)?[\s\d.:,(-]*$/i, "").trim();
+  return common.length >= 3 ? `${common} (course)` : `${names[0]} + ${names.length - 1} more`;
+}
+
+/** Reads each PDF in turn and returns [{ name, text, pages, scanned }]. */
+async function readPdfs(pdfs) {
+  const docs = [];
+  for (const [k, f] of pdfs.entries()) {
+    const name = fileTitle(f);
+    const label = `File ${k + 1} of ${pdfs.length}`;
+    $("s-read-label").textContent = `Reading ${label}: ${f.name}`;
+    const d = await extractText(await f.arrayBuffer(), name, (done, total) => {
+      if (done === 0) $("work-hint").textContent = `"${f.name}" is scanned, so the pages are being read. This takes a few seconds per page.`;
+      $("s-read-label").textContent = done >= total ? `Reading ${label}: ${f.name}` : `${label}: reading scanned page ${Math.min(done + 1, total)} of ${total}…`;
+    });
+    docs.push({ name, ...d });
+  }
+  return docs;
+}
+
+/** Joins files into course text, numbering parts from `first`; long files are shortened to fit `budget`. */
+function courseText(docs, first, budget) {
+  const share = Math.floor(budget / docs.length) - 100;
+  let cut = false;
+  const text = docs.map((d, k) => {
+    let t = d.text;
+    if (t.length > share) {
+      const at = t.lastIndexOf("\n\n[Page", share);
+      t = t.slice(0, at > 0 ? at : share);
+      cut = true;
+    }
+    return `Part ${first + k}: ${d.name}\n\n${t}`;
+  }).join("\n\n");
+  return { text, cut };
+}
+
+function startWork(fileLabel, readLabel, hint) {
+  $("work-file").textContent = fileLabel;
+  $("s-read-label").textContent = readLabel;
+  $("work-hint").textContent = hint;
+  ["s-read", "s-ai", "s-done"].forEach((id) => setStep(id, ""));
+  setStep("s-read", "active");
+  show("work");
+}
+
+/** Asks the server for a study set; throws with a message the student can read. */
+async function requestSet(title, text) {
+  let res;
+  try {
+    res = await auth.authFetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, text }) });
+  } catch {
+    throw new Error("Couldn't reach the server. Check your internet connection.");
+  }
+  const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
+  if (!res.ok || set.error) {
+    if (handleAuthError(set)) throw new Error("Please sign in first, then try again.");
+    throw new Error(set.error || "Something went wrong. Please try again.");
+  }
+  renderAccount();
+  return set;
+}
+
+/** Several PDFs chosen at once: one study set for the whole course. */
+async function readCourse(pdfs) {
+  const names = pdfs.map(fileTitle);
+  const title = courseTitle(names);
+  startWork(`${pdfs.length} PDFs · one course`, "Reading your PDFs", "Each file is read in turn. Longer files can take up to a minute.");
+  let docs;
+  try {
+    await ready;
+    docs = await readPdfs(pdfs);
+  } catch (err) {
+    return uploadError(readError(err));
+  }
+  const empty = docs.filter((d) => pageCount(d.text) < 50);
+  if (empty.length === docs.length) return uploadError("These PDFs have almost no text to study.");
+  const { text, cut } = courseText(docs, 1, MAX_CHARS);
+  setStep("s-read", "done");
+  setStep("s-ai", "active");
+  $("s-read-label").textContent = "Reading your PDFs";
+  $("work-hint").textContent = `Making one study set for all ${docs.length} files. This can take up to a minute.` +
+    (cut ? " Some files are long, so only the first part of each is used." : "") +
+    (empty.length ? ` (${empty.map((d) => `"${d.name}"`).join(", ")} had almost no text.)` : "");
+  let set;
+  try {
+    set = await requestSet(title, text);
+  } catch (err) {
+    return uploadError(err.message);
+  }
+  setStep("s-ai", "done");
+  setStep("s-done", "done");
+  state = { title, text, pages: docs.reduce((a, d) => a + d.pages, 0), truncatedAt: null, set, chat: [], files: names };
+  save();
+  openStudy();
+  saveToLibrary();
+}
+
+/** "Add PDF": adds more files to the open study set and makes a new set for the whole course. */
+async function addToCourse(files) {
+  const pdfs = files.filter(isPdf).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (!pdfs.length) return toast("Please choose PDF files to add.", "⚠️");
+  if (pdfs.length > MAX_COURSE_FILES) return toast(`Please add up to ${MAX_COURSE_FILES} PDFs at a time.`, "⚠️");
+  if (pdfs.some((f) => f.size > MAX_BYTES)) return toast("One of the files is bigger than 50 MB. Try splitting it into smaller parts.", "⚠️");
+  const before = state;
+  const had = before.files || [before.title];
+  const names = pdfs.map(fileTitle);
+  if (!confirm(`Add ${names.length === 1 ? `"${names[0]}"` : `${names.length} PDFs`} to "${before.title}"?\n\n` +
+    `The app makes a new summary, flashcards and quiz for the whole course (${had.length + names.length} files). This uses 1 of today's study sets.\n` +
+    "Your flashcard progress starts again. Your exams and study plan stay.")) return;
+  const base = before.files ? before.text : `Part 1: ${before.title}\n\n${before.text}`;
+  const budget = MAX_CHARS - base.length - 200;
+  if (budget < 5000) return toast("This course already has as much text as the app can study at once. Start a new study set for the next files.", "⚠️");
+
+  startWork(`Adding ${names.length === 1 ? pdfs[0].name : `${names.length} PDFs`}`, "Reading your PDF", "Longer files can take up to a minute.");
+  const back = (msg) => { show("study"); toast(msg, "⚠️"); };
+  let docs;
+  try {
+    await ready;
+    docs = await readPdfs(pdfs);
+  } catch (err) {
+    return back(readError(err));
+  }
+  if (docs.every((d) => pageCount(d.text) < 50)) return back("This PDF has almost no text to study.");
+  const { text: more, cut } = courseText(docs, had.length + 1, budget);
+  const text = `${base}\n\n${more}`;
+  setStep("s-read", "done");
+  setStep("s-ai", "active");
+  $("work-hint").textContent = `Making a new study set for all ${had.length + names.length} files. This can take up to a minute.` + (cut ? " The new files are long, so only their first part is used." : "");
+  let set;
+  try {
+    set = await requestSet(before.title, text);
+  } catch (err) {
+    return back(err.message);
+  }
+  if (state !== before) return; // the student opened something else meanwhile
+  setStep("s-ai", "done");
+  setStep("s-done", "done");
+  state = {
+    ...before, text, set, pages: (before.pages || 0) + docs.reduce((a, d) => a + d.pages, 0), truncatedAt: null,
+    files: [...had, ...names], mastered: [], srs: {}, best: null,
+  };
+  if (state.plan) state.plan = plans.remakePlan(state.plan, planInput());
+  save();
+  openStudy();
+  if (state.id) library.replaceDoc(state).catch((e) => toast(e.message, "⚠️"));
+  else saveToLibrary();
+  toast(`Added! "${state.title}" now has ${state.files.length} files.`, "📚");
+}
+$("add-doc").addEventListener("click", () => { $("add-file").value = ""; $("add-file").click(); });
+$("add-file").addEventListener("change", (e) => { if (e.target.files.length) addToCourse([...e.target.files]); });
 
 /* ---------------- study view ---------------- */
 function openStudy() {
@@ -588,6 +753,7 @@ function openStudy() {
   state.best ??= null;
   $("doc-title").textContent = title;
   $("doc-meta").replaceChildren(...[
+    state.files?.length > 1 ? `📚 ${state.files.length} files` : null,
     `📄 ${pages} page${pages === 1 ? "" : "s"}`,
     truncatedAt ? `✂️ first ${truncatedAt} used` : null,
     `🃏 ${set.flashcards.length} flashcards`,
@@ -595,6 +761,8 @@ function openStudy() {
     set.demo ? "🧪 demo mode" : null,
     set.backup ? "⚡ quick version" : null,
   ].filter(Boolean).map((t) => el("span", { className: "chip-sm", textContent: t })));
+  if (state.files?.length > 1) $("doc-meta").firstChild.title = state.files.map((f, i) => `${i + 1}. ${f}`).join("\n");
+  $("doc-meta").append(planChip);
   $("backup-banner").hidden = !set.backup;
   $("backup-title").textContent = set.limited
     ? "✅ Your summary is ready. You've used today's AI study sets, so the app made it itself."
@@ -612,6 +780,7 @@ function openStudy() {
   cards.start(set.flashcards);
   quiz.start(set.quiz);
   exam.load();
+  renderPlan();
   chat.restore();
   selectTab("tab-summary");
   show("study");
@@ -637,6 +806,7 @@ async function askAIAgain({ quiet = false } = {}) {
 function useAISet(set) {
   autoRetry.stop();
   state = { ...state, set, mastered: [], best: null, srs: {}, exams: [] };
+  if (state.plan) state.plan = plans.remakePlan(state.plan, planInput());
   save();
   openStudy();
   if (state.id) library.replaceSet(state).catch((e) => toast(e.message, "⚠️"));
@@ -798,6 +968,152 @@ $("ch-toggle").addEventListener("click", () => {
   all.forEach((d) => { d.open = open; });
 });
 
+/* ---------------- study plan: exam countdown and a day-by-day plan ---------------- */
+const planInput = () => ({
+  chapters: (state.set.summary.chapters || []).map((c) => c.title),
+  cards: state.set.flashcards.length,
+  formulas: Boolean(state.set.summary.formulas?.length),
+});
+const leftText = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+function examText(date) {
+  if (!date) return "";
+  const n = plans.daysBetween(plans.dayKey(), date);
+  return n < 0 ? "" : `📅 exam ${leftText(n)}`;
+}
+let planAllOpen = false; // keep "Your whole plan" open while ticking tasks
+const planChip = el("button", { type: "button", className: "chip-sm plan-chip" });
+planChip.addEventListener("click", () => selectTab("tab-plan"));
+
+function planTick(kind) {
+  if (!state?.plan || !plans.tick(state.plan, kind)) return;
+  save();
+  renderPlan();
+  toast("Ticked off in your study plan.", "✅");
+}
+
+/** Takes the student to the place in the app where a task is done. */
+function goToTask(t) {
+  if (t.kind === "read" || t.kind === "review") {
+    selectTab("tab-summary");
+    const target = t.kind === "read" && t.ch != null ? $(`ch-${t.ch}`) : $("points");
+    if (target?.tagName === "DETAILS") target.open = true;
+    requestAnimationFrame(() => target?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  } else if (t.kind === "cards") selectTab("tab-cards");
+  else if (t.kind === "quiz") selectTab("tab-quiz");
+  else if (t.kind === "exam") selectTab("tab-exam");
+  else if (t.kind === "weak") {
+    const all = state.exams || [];
+    const last = all.map((e, i) => ({ e, i })).reverse().find((x) => x.e.qs);
+    selectTab("tab-exam");
+    if (last) exam.showPast(last.i);
+  }
+}
+
+function datePicker(value, onPick, label) {
+  const input = el("input", { type: "date", className: "plan-date", min: plans.dayKey(), value: value || "", required: true });
+  input.setAttribute("aria-label", "Exam date");
+  const go = el("button", { className: "btn", type: "button", textContent: label });
+  const pick = () => {
+    if (!input.value) { input.focus(); return toast("Choose the date of your exam first.", "📅"); }
+    if (input.value < plans.dayKey()) return toast("That date has already passed.", "📅");
+    onPick(input.value);
+  };
+  go.addEventListener("click", pick);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(); });
+  return el("div", { className: "plan-pick" }, input, go);
+}
+
+function renderPlan() {
+  const box = $("plan");
+  const p = state.plan;
+  const today = plans.dayKey();
+  planChip.hidden = !p;
+  if (p) {
+    const n = plans.daysBetween(today, p.examDate);
+    planChip.textContent = n < 0 ? "📅 exam done" : n === 0 ? "📅 exam today" : `📅 exam ${leftText(n)}`;
+  }
+  if (!p) {
+    box.replaceChildren(el("div", { className: "card plan-setup" },
+      el("div", { className: "exam-badge", "aria-hidden": "true", textContent: "📅" }),
+      el("h2", { textContent: "Make a study plan" }),
+      el("p", { className: "exam-lead", textContent: "Tell us when your exam is. You'll get a plan for every day until then: which chapters to read, flashcards, the quiz and practice exams, and a light review the day before. Tasks tick off by themselves as you do them." }),
+      el("label", { className: "plan-q", textContent: "When is your exam?" }),
+      datePicker("", (date) => {
+        state.plan = plans.makePlan({ ...planInput(), examDate: date });
+        save();
+        renderPlan();
+        toast("Your study plan is ready!", "📅");
+      }, "Make my plan")));
+    return;
+  }
+
+  const st = plans.stats(p, today);
+  const examDay = plans.niceDate(p.examDate, { weekday: "long", day: "numeric", month: "long" });
+  const change = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "Change date" });
+  const del = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "Delete plan" });
+  const pickBox = el("div", { hidden: true });
+  change.addEventListener("click", () => {
+    pickBox.hidden = !pickBox.hidden;
+    if (!pickBox.hidden) pickBox.replaceChildren(datePicker(p.examDate, (date) => {
+      state.plan = plans.remakePlan(p, { ...planInput(), examDate: date });
+      save();
+      renderPlan();
+      toast("Your plan is updated for the new date.", "📅");
+    }, "Update plan"));
+  });
+  del.addEventListener("click", () => {
+    if (!confirm("Delete your study plan?")) return;
+    state.plan = null;
+    save();
+    renderPlan();
+  });
+  const big = st.left < 0
+    ? el("div", { className: "plan-count" }, el("b", { textContent: "🎉" }), el("span", { textContent: `Your exam was on ${examDay}. Well done for preparing!` }))
+    : st.left === 0
+      ? el("div", { className: "plan-count" }, el("b", { textContent: "🍀" }), el("span", { textContent: "Today is your exam day. Good luck, you've got this!" }))
+      : el("div", { className: "plan-count" }, el("b", { textContent: String(st.left) }), el("span", { textContent: `day${st.left === 1 ? "" : "s"} to your exam · ${examDay}` }));
+  const head = el("div", { className: "card plan-head" },
+    big,
+    el("div", { className: "ps-bar plan-bar" }, el("i", { style: `width:${st.total ? (st.done / st.total) * 100 : 0}%` })),
+    el("p", { className: "plan-sum", textContent: `${st.done} of ${st.total} tasks done` }),
+    el("div", { className: "plan-btns" }, change, del),
+    pickBox);
+  if (st.left < 0) {
+    const again = el("button", { className: "btn btn-sm", type: "button", textContent: "Plan for another exam" });
+    again.addEventListener("click", () => { state.plan = null; save(); renderPlan(); });
+    head.querySelector(".plan-btns").prepend(again);
+  }
+
+  const row = (t, from) => {
+    const check = el("input", { type: "checkbox", checked: t.done });
+    check.addEventListener("change", () => {
+      plans.setDone(state.plan, t.id, check.checked);
+      save();
+      renderPlan();
+      if (check.checked && plans.stats(state.plan).done === plans.stats(state.plan).total) { confetti(); toast("Every task in your plan is done. You're ready!", "🏆"); }
+    });
+    const go = t.kind === "rest" ? "" : el("button", { className: "btn btn-ghost btn-sm plan-go", type: "button", textContent: "Go →" });
+    if (go) go.addEventListener("click", () => goToTask(t));
+    return el("li", { className: t.done ? "done" : "" },
+      el("label", {}, check, el("span", { textContent: t.label }), from ? el("small", { className: "plan-late", textContent: `from ${from}` }) : ""),
+      go);
+  };
+  const todays = plans.todayTasks(p, today);
+  const todayCard = st.left >= 0 ? el("div", { className: "card plan-today" },
+    el("h2", { textContent: `Today · ${plans.niceDate(today)}` }),
+    todays.length
+      ? el("ul", { className: "plan-tasks" }, ...todays.map((t) => row(t, t.date < today ? plans.niceDate(t.date) : "")))
+      : el("p", { className: "plan-free", textContent: st.left === 0 ? "No tasks today. Breathe, and do your best!" : "Nothing planned for today. Enjoy your break!" })) : "";
+
+  const days = el("ol", { className: "plan-days" }, ...p.days.map((d) => el("li", { className: d.date < today ? "past" : d.date === today ? "now" : "" },
+    el("div", { className: "plan-day" }, el("b", { textContent: d.date === today ? "Today" : plans.niceDate(d.date) }), el("small", { textContent: `${d.tasks.filter((t) => t.done).length}/${d.tasks.length}` })),
+    el("ul", {}, ...d.tasks.map((t) => el("li", { className: t.done ? "done" : "", textContent: `${t.done ? "✓" : "○"} ${t.label}` }))))),
+    el("li", { className: "exam-day" }, el("div", { className: "plan-day" }, el("b", { textContent: plans.niceDate(p.examDate) })), el("ul", {}, el("li", { textContent: "🎯 Exam day. Good luck!" }))));
+  const all = el("details", { className: "card plan-all", open: planAllOpen }, el("summary", {}, el("h2", { textContent: "Your whole plan" }), el("small", { textContent: `${p.days.length} study day${p.days.length === 1 ? "" : "s"}` })), days);
+  all.addEventListener("toggle", () => { planAllOpen = all.open; });
+  box.replaceChildren(head, todayCard, all);
+}
+
 /* ---------------- progress: streak, mastery, best score ---------------- */
 function renderProgress() {
   const s = getStreak();
@@ -809,6 +1125,7 @@ function renderProgress() {
   $("ps-due").textContent = due + fresh ? `${due + fresh} to review today` : "all caught up today";
   $("ps-bar").style.width = total ? `${(done / total) * 100}%` : "0";
   $("ps-best").textContent = state.best == null ? "–" : `${state.best}%`;
+  if (!due && !fresh && total) planTick("cards"); // nothing left to review today
 }
 function studied() {
   const s = markStudied();
@@ -977,6 +1294,7 @@ const quiz = {
     const right = this.qs.filter((q, k) => this.picks[k] === q.answer_index).length;
     const pct = Math.round((right / this.qs.length) * 100);
     const full = this.qs === this.all;
+    if (full) planTick("quiz");
     if (full && (state.best == null || pct > state.best)) {
       const first = state.best == null;
       state.best = pct; save(); renderProgress();
@@ -1027,6 +1345,7 @@ const exam = new ExamMode($("exam"), {
     const all = [...(state.exams || []), attempt].slice(-20);
     state.exams = all.map((e, i) => (i < all.length - 10 && e.qs ? { at: e.at, score: e.score, n: e.n, secs: e.secs, ai: e.ai } : e));
     if (state.best == null || attempt.score > state.best) state.best = attempt.score;
+    planTick("exam");
     save();
     renderProgress();
     renderAccount();

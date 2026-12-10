@@ -587,3 +587,39 @@ test("chat falls back to a backup AI when Gemini is busy", async () => {
     delete process.env.OPENROUTER_API_KEY;
   }
 });
+
+test("study plan: chapters first, then practice, a light review the day before the exam", async () => {
+  const plans = await import("../plan.js");
+  const today = "2026-12-10";
+  const p = plans.makePlan({ chapters: ["Ch 1", "Ch 2", "Ch 3", "Ch 4"], cards: 20, formulas: true, examDate: "2026-12-20", today });
+  assert.equal(p.days.length, 10, "one entry for each day before the exam");
+  assert.equal(p.days[0].date, today);
+  assert.equal(p.days.at(-1).date, "2026-12-19");
+  const reads = p.days.flatMap((d) => d.tasks.filter((t) => t.kind === "read" && /^Read "Ch/.test(t.label)).map((t) => t.ch));
+  for (const ch of [0, 1, 2, 3]) assert.ok(reads.includes(ch), `chapter ${ch + 1} is in the plan`);
+  assert.ok(p.days.some((d) => d.tasks.some((t) => t.kind === "exam")), "has a practice exam");
+  assert.deepEqual(p.days.at(-1).tasks.map((t) => t.kind), ["review", "cards", "rest"]);
+  assert.match(p.days.at(-1).tasks[0].label, /formula sheet/);
+  // ids are unique
+  const ids = p.days.flatMap((d) => d.tasks.map((t) => t.id));
+  assert.equal(new Set(ids).size, ids.length);
+
+  // short notice: exam tomorrow, or today
+  assert.equal(plans.makePlan({ chapters: ["A", "B"], cards: 5, examDate: "2026-12-11", today }).days.length, 1);
+  assert.equal(plans.makePlan({ chapters: [], cards: 0, examDate: today, today }).days[0].tasks[0].kind, "review");
+
+  // ticking: first open task of that kind, up to today; missed tasks come back today to catch up
+  assert.ok(plans.tick(p, "read", today));
+  assert.equal(p.days[0].tasks[0].done, true);
+  assert.equal(plans.tick(p, "exam", today), false, "no exam is planned for today");
+  const later = plans.todayTasks(p, "2026-12-12");
+  assert.ok(later.some((t) => t.date < "2026-12-12" && !t.done), "missed tasks are carried over");
+  assert.equal(plans.stats(p, today).left, 10);
+
+  // a new study set keeps the exam date and what was done; a new date moves the plan
+  const again = plans.remakePlan(p, { chapters: ["Ch 1", "Ch 2", "Ch 3", "Ch 4"], cards: 20, formulas: true, today });
+  assert.equal(again.examDate, "2026-12-20");
+  assert.equal(again.days[0].tasks[0].done, true);
+  const moved = plans.remakePlan(p, { chapters: ["Ch 1"], cards: 3, examDate: "2026-12-14", today });
+  assert.equal(moved.days.at(-1).date, "2026-12-13");
+});

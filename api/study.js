@@ -13,6 +13,7 @@ Create a study set from the document only. Do not add facts that are not in the 
 - summary.overview: 4-6 sentences in plain, simple English explaining what the document is about and why it matters.
 - summary.chapters: a detailed summary of the WHOLE document, chapter by chapter, in order, so a student could revise from it without reading the document.
   - Follow the document's own chapters, units, sections or headings, with their real titles (for example "Chapter 2: Cell Structure"). If the document has no headings, split it into its main topics in the order they appear and give each a clear title.
+  - If the text is a course made of several files (each starts with a line like "Part 2: Lecture 3 notes"), cover every file in order. Use each file's own chapters, or make each file a chapter when it has none, and give it a clear title about its topic.
   - Cover every chapter, from the first to the last. Do not skip or merge chapters, and do not stop early.
   - chapter.summary: a full, detailed explanation of the chapter in 2-4 paragraphs (about 180-350 words; more for long or hard chapters), in simple English, with paragraphs separated by a blank line. Explain how and why, not just what. Include the chapter's key formulas and equations where they belong.
   - chapter.points: 5-12 detailed points with the chapter's important facts: definitions, rules, formulas, steps of methods and processes, causes and effects, dates, names, numbers and the document's examples. Each point is one or two complete sentences.

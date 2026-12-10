@@ -1,7 +1,7 @@
 // "My study sets": saved to the student's account in Supabase, so they're there on any device.
 import * as auth from "./auth.js";
 
-const LIST_FIELDS = "id,title,pages,updated_at,quick:study->backup,srs:progress->srs,total:progress->total,mastered:progress->mastered";
+const LIST_FIELDS = "id,title,pages,updated_at,quick:study->backup,srs:progress->srs,total:progress->total,mastered:progress->mastered,exam_date:progress->plan->>examDate,files:progress->files";
 
 export const available = () => auth.enabled() && Boolean(auth.user());
 
@@ -17,13 +17,14 @@ export async function open(id) {
   return {
     id: r.id, title: r.title, text: r.doc_text, pages: r.pages, truncatedAt: r.truncated_at,
     set: r.study, chat: p.chat || [], mastered: p.mastered || [], best: p.best ?? null,
-    ...(p.srs ? { srs: p.srs } : {}), exams: p.exams || [],
+    ...(p.srs ? { srs: p.srs } : {}), exams: p.exams || [], plan: p.plan || null, ...(p.files ? { files: p.files } : {}),
   };
 }
 
 const progressOf = (s) => ({
   chat: s.chat || [], mastered: s.mastered || [], best: s.best ?? null,
   srs: s.srs || null, total: s.set?.flashcards?.length || 0, exams: (s.exams || []).slice(-20),
+  plan: s.plan || null, files: s.files || null,
 });
 
 /** Saves a new study set and returns its id. */
@@ -42,5 +43,11 @@ export async function add(s) {
 export const saveProgress = (s) => auth.rest(`study_sets?id=eq.${encodeURIComponent(s.id)}`, { method: "PATCH", body: { progress: progressOf(s) } });
 
 export const replaceSet = (s) => auth.rest(`study_sets?id=eq.${encodeURIComponent(s.id)}`, { method: "PATCH", body: { study: s.set, progress: progressOf(s) } });
+
+/** A course got more files: its text, pages and study set all change. */
+export const replaceDoc = (s) => auth.rest(`study_sets?id=eq.${encodeURIComponent(s.id)}`, {
+  method: "PATCH",
+  body: { title: (s.title || "Untitled").slice(0, 300), pages: s.pages || 0, truncated_at: null, doc_text: s.text, study: s.set, progress: progressOf(s) },
+});
 
 export const remove = (id) => auth.rest(`study_sets?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });

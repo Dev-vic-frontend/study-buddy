@@ -331,7 +331,7 @@ button { font: inherit; }
 .doc-head h1 { font-size: clamp(1.25rem, 3vw, 1.7rem); letter-spacing: -.03em; margin: 0 0 6px; overflow-wrap: anywhere; line-height: 1.2; }
 .doc-head .meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-sm { padding: 3px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .8rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
-@media (max-width: 560px) { .doc-head { flex-wrap: wrap; padding: 16px; } .doc-ico { width: 46px; height: 46px; font-size: 22px; } .doc-head #new-doc { width: 100%; } }
+@media (max-width: 560px) { .doc-head { flex-wrap: wrap; padding: 16px; } .doc-ico { width: 46px; height: 46px; font-size: 22px; } .doc-head .doc-btns { width: 100%; flex-wrap: nowrap; } .doc-head .doc-btns .btn { flex: 1; } }
 
 /* tabs */
 .tabs { display: flex; gap: 6px; padding: 6px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 22px; position: sticky; top: 92px; z-index: 5; box-shadow: var(--shadow-sm); }
@@ -917,3 +917,52 @@ section[id] { scroll-margin-top: 84px; }
 .exam-trend { margin: 0 0 10px; font-size: .9rem; color: var(--muted); }
 .exam-trend b.up { color: #22c55e; } .exam-trend b.down { color: #ef4444; }
 .exam-past { font-size: .85rem; color: var(--muted); margin: 0 0 6px; }
+
+/* courses: add PDFs to a study set */
+.doc-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.plan-chip { cursor: pointer; border: 0; font-family: inherit; color: inherit; }
+.plan-chip:hover { background: var(--accent-soft); }
+.plan-chip[hidden] { display: none; }
+
+/* study plan */
+.plan-wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+.plan-setup { text-align: center; }
+.plan-q { display: block; font-weight: 700; margin: 18px 0 8px; }
+.plan-pick { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.plan-date { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); color-scheme: light dark; }
+.plan-count { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.plan-count b { font-size: 3rem; line-height: 1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.plan-count span { font-weight: 700; color: var(--muted); }
+.plan-bar { margin: 16px 0 6px; }
+.plan-sum { margin: 0; color: var(--muted); font-size: .9rem; }
+.plan-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.plan-head .plan-pick { justify-content: flex-start; margin-top: 12px; }
+.plan-today h2, .plan-all h2 { margin: 0 0 10px; }
+.plan-tasks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.plan-tasks li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.plan-tasks li.done { opacity: .6; }
+.plan-tasks li.done span { text-decoration: line-through; }
+.plan-tasks label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; flex-wrap: wrap; }
+.plan-tasks input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.plan-late { color: #f59e0b; font-size: .78rem; }
+.plan-go { flex: none; }
+.plan-free { color: var(--muted); margin: 0; }
+.plan-all summary { display: flex; align-items: baseline; justify-content: space-between; cursor: pointer; list-style: none; }
+.plan-all summary::-webkit-details-marker { display: none; }
+.plan-all summary h2::after { content: " ▾"; color: var(--faint); font-size: .8em; }
+.plan-all[open] summary h2::after { content: " ▴"; }
+.plan-all summary small { color: var(--faint); }
+.plan-days { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 4px; }
+.plan-days > li { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 8px 10px; border-radius: 10px; }
+.plan-days > li.now { background: var(--accent-soft); }
+.plan-days > li.past { opacity: .55; }
+.plan-days > li.exam-day { font-weight: 700; }
+.plan-day { display: flex; flex-direction: column; }
+.plan-day small { color: var(--faint); }
+.plan-days ul { list-style: none; padding: 0; margin: 0; font-size: .9rem; color: var(--muted); }
+.plan-days ul li.done { color: #22c55e; }
+@media (max-width: 560px) {
+  .plan-days > li { grid-template-columns: 1fr; gap: 2px; }
+  .plan-count b { font-size: 2.4rem; }
+}
+@media (max-width: 400px) { .tab { font-size: .7rem; } }
