@@ -1,5 +1,5 @@
 import { renderMarkdown } from "./markdown.js";
-import { watchMath } from "./math.js";
+import { watchMath, renderMath } from "./math.js";
 import { confetti, toast, getStreak, markStudied } from "./fun.js";
 import * as auth from "./auth.js";
 import * as library from "./library.js";
@@ -762,6 +762,87 @@ function renderSummary(s) {
   $("terms-card").hidden = !s.key_terms.length;
   $("terms").replaceChildren(...s.key_terms.map((t) => el("div", {}, el("dt", { textContent: t.term }), el("dd", { textContent: t.definition }))));
 }
+
+/* ---------------- download the summary as a PDF ----------------
+   Builds a clean, printable copy of the whole summary (all chapters open, real math) in a hidden
+   frame and opens the browser's print window, where "Save as PDF" saves it as a PDF file. */
+const PDF_CSS = `
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 11.5pt/1.55 "Segoe UI", Roboto, Arial, sans-serif; color: #1a1a2e; margin: 0; }
+  header { border-bottom: 3px solid #8b5cf6; padding-bottom: 8px; margin-bottom: 18px; }
+  header h1 { font-size: 22pt; margin: 0 0 4px; }
+  header p { margin: 0; color: #666; font-size: 9.5pt; }
+  h2 { font-size: 14pt; color: #6d28d9; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 18px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+  .toc li { margin-bottom: 2px; }
+  .worked { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 10px 12px; margin: 10px 0; break-inside: avoid; }
+  .worked-tag { font-weight: 700; color: #6d28d9; margin-bottom: 4px; }
+  .formula { border-bottom: 1px solid #eee; padding: 8px 0; break-inside: avoid; }
+  .formula-name { font-weight: 700; }
+  .formula-meaning { color: #555; font-size: 10pt; }
+  dt { font-weight: 700; margin-top: 8px; }
+  dd { margin: 0 0 4px; }
+  .math-block, .katex-display { margin: 6px 0; overflow: visible; }
+  footer { margin-top: 26px; padding-top: 8px; border-top: 1px solid #eee; color: #888; font-size: 9pt; text-align: center; }
+`;
+
+async function downloadSummaryPdf() {
+  const btn = $("sum-pdf");
+  btn.disabled = true;
+  try {
+    const panel = $("p-summary");
+    await renderMath(panel); // make sure every formula is drawn before copying
+    const title = state.title || "Study summary";
+    const part = (id) => $(id).cloneNode(true);
+    const section = (heading, node) => `<h2>${heading}</h2>${node.outerHTML}`;
+    let body = section("In a nutshell", part("overview"));
+
+    const chs = [...document.querySelectorAll("#chapters details.chapter")];
+    if (chs.length) {
+      body += `<h2>Contents</h2><ol class="toc">${chs.map((d) => `<li>${d.querySelector(".ch-title").innerHTML}</li>`).join("")}</ol>`;
+      body += "<h2>Chapter by chapter</h2>";
+      body += chs.map((d, i) => `<h3>${i + 1}. ${d.querySelector(".ch-title").innerHTML}</h3>${d.querySelector(".ch-body").innerHTML}`).join("");
+    }
+    body += section("Key points", part("points"));
+    if (!$("formulas-card").hidden) body += section("Formula sheet", part("formulas"));
+    if (!$("terms-card").hidden) body += section("Key terms", part("terms"));
+
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const date = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${location.origin}/">
+      <title>${esc(title)} - Summary</title>
+      <link rel="stylesheet" href="vendor/katex/katex.min.css"><style>${PDF_CSS}</style></head>
+      <body><header><h1>${esc(title)}</h1><p>Summary made with Study Buddy · ${date}</p></header>${body}
+      <footer>Made with Study Buddy · ${esc(location.host)}</footer></body></html>`;
+
+    document.getElementById("pdf-frame")?.remove();
+    const frame = el("iframe", { id: "pdf-frame", title: "Summary PDF" });
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.append(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    // wait for the math fonts and styles, then open the print window ("Save as PDF")
+    await new Promise((r) => (doc.readyState === "complete" ? r() : frame.addEventListener("load", r, { once: true })));
+    await Promise.race([doc.fonts?.ready, new Promise((r) => setTimeout(r, 4000))]);
+    const old = document.title;
+    document.title = `${title} - Summary`; // some browsers name the PDF after the main page
+    toast('In the window that opens, choose "Save as PDF" to download your summary.', "📄");
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+    document.title = old;
+  } catch {
+    toast("Couldn't prepare the PDF. Please try again.", "⚠️");
+  } finally {
+    btn.disabled = false;
+  }
+}
+$("sum-pdf").addEventListener("click", downloadSummaryPdf);
 
 function syncChToggle() {
   const all = [...document.querySelectorAll("#chapters details")];
