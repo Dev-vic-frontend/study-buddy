@@ -130,6 +130,7 @@ export class RoomsPage {
   /** Shows the rooms list, or straight into one course's room (it's added to the list if it's new). */
   show(code) {
     this.visible = true;
+    this.pendingExam = null;
     if (!this.s.school) this.s.school = schoolKey(this.cgpa().find?.uni);
     code = normCode(code);
     if (code && this.s.school && auth.user()) {
@@ -173,6 +174,8 @@ export class RoomsPage {
       return this.frame(this.errorCard(e, () => this.renderHome()));
     }
     if (!this.myName) return this.nameForm();
+    const ex = this.pendingExam;
+    if (ex) return this.openRoom(ex.label, { room: ex.room, back: ex.back });
     if (!this.s.school) return this.schoolForm();
     this.roomList();
   }
@@ -311,15 +314,24 @@ export class RoomsPage {
   }
 
   /* ---------- one room ---------- */
-  async openRoom(code) {
-    this.room = roomKey(this.s.school, code);
+  /** A nationwide exam room ("JAMB · Physics") from the Exam prep page; back() returns there. */
+  async showExamRoom(room, label, back) {
+    this.visible = true;
+    this.pendingExam = { room, label, back };
+    await this.renderHome();
+  }
+
+  async openRoom(code, x = {}) {
+    this.pendingExam = null;
+    this.room = x.room || roomKey(this.s.school, code);
     this.code = code;
     this.msgs = [];
     this.pins = [];
     this.replyTo = null;
     this.more = false;
     const back = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "← All rooms" });
-    back.addEventListener("click", () => this.renderHome());
+    back.addEventListener("click", () => (x.back ? x.back() : this.renderHome()));
+    if (x.back) back.textContent = "← Exam prep";
     this.listBox = el("div", { className: "rm-list", role: "log", ariaLive: "polite", ariaLabel: `Messages in ${code}` });
     this.pinBox = el("div", { className: "rm-pins", hidden: true });
     this.composer = this.makeComposer();
@@ -338,7 +350,7 @@ export class RoomsPage {
     this.battleBar = el("div", { className: "bt-live", hidden: true });
     this.matBox = el("div", { className: "rm-mats", hidden: true });
     this.root.replaceChildren(el("div", { className: "rm-room-head" }, back,
-      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: `${this.s.school} · everyone at your school taking ${code}` }))),
+      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: x.room ? `Students preparing for ${code} all over Nigeria` : `${this.s.school} · everyone at your school taking ${code}` }))),
     el("div", { className: "rm-tools-row" }, predBtn, battleBtn, lectBtn),
     this.predBox,
     this.battleBar,

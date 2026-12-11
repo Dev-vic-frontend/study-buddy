@@ -1,11 +1,13 @@
 // POST /api/questions  { text, course: { code, title, level }, counts: { mcq, short, theory }, difficulty }
 //   ->  { exam: { mcq[], short[], theory[] } }
 // For lecturers: an exam / test question bank from a lecture note, with a full marking scheme.
+// With mode "prep": practice questions for JAMB, WAEC, NECO, GCE or Post-UTME students (see _prep.js).
 // Uses 1 of the day's study sets, only when it works.
 import { MAX_DOC_CHARS, MODEL, claude, fail, isDemo, json, provider } from "./_lib.js";
 import { GeminiError, geminiStudySet } from "./_gemini.js";
 import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
+import { prepPOST } from "./_prep.js";
 
 export const config = { maxDuration: 300 };
 
@@ -98,6 +100,7 @@ export async function POST(request) {
   } catch {
     return fail("Invalid request.");
   }
+  if (body?.mode === "prep") return prepPOST(request, body); // exam prep for secondary school students
   const { text, course = {}, counts = {}, difficulty = "mixed" } = body || {};
   if (typeof text !== "string" || text.trim().length < 150) return fail("The lecture note is too short to make exam questions from.");
   if (text.length > MAX_DOC_CHARS) return fail("This lecture note is too long.");

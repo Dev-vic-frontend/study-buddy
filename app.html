@@ -42,6 +42,7 @@
       <span class="quota-chip hide-sm" id="quota" hidden></span>
       <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
       <button class="btn btn-sm nav-chat" id="nav-rooms" type="button" title="Chat with classmates in your course rooms" aria-label="Class chat"><span aria-hidden="true">💬</span><span class="nav-word"> Class chat</span><span class="nav-new" id="chat-new" hidden>NEW</span></button>
+      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-prep" type="button" title="Practise for JAMB, WAEC, NECO, GCE or Post-UTME"><span aria-hidden="true">🎯</span> Exams</button>
       <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-cgpa" type="button" title="Work out your CGPA and plan your exams"><span aria-hidden="true">🧮</span> CGPA</button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
@@ -105,6 +106,11 @@
       <ul class="you-get" aria-label="What you get">
         <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>📝</span>Exam</li><li><span>💬</span>AI tutor</li>
       </ul>
+      <button class="sample-card prep-card" id="prep-btn" type="button">
+        <span class="sc-ico" aria-hidden="true">🎯</span>
+        <span class="sc-txt"><b>JAMB, WAEC and NECO prep <span class="nav-new">NEW</span></b><small>Practise in a CBT-style screen, take mock exams and a daily challenge</small></span>
+        <span class="sc-go" aria-hidden="true">→</span>
+      </button>
       <button class="sample-card chat-card" id="rooms-btn" type="button">
         <span class="sc-ico" aria-hidden="true">💬</span>
         <span class="sc-txt"><b>Class chat <span class="nav-new">NEW</span></b><small>A room for each of your courses: ask classmates, help others, and get AI answers</small></span>
@@ -164,6 +170,7 @@
   <section id="view-cgpa" class="cgpa-page" hidden></section>
   <section id="view-rooms" class="rooms-page" hidden></section>
   <section id="view-play" class="play-page" hidden></section>
+  <section id="view-prep" class="prep-view" hidden></section>
 
   <section id="view-study" hidden>
     <div class="doc-head">
@@ -312,6 +319,7 @@
   <button type="button" data-go="home"><span class="bn-i" aria-hidden="true">🏠</span><span>Home</span></button>
   <button type="button" data-go="study"><span class="bn-i" aria-hidden="true">📖</span><span>Study</span></button>
   <button type="button" data-go="rooms"><span class="bn-i" aria-hidden="true">💬</span><span>Chat</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
+  <button type="button" data-go="prep"><span class="bn-i" aria-hidden="true">🎯</span><span>Exams</span></button>
   <button type="button" data-go="cgpa"><span class="bn-i" aria-hidden="true">🧮</span><span>CGPA</span></button>
   <button type="button" data-go="progress"><span class="bn-i" aria-hidden="true">📊</span><span>Progress</span></button>
 </nav>

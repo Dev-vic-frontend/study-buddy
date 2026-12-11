@@ -1193,3 +1193,69 @@ test("quiz challenges, battles and lecturers: questions, timing and database rul
   assert.match(rooms, /Only verified lecturers can post notices/);
   assert.doesNotMatch(rooms, /grant[^;]*(insert|update)[^;]*on public\.lecturers/i);
 });
+
+test("exam prep: practice questions, marking, grades, mock shapes, calculator and streaks", async () => {
+  const { POST } = await import("../api/questions.js");
+  const { cleanPrep, prepOptions, PREP_MAX } = await import("../api/_prep.js");
+  const call = async (body) => { const r = await POST(post({ mode: "prep", ...body })); return { status: r.status, data: await r.json() }; };
+
+  // the server: demo questions, and bad requests turned away
+  const ok = await call({ exam: "jamb", subjects: ["Physics", "Use of English"], count: 6, part: [2, 3] });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.questions.length, 6);
+  assert.ok(ok.data.questions.every((q) => q.options.length === 4 && q.answer_index >= 0 && q.answer_index < 4 && ["Physics", "Use of English"].includes(q.subject)));
+  assert.equal((await call({ exam: "sat", subjects: ["Physics"], count: 5 })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: [], count: 5 })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: ["A", "B", "C", "D", "E"].map((x) => `Subject ${x}`), count: 5 })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: ["Physics<script>"], count: 5 })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: ["Physics"], count: PREP_MAX + 1 })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: ["Physics"], count: 5, language: "klingon" })).status, 400);
+  assert.equal((await call({ exam: "waec", subjects: ["Physics"], count: 5, part: [4, 3] })).status, 400);
+  assert.equal(prepOptions({ exam: "neco", subjects: ["Physics", "Physics"], count: 5 }).error, "Pick 1 to 4 subjects.");
+
+  // cleaning the AI's reply: broken questions, repeats and same options are dropped; unknown subjects go to the first
+  const c = cleanPrep({ questions: [
+    { subject: "physics", question: "Q1", options: ["a", "b", "c", "d"], answer_index: 2, explanation: "e", topic: "Motion" },
+    { subject: "Physics", question: "Q1", options: ["a", "b", "c", "d"], answer_index: 1 },
+    { subject: "Physics", question: "Q2", options: ["a", "a", "c", "d"], answer_index: 1 },
+    { subject: "Physics", question: "Q3", options: ["a", "b", "c"], answer_index: 1 },
+    { subject: "Physics", question: "Q4", options: ["a", "b", "c", "d"], answer_index: 4 },
+    { subject: "Art", question: "Q5", options: ["a", "b", "c", "d"], answer_index: 0 },
+  ] }, ["Physics", "Chemistry"]);
+  assert.deepEqual(c.questions.map((q) => [q.question, q.subject, q.topic]), [["Q1", "Physics", "Motion"], ["Q5", "Physics", "General"]]);
+  assert.equal(cleanPrep({ questions: [] }, ["Physics"]), null);
+
+  // the browser side
+  const p = await import("../prep.js");
+  assert.deepEqual(["A1", "B2", "B3", "C4", "C5", "C6", "D7", "E8", "F9"], [80, 72, 66, 61, 56, 50, 47, 41, 10].map(p.certGrade));
+  assert.ok(p.isCredit("C6") && !p.isCredit("D7"));
+  const jamb = p.mockShape("jamb", ["Use of English", "Physics", "Chemistry", "Biology"], false);
+  assert.equal(Object.values(jamb.counts).reduce((a, b) => a + b, 0), 180);
+  assert.equal(jamb.minutes, 120);
+  assert.deepEqual(p.mockShape("waec", ["Biology"], false), { counts: { Biology: 50 }, minutes: 60 });
+  const parts = p.planParts({ "Use of English": 60, Physics: 10 });
+  assert.deepEqual(parts.map((x) => [x.subject, x.n, x.part?.join("/")]), [["Use of English", 25, "1/3"], ["Use of English", 25, "2/3"], ["Use of English", 10, "3/3"], ["Physics", 10, undefined]]);
+
+  const qs = (subject, n) => Array.from({ length: n }, (_, k) => ({ subject, question: `${subject} ${k}`, options: ["a", "b", "c", "d"], answer_index: 0, topic: k % 2 ? "T1" : "T2" }));
+  const subs = ["Use of English", "Physics", "Chemistry", "Biology"];
+  const test4 = { exam: "jamb", kind: "mock", subjects: subs, qs: subs.flatMap((s) => qs(s, 4)) };
+  const answers = test4.qs.map((q, k) => (q.subject === "Biology" && k % 2 ? 3 : 0)); // Biology: 2 of 4 right
+  const r = p.markTest(test4, answers);
+  assert.equal(r.utme, 350);
+  assert.equal(r.subjects.find((s) => s.name === "Biology").score, 50);
+  assert.equal(p.markTest({ ...test4, kind: "daily" }, answers).utme, undefined); // only a mock gets a UTME score
+  assert.deepEqual(p.weakTopics(test4, answers), [{ subject: "Biology", topic: "T1", wrong: 2 }]);
+
+  assert.equal(p.calc("(12+3)×4÷5"), 12);
+  assert.equal(p.calc("-2+50%"), -1.5);
+  assert.ok(Number.isNaN(p.calc("2+")) && Number.isNaN(p.calc("alert(1)")) && Number.isNaN(p.calc("")));
+
+  const day = (n) => p.dayKey(new Date(2026, 11, 11 - n));
+  const today = new Date(2026, 11, 11, 15);
+  assert.equal(p.streak({ [day(0)]: 1, [day(1)]: 1, [day(3)]: 1 }, today), 2);
+  assert.equal(p.streak({ [day(1)]: 1, [day(2)]: 1 }, today), 2); // today's not done yet: still counts
+  assert.equal(p.streak({ [day(2)]: 1 }, today), 0);
+  assert.equal(p.daysLeft("2026-12-25", today), 14);
+  assert.equal(p.daysLeft("", today), null);
+  assert.ok(subs.includes(p.focusSubject(subs, today)));
+});

@@ -15,7 +15,8 @@ import * as reminder from "./reminder.js";
 import { explainBox } from "./explain.js";
 import { ProgressPage } from "./progress.js";
 import { LecturePage } from "./lecture.js";
-import { SummaryViews } from "./sumviews.js";
+import { SummaryViews, LANGS, getLang, setLang } from "./sumviews.js";
+import { PrepPage } from "./prep.js";
 import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
@@ -37,14 +38,14 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   if (view !== "rooms") roomsPage?.hide();
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
   markNav(view);
 }
 
 /* phones: the bottom navigation bar */
-const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms" };
+const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep" };
 function markNav(view) {
   for (const b of document.querySelectorAll("#bottom-nav [data-go]")) {
     if (b.dataset.go === NAV_OF[view]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -61,6 +62,7 @@ document.querySelector("#bottom-nav").addEventListener("click", (e) => {
     return show("upload");
   }
   if (go === "rooms") return openRooms();
+  if (go === "prep") return openPrep();
   if (go === "cgpa") return openCgpa();
   if (go === "progress") return openProgress();
 });
@@ -2096,6 +2098,34 @@ function challengeFriends(score) {
     cache: { get: () => s.challenge, set: (c) => { s.challenge = c; if (state === s) save(); } },
   });
 }
+/* ---------------- exam prep: JAMB, WAEC, NECO, GCE, Post-UTME ---------------- */
+let prepChallenge = null;
+const prepPage = new PrepPage($("view-prep"), {
+  fetcher: auth.authFetch,
+  onNeedSignIn: (body) => handleAuthError(body),
+  onUsed: () => renderAccount(),
+  renderMath: (root) => renderMath(root), toast, confetti,
+  langs: LANGS, getLang, setLang,
+  challenge: ({ title, quiz, score }) => shareChallenge({
+    rest: auth.rest,
+    signedIn: () => Boolean(auth.user()),
+    signIn: () => openAuth("signup", "Create a free account to challenge your friends. They can play without one."),
+    myChatName: async () => (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "",
+    toast, title, quiz, score,
+    cache: { get: () => (prepChallenge?.quiz === quiz ? prepChallenge.c : null), set: (c) => { prepChallenge = { quiz, c }; } },
+  }),
+  openRoom: (room, label) => {
+    show("rooms");
+    ready.then(() => roomsPage.showExamRoom(room, label, () => openPrep()));
+  },
+});
+function openPrep() {
+  show("prep");
+  prepPage.show();
+}
+$("prep-btn").addEventListener("click", () => openPrep());
+$("nav-prep").addEventListener("click", () => openPrep());
+
 function challengeBtn(score) {
   const b = el("button", { type: "button", className: "btn ch-btn", textContent: "📲 Challenge friends on WhatsApp" });
   b.addEventListener("click", () => challengeFriends(score));
@@ -2191,7 +2221,7 @@ $("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.titl
 if (!localStorage.getItem("sb-chat-seen")) {
   $("chat-new").hidden = false;
   $("bn-chat-new").hidden = false;
-  if (location.hash !== "#rooms" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
+  if (location.hash !== "#rooms" && location.hash !== "#prep" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
 }
 
 /* ---------------- start ---------------- */
@@ -2203,4 +2233,5 @@ else if (location.hash === "#lecturer") openLecturer(); // the home page's "For 
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
 else if (location.hash === "#rooms") openRooms(); // the installed app's shortcut
+else if (location.hash === "#prep") openPrep(); // the home page's "Exam prep" links
 else if (state?.set) openStudy(); else show("upload");

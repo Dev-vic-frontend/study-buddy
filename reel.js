@@ -62,6 +62,17 @@
         <span class="rl-tag rv" ${d(3.2)}>➕ 5 new practice questions</span>`,
     },
     {
+      ico: "🎯", title: "JAMB, WAEC and NECO practice", href: "app.html#prep", go: "Start practising",
+      text: "For secondary school students: practise in a CBT-style screen with a timer, take full mock exams and a daily challenge, and see your estimated score.",
+      screen: `
+        <div class="rl-row between rv" ${d(.1)}><span class="rl-tag">JAMB MOCK · PHYSICS</span><b class="rl-pts">⏱️ 1:58:20</b></div>
+        <p class="rl-q rv" ${d(.3)}>A body moving in a circle at constant speed has…</p>
+        <div class="rl-opt rv" ${d(.5)}>A. no acceleration</div>
+        <div class="rl-opt rv rl-right" ${d(.6)}>B. an acceleration towards the centre</div>
+        <div class="rl-score rv" ${d(2.4)}><b class="rl-num" data-to="268" data-d="2.4">0</b><span>out of 400 · estimated UTME score</span></div>
+        <div class="rl-chips"><span class="rv" ${d(3.2)}>🔥 12-day streak</span><span class="rv" ${d(3.4)}>🎯 Target: 250 ✓</span></div>`,
+    },
+    {
       ico: "💬", title: "Your own AI tutor", href: "app.html#sample", go: "Ask the tutor",
       text: "Ask anything about your notes, by typing or with your voice, and get a clear answer.",
       screen: `
