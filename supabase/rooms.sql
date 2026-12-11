@@ -71,6 +71,25 @@ create table if not exists public.room_messages (
   hidden       boolean not null default false,
   created_at   timestamptz not null default now()
 );
+-- added later: lecturer badges, lecturer notices and quiz battles (the battle tables are in play.sql)
+alter table public.room_messages add column if not exists lecturer boolean not null default false;
+alter table public.room_messages add column if not exists battle_id bigint;
+alter table public.room_messages drop constraint if exists room_messages_kind_check;
+alter table public.room_messages add constraint room_messages_kind_check check (kind in ('msg', 'ai', 'set', 'battle', 'notice'));
+
+-- Verified lecturers (by school email, or added by the Study Buddy team). Each person sees only their own row.
+create table if not exists public.lecturers (
+  user_id    uuid primary key references auth.users on delete cascade,
+  school     text not null default '' check (char_length(school) <= 120),
+  how        text not null default 'admin' check (how in ('email', 'admin')),
+  created_at timestamptz not null default now()
+);
+alter table public.lecturers enable row level security;
+drop policy if exists "see own lecturer row" on public.lecturers;
+create policy "see own lecturer row" on public.lecturers for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.lecturers from anon, authenticated;
+grant select on public.lecturers to authenticated;
+
 create index if not exists room_messages_room on public.room_messages (room, id desc);
 create index if not exists room_messages_user on public.room_messages (user_id, created_at desc);
 
@@ -106,6 +125,22 @@ begin
       raise exception 'Choose a chat name first.' using errcode = 'P0001';
     end if;
     new.name := who;
+    new.lecturer := exists (select 1 from public.lecturers l where l.user_id = new.user_id);
+    -- quiz battles are announced only by battle_create() (play.sql)
+    if new.kind = 'battle' then
+      if current_setting('room.internal', true) is distinct from 'on' or new.battle_id is null then
+        raise exception 'Start a battle with the Quiz battle button.' using errcode = 'P0001';
+      end if;
+    else
+      new.battle_id := null;
+    end if;
+    -- notices: only verified lecturers, and they stay pinned for 60 days
+    if new.kind = 'notice' then
+      if not new.lecturer then
+        raise exception 'Only verified lecturers can post notices.' using errcode = 'P0001';
+      end if;
+      new.pinned_until := now() + interval '60 days';
+    end if;
     if (select count(*) from public.room_messages m where m.user_id = new.user_id and m.created_at > now() - interval '1 minute') >= 15 then
       raise exception 'You''re sending messages too fast. Wait a moment, then try again.' using errcode = 'P0001';
     end if;

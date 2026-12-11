@@ -1145,3 +1145,51 @@ test("local languages: explain in Pidgin, Yoruba, Igbo or Hausa", async () => {
   assert.equal((await ask("igbo")).status, 200);
   assert.equal((await ask("klingon")).status, 400);
 });
+
+test("quiz challenges, battles and lecturers: questions, timing and database rules", async () => {
+  const { toQuizQuestions, challengeText } = await import("../challenge.js");
+  const quiz = [
+    { question: " What is 2+2? ", options: ["3", "4", "5", "6"], answer_index: 1, explanation: "Add them." },
+    { question: "Broken", options: ["a", "b"], answer_index: 0 },
+    { question: "Sky colour?", options: ["Blue", "Red", "Green", "Pink"], answer_index: 0 },
+  ];
+  assert.deepEqual(toQuizQuestions(quiz), [
+    { q: "What is 2+2?", o: ["3", "4", "5", "6"], a: 1, e: "Add them." },
+    { q: "Sky colour?", o: ["Blue", "Red", "Green", "Pink"], a: 0 },
+  ]);
+  assert.equal(toQuizQuestions(quiz, 1).length, 1);
+  assert.deepEqual(toQuizQuestions(null), []);
+  assert.match(challengeText({ score: 80, title: "Cells", link: "https://x/app#c=1" }), /80%.*"Cells".*beat me.*https:\/\/x\/app#c=1/s);
+
+  const { phaseAt } = await import("../battle.js");
+  const b = { startsAt: 100_000, seconds: 20, n: 3 }; // 25 seconds per question with the 5-second reveal
+  assert.deepEqual(phaseAt(b, 90_000), { phase: "lobby", i: -1, left: 10 });
+  assert.deepEqual(phaseAt(b, 100_000), { phase: "question", i: 0, left: 20 });
+  assert.deepEqual(phaseAt(b, 122_000), { phase: "reveal", i: 0, left: 3 });
+  assert.deepEqual(phaseAt(b, 126_000), { phase: "question", i: 1, left: 19 });
+  assert.deepEqual(phaseAt(b, 175_000), { phase: "done", i: 2, left: 0 });
+
+  const { liveBattle } = await import("../rooms.js");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const at = (min) => new Date(now - min * 60_000).toISOString();
+  assert.equal(liveBattle([{ kind: "battle", battle_id: 1, created_at: at(10) }, { kind: "msg", created_at: at(1) }], now).battle_id, 1);
+  assert.equal(liveBattle([{ kind: "battle", battle_id: 1, created_at: at(45) }, { kind: "msg", created_at: at(1) }], now), null);
+  assert.equal(liveBattle([{ kind: "battle", battle_id: 1, created_at: at(5), deleted: true }], now), null);
+
+  const play = await readFile(new URL("../supabase/play.sql", import.meta.url), "utf8");
+  for (const t of ["quiz_challenges", "challenge_scores", "room_battles", "battle_players", "lecturer_requests"]) {
+    assert.match(play, new RegExp(`alter table public\\.${t} enable row level security`));
+    assert.match(play, new RegExp(`revoke all on public\\.${t} from anon, authenticated`));
+  }
+  // only the challenge page works without an account
+  const anonGrants = [...play.matchAll(/grant execute on function public\.(\w+)\([^)]*\) to anon/g)].map((m) => m[1]);
+  assert.deepEqual(anonGrants.sort(), ["challenge_get", "challenge_play"]);
+  // the battle state never sends the answer while a question is open
+  assert.match(play, /'answer', case when phase = 'reveal' then q -> 'a' end/);
+  assert.match(play, /'question', case when phase in \('question', 'reveal'\) then jsonb_build_object\('q', q -> 'q', 'o', q -> 'o'\) end/);
+
+  const rooms = await readFile(new URL("../supabase/rooms.sql", import.meta.url), "utf8");
+  assert.match(rooms, /check \(kind in \('msg', 'ai', 'set', 'battle', 'notice'\)\)/);
+  assert.match(rooms, /Only verified lecturers can post notices/);
+  assert.doesNotMatch(rooms, /grant[^;]*(insert|update)[^;]*on public\.lecturers/i);
+});

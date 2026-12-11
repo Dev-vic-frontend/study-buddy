@@ -214,8 +214,10 @@ export async function rest(path, {
   method = "GET", body, prefer,
   offline = "Couldn't reach your saved study sets. Check your internet connection.",
   failed = "Couldn't save or load your study sets. Please try again.",
+  anon = false, // true: works without an account too (for public functions such as quiz challenges)
 } = {}) {
-  const token = await getToken();
+  if (!cfg) throw new Error(offline);
+  const token = (await getToken()) || (anon ? cfg.key : null);
   if (!token) throw new Error("Please sign in first.");
   let res;
   try {

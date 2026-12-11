@@ -18,6 +18,7 @@ import { LecturePage } from "./lecture.js";
 import { SummaryViews } from "./sumviews.js";
 import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
+import { shareChallenge, ChallengePage } from "./challenge.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -36,7 +37,7 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   if (view !== "rooms") roomsPage?.hide();
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
   markNav(view);
@@ -1504,6 +1505,7 @@ const quiz = {
       ring,
       el("h2", { textContent: `${pct}%: ${msg}` }),
       el("div", { className: "hero-actions", style: "justify-content:center" }, ...(wrong.length ? [retry, retake] : [retake])),
+      full ? el("div", { className: "ch-after" }, el("span", { textContent: `Think your friends can beat ${pct}%?` }), challengeBtn(pct)) : "",
       el("div", { className: "review" }, ...review)));
     // animate the ring filling up
     let p = 0;
@@ -2082,6 +2084,40 @@ const chatLang = () => $("chat-lang").value;
 $("chat-lang").value = ["english", "pidgin", "yoruba", "igbo", "hausa"].includes(localStorage.getItem("sb-chat-lang")) ? localStorage.getItem("sb-chat-lang") : "english";
 $("chat-lang").addEventListener("change", () => localStorage.setItem("sb-chat-lang", chatLang()));
 
+/* ---------------- quiz challenges on WhatsApp ---------------- */
+function challengeFriends(score) {
+  const s = state;
+  return shareChallenge({
+    rest: auth.rest,
+    signedIn: () => Boolean(auth.user()),
+    signIn: () => openAuth("signup", "Create a free account to challenge your friends. They can play without one."),
+    myChatName: async () => (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "",
+    toast, title: s.title || "Quiz", quiz: s.set.quiz, score,
+    cache: { get: () => s.challenge, set: (c) => { s.challenge = c; if (state === s) save(); } },
+  });
+}
+function challengeBtn(score) {
+  const b = el("button", { type: "button", className: "btn ch-btn", textContent: "📲 Challenge friends on WhatsApp" });
+  b.addEventListener("click", () => challengeFriends(score));
+  return b;
+}
+$("quiz-challenge").addEventListener("click", () => {
+  if (state?.best == null) return toast("Take the quiz first, so your friends have a score to beat!", "✅");
+  challengeFriends(state.best);
+});
+const challengePage = new ChallengePage($("view-play"), {
+  rest: auth.rest, renderMath, toast, confetti,
+  onStart: () => { history.replaceState(null, "", location.pathname); state?.set ? openStudy() : show("upload"); },
+});
+function openChallenge(id) {
+  show("play");
+  ready.then(() => challengePage.show(id));
+}
+addEventListener("hashchange", () => {
+  const m = location.hash.match(/^#c=([0-9a-f-]{36})$/i);
+  if (m) openChallenge(m[1]);
+});
+
 /* ---------------- class chat rooms ---------------- */
 let beforeRooms = "upload";
 var roomsPage = new RoomsPage($("view-rooms"), {
@@ -2090,6 +2126,9 @@ var roomsPage = new RoomsPage($("view-rooms"), {
   loadCatalogue: () => cgpaCatalogue(),
   toast: (msg) => toast(msg, "💬"),
   readPaper: (files, topics) => readPastPaper(files, topics),
+  renderMath, confetti,
+  openLecturer: () => openLecturer(),
+  async loadQuiz(id) { return (await library.open(id)).set?.quiz || []; },
   async listSets() {
     await ready;
     return (await library.list()).map((r) => ({ id: r.id, title: r.title }));
@@ -2152,13 +2191,15 @@ $("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.titl
 if (!localStorage.getItem("sb-chat-seen")) {
   $("chat-new").hidden = false;
   $("bn-chat-new").hidden = false;
-  if (location.hash !== "#rooms") setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
+  if (location.hash !== "#rooms" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
 }
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
-if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
+const challengeId = location.hash.match(/^#c=([0-9a-f-]{36})$/i)?.[1];
+if (challengeId) openChallenge(challengeId); // a friend's quiz challenge link
+else if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
 else if (location.hash === "#rooms") openRooms(); // the installed app's shortcut

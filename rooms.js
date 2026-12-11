@@ -2,6 +2,8 @@
 // Messages live in Supabase (supabase/rooms.sql). New messages are checked every few seconds while a room is open.
 import * as auth from "./auth.js";
 import { renderMarkdown } from "./markdown.js";
+import { Battle } from "./battle.js";
+import { toQuizQuestions } from "./challenge.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -49,6 +51,16 @@ export function chatContext(msgs, max = 12000) {
  * year, however many papers or questions), from the past papers classmates added.
  * Returns { years: [sorted], topics: [{ topic, years, count, questions, share, recent }] }, most frequent first.
  */
+/** The newest battle announced in the last 30 minutes that isn't known to be over, or null. */
+export function liveBattle(msgs, now = Date.now(), ended = new Set()) {
+  for (let k = msgs.length - 1; k >= 0; k--) {
+    const m = msgs[k];
+    if (now - new Date(m.created_at).getTime() > 30 * 60_000) break;
+    if (m.kind === "battle" && m.battle_id && !m.deleted) return ended.has(m.battle_id) ? null : m;
+  }
+  return null;
+}
+
 export function topicStats(papers) {
   const years = [...new Set(papers.map((p) => p.year))].sort((a, b) => a - b);
   const byKey = new Map();
@@ -319,10 +331,18 @@ export class RoomsPage {
       predBtn.setAttribute("aria-expanded", String(open));
       if (open) this.loadPredictor();
     });
+    const battleBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "⚔️ Quiz battle" });
+    battleBtn.addEventListener("click", () => this.battleDialog());
+    const lectBtn = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "🎓 Lecturer" });
+    lectBtn.addEventListener("click", () => this.lecturerDialog());
+    this.battleBar = el("div", { className: "bt-live", hidden: true });
+    this.matBox = el("div", { className: "rm-mats", hidden: true });
     this.root.replaceChildren(el("div", { className: "rm-room-head" }, back,
-      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: `${this.s.school} · everyone at your school taking ${code}` })),
-      predBtn),
+      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: `${this.s.school} · everyone at your school taking ${code}` }))),
+    el("div", { className: "rm-tools-row" }, predBtn, battleBtn, lectBtn),
     this.predBox,
+    this.battleBar,
+    this.matBox,
     el("div", { className: "card rm-chat" }, this.pinBox, this.listBox, this.composer));
     this.listBox.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Loading messages…"));
     try {
@@ -333,6 +353,8 @@ export class RoomsPage {
       this.more = rows.length === PAGE;
       this.msgs = rows.reverse();
       await this.loadPins();
+      this.loadMaterials();
+      if (this.lecturer == null) db(`lecturers?user_id=eq.${enc(this.me)}&select=user_id`).then((r) => { this.lecturer = r.length > 0; }).catch(() => {});
     } catch (e) {
       this.listBox.replaceChildren(this.errorCard(e, () => this.openRoom(code)));
       return;
@@ -466,6 +488,201 @@ export class RoomsPage {
     });
   }
 
+  /* ---------- quiz battles ---------- */
+  drawBattleBar() {
+    if (!this.battleBar) return;
+    this.endedBattles ||= new Set();
+    const m = liveBattle(this.msgs, Date.now(), this.endedBattles);
+    this.battleBar.hidden = !m;
+    if (!m) return;
+    // ask the database now and then whether it's over (then the bar goes away)
+    if (!this.battleChecked || Date.now() - this.battleChecked > 20_000) {
+      this.battleChecked = Date.now();
+      db("rpc/battle_state", { method: "POST", body: { b: m.battle_id } })
+        .then((s) => { if (s.phase === "done") { this.endedBattles.add(m.battle_id); this.drawBattleBar(); } }).catch(() => {});
+    }
+    const go = el("button", { type: "button", className: "btn btn-sm", textContent: "Join now" });
+    go.addEventListener("click", () => this.openBattle(m.battle_id));
+    this.battleBar.replaceChildren(el("span", { className: "bt-live-dot", ariaHidden: "true" }),
+      el("span", { className: "bt-live-txt" }, el("b", { textContent: "Quiz battle on! " }), m.body.replace(/^⚔️\s*Quiz battle:\s*/, "")), go);
+  }
+
+  openBattle(id) {
+    const room = this.room;
+    const b = new Battle({
+      id, toast: this.o.toast, renderMath: this.o.renderMath, confetti: this.o.confetti,
+      rpc: (name, args) => db(`rpc/${name}`, { method: "POST", body: args }),
+      // the host posts the results in the chat once
+      onDone: (s) => {
+        (this.endedBattles ||= new Set()).add(id);
+        this.drawBattleBar();
+        const key = `sb-battle-${id}`;
+        if (!s.host_me || localStorage.getItem(key) || !s.board.length) return;
+        localStorage.setItem(key, "1");
+        const top = s.board.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name} (${x.score.toLocaleString("en-NG")})`).join("  ");
+        db("room_messages?select=*", { method: "POST", prefer: "return=representation", body: { room, body: `🏆 Results of the quiz battle "${s.title}": ${top}. ${s.players} played. Well done, everyone!` } })
+          .then((rows) => { if (room === this.room) { this.merge(rows); this.draw(true); } }).catch(() => {});
+      },
+    });
+    b.open();
+  }
+
+  async battleDialog() {
+    const dlg = el("dialog", { className: "xp-dlg rm-share bt-new" });
+    const close = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "Cancel" });
+    close.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => dlg.remove());
+    const box = el("div", { className: "rm-share-list" }, el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), " Loading your study sets…"));
+    dlg.append(el("h2", { textContent: "⚔️ Start a quiz battle" }),
+      el("p", { className: "cg-sub", textContent: `Everyone in ${this.code} answers the same questions at the same time. Fast right answers win the most points. Pick the study set to use its quiz:` }),
+      box, el("div", { className: "rm-share-btns" }, close));
+    document.body.append(dlg);
+    dlg.showModal();
+    let sets;
+    try {
+      sets = await this.o.listSets();
+    } catch (e) {
+      box.replaceChildren(el("p", { className: "xm-err", textContent: `⚠️ ${e.message}` }));
+      return;
+    }
+    if (!sets.length) { box.replaceChildren(el("p", { textContent: "You have no saved study sets yet. Make one from your notes first: its quiz becomes the battle." })); return; }
+    box.replaceChildren(...sets.map((s) => {
+      const b = el("button", { type: "button", className: "rm-share-item", textContent: s.title });
+      b.addEventListener("click", () => this.battleSetup(dlg, box, s));
+      return b;
+    }));
+  }
+
+  async battleSetup(dlg, box, set) {
+    box.replaceChildren(el("p", { className: "xp-wait" }, el("span", { className: "sv-spin sv-spin-sm", ariaHidden: "true" }), ` Loading the quiz of “${set.title}”…`));
+    let qs;
+    try {
+      qs = toQuizQuestions((await this.o.loadQuiz(set.id)) || [], 15);
+    } catch (e) {
+      box.replaceChildren(el("p", { className: "xm-err", textContent: `⚠️ ${e.message}` }));
+      return;
+    }
+    if (qs.length < 3) { box.replaceChildren(el("p", { textContent: "This study set's quiz has fewer than 3 questions. Pick another one." })); return; }
+    const pick = (label, opts, value) => {
+      const s = el("select", { className: "cg-input" }, ...opts.map(([v, t]) => el("option", { value: v, textContent: t, selected: v === value })));
+      return [el("label", { className: "cg-field" }, el("span", { textContent: label }), s), s];
+    };
+    const counts = [5, 10, 15].filter((n) => n < qs.length).concat(qs.length).filter((v, i, a) => a.indexOf(v) === i && v >= 3);
+    const [countF, count] = pick("Questions", counts.map((n) => [String(n), `${n} questions`]), String(Math.min(10, qs.length)));
+    const [secsF, secs] = pick("Time for each question", [["15", "15 seconds"], ["20", "20 seconds"], ["30", "30 seconds"]], "20");
+    const [delayF, delay] = pick("Starts in", [["30", "30 seconds"], ["60", "1 minute"], ["120", "2 minutes"], ["300", "5 minutes"]], "60");
+    const start = el("button", { type: "button", className: "btn", textContent: "⚔️ Start the battle" });
+    const err = el("p", { className: "xm-err", role: "alert", hidden: true });
+    box.replaceChildren(el("p", {}, "Quiz: ", el("b", { textContent: set.title })), el("div", { className: "bt-opts" }, countF, secsF, delayF), start, err,
+      el("p", { className: "sv-note", textContent: "Everyone in the room sees the battle and can join until it ends. Shuffle-free: the questions come in the quiz's order." }));
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      err.hidden = true;
+      try {
+        const id = await db("rpc/battle_create", { method: "POST", body: {
+          p_room: this.room, p_title: set.title.slice(0, 200), p_questions: qs.slice(0, Number(count.value)), p_seconds: Number(secs.value), p_delay: Number(delay.value) } });
+        dlg.close();
+        await this.refreshNow();
+        this.openBattle(id);
+      } catch (e) {
+        err.textContent = `⚠️ ${e.message}`;
+        err.hidden = false;
+        start.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- the lecturer corner ---------- */
+  async loadMaterials() {
+    const room = this.room;
+    try {
+      const rows = await db(`room_messages?room=eq.${enc(room)}&kind=eq.set&lecturer=is.true&deleted=is.false&hidden=is.false&set_id=not.is.null&select=id,body,set_id,name&order=id.desc&limit=8`);
+      if (room !== this.room) return;
+      this.matBox.hidden = !rows.length;
+      this.matBox.replaceChildren(el("div", { className: "rm-mats-h" }, "📚 ", el("b", { textContent: "Course materials from your lecturer" })),
+        el("div", { className: "rm-mats-list" }, ...rows.map((m) => {
+          const b = el("button", { type: "button", className: "rm-mat", title: `Shared by ${m.name}. Tap to add it to your study sets.` }, el("span", { textContent: m.body }), el("small", { textContent: "＋ Add" }));
+          b.addEventListener("click", () => this.o.openShared(m.set_id, b));
+          return b;
+        })));
+    } catch { /* the room still works without it */ }
+  }
+
+  lecturerDialog() {
+    const dlg = el("dialog", { className: "xp-dlg rm-share lt-dlg" });
+    const close = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "Close" });
+    close.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => dlg.remove());
+    const box = el("div", { className: "lt-box" });
+    dlg.append(el("h2", { textContent: "🎓 Lecturer corner" }), box, el("div", { className: "rm-share-btns" }, close));
+    document.body.append(dlg);
+    dlg.showModal();
+    if (this.lecturer) this.lecturerTools(box, dlg); else this.lecturerVerify(box, dlg);
+  }
+
+  lecturerTools(box, dlg) {
+    const text = el("textarea", { className: "rm-input", rows: 4, maxLength: MAX_LEN, placeholder: "e.g. The CSC 201 test is on Monday 10am in LT2. Bring your calculators.", ariaLabel: "Notice" });
+    const post = el("button", { type: "button", className: "btn", textContent: "📢 Post the notice" });
+    post.addEventListener("click", async () => {
+      if (!text.value.trim()) return text.focus();
+      post.disabled = true;
+      try {
+        const rows = await db("room_messages?select=*", { method: "POST", prefer: "return=representation", body: { room: this.room, kind: "notice", body: text.value.trim() } });
+        this.merge(rows);
+        await this.loadPins();
+        this.draw(true);
+        dlg.close();
+        this.o.toast("Notice posted and pinned for 60 days.");
+      } catch (e) {
+        this.o.toast(e.message);
+        post.disabled = false;
+      }
+    });
+    const share = el("button", { type: "button", className: "btn btn-ghost", textContent: "📚 Share course notes as a study set" });
+    share.addEventListener("click", () => { dlg.close(); this.shareDialog(); });
+    const write = el("button", { type: "button", className: "btn btn-ghost", textContent: "✍️ Write a lecture note with AI first" });
+    write.addEventListener("click", () => { dlg.close(); this.o.openLecturer?.(); });
+    const battle = el("button", { type: "button", className: "btn btn-ghost", textContent: "⚔️ Run a quiz battle for the class" });
+    battle.addEventListener("click", () => { dlg.close(); this.battleDialog(); });
+    box.replaceChildren(
+      el("p", { className: "lt-ok", textContent: `✅ You're a verified lecturer. Your messages in ${this.code} show a 🎓 Lecturer badge.` }),
+      el("h3", { textContent: "Post a notice to the class" }),
+      el("p", { className: "cg-sub", textContent: "It stays pinned at the top of the room for 60 days." }),
+      text, post,
+      el("h3", { textContent: "Course materials" }),
+      el("p", { className: "cg-sub", textContent: "Upload your notes in Study Buddy once. Share the study set here and every student gets the summary, flashcards and quiz. It also appears on the room's “Course materials” shelf." }),
+      el("div", { className: "lt-btns" }, share, write, battle));
+  }
+
+  lecturerVerify(box, dlg) {
+    const school = el("input", { className: "cg-input", maxLength: 120, value: this.s.school || "", ariaLabel: "Your school" });
+    const note = el("textarea", { className: "rm-input", rows: 3, maxLength: 500, placeholder: "e.g. Dr. A. Okafor, Department of Computer Science. I teach CSC 201.", ariaLabel: "About you" });
+    const go = el("button", { type: "button", className: "btn", textContent: "Verify me" });
+    const out = el("div", { ariaLive: "polite" });
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      try {
+        const r = await db("rpc/lecturer_claim", { method: "POST", body: { p_school: school.value.trim(), p_note: note.value.trim() } });
+        if (r === "verified") {
+          this.lecturer = true;
+          this.o.toast("You're verified! Welcome, lecturer. 🎓");
+          this.lecturerTools(box, dlg);
+          return;
+        }
+        out.replaceChildren(el("p", { className: "lt-wait", textContent: "📨 Thanks! Your account's email isn't a staff school email, so the Study Buddy team will check your details by hand. Until then you can chat like everyone else." }));
+      } catch (e) {
+        out.replaceChildren(el("p", { className: "xm-err", textContent: `⚠️ ${e.message}` }));
+        go.disabled = false;
+      }
+    });
+    box.replaceChildren(
+      el("p", { textContent: "Lecturers get a 🎓 badge, can post notices that stay pinned, and can put course materials on the room's shelf for every student." }),
+      el("p", { className: "cg-sub" }, "The quickest way: sign in with your ", el("b", { textContent: "staff school email" }), " (like name@unilag.edu.ng) and confirm it. Then tap Verify me. Otherwise, tell us who you are and we'll check by hand."),
+      el("label", { className: "cg-field" }, el("span", { textContent: "Your school" }), school),
+      el("label", { className: "cg-field" }, el("span", { textContent: "Your name, department and the courses you teach (only if your email isn't a staff email)" }), note),
+      go, out);
+  }
+
   async loadPins() {
     this.pins = await db(`room_messages?room=eq.${enc(this.room)}&pinned_until=gt.${enc(new Date().toISOString())}&select=*&order=id.desc&limit=3`);
     this.drawPins();
@@ -494,6 +711,7 @@ export class RoomsPage {
         const cut = this.msgs.at(-Math.min(PAGE, this.msgs.length)).id;
         this.msgs = [...this.msgs.filter((m) => m.id < cut), ...recent];
         await this.loadPins();
+        this.loadMaterials();
         changed = true;
       }
       if (changed) this.draw();
@@ -510,6 +728,7 @@ export class RoomsPage {
 
   /** Redraws the messages, keeping the reader's place unless they were at the bottom. */
   draw(toBottom = false) {
+    this.drawBattleBar();
     const box = this.listBox;
     const atBottom = toBottom || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     const byId = new Map(this.msgs.map((m) => [m.id, m]));
@@ -551,7 +770,8 @@ export class RoomsPage {
     const pins = (this.pins || []).filter((m) => !this.s.blocked.includes(m.user_id));
     this.pinBox.hidden = !pins.length;
     this.pinBox.replaceChildren(...pins.map((m) => {
-      const b = el("button", { type: "button", className: "rm-pin" }, el("span", { textContent: "📌" }), el("span", { className: "rm-pin-txt" }, el("b", { textContent: `${m.name}: ` }), m.body));
+      const notice = m.kind === "notice";
+      const b = el("button", { type: "button", className: `rm-pin${notice ? " rm-pin-notice" : ""}` }, el("span", { textContent: notice ? "📢" : "📌" }), el("span", { className: "rm-pin-txt" }, el("b", { textContent: `${notice ? "Lecturer " : ""}${m.name}: ` }), m.body));
       b.addEventListener("click", () => this.jump(m.id));
       return b;
     }));
@@ -572,6 +792,7 @@ export class RoomsPage {
     node.dataset.id = m.id;
     const meta = el("div", { className: "rm-meta" },
       el("b", { textContent: ai ? "🤖 Study Buddy" : m.name }),
+      m.lecturer && !ai ? el("span", { className: "rm-badge rm-lect", textContent: "🎓 Lecturer", title: "A verified lecturer" }) : "",
       ai ? el("span", { className: "rm-sub", textContent: `AI answer for ${m.name}` }) : "",
       el("time", { dateTime: m.created_at, textContent: when(m.created_at) }));
     if (m.answer_id && !m.deleted) {
@@ -598,6 +819,15 @@ export class RoomsPage {
       const body = el("div", { className: "rm-body md" });
       body.innerHTML = renderMarkdown(m.body);
       node.append(body, el("p", { className: "rm-ai-note", textContent: "AI can make mistakes. Check important facts with your lecturer or textbook." }));
+    } else if (m.kind === "notice") {
+      node.classList.add("rm-notice");
+      node.append(el("div", { className: "rm-notice-tag", textContent: "📢 Notice from your lecturer" }), el("p", { className: "rm-body", textContent: m.body }));
+    } else if (m.kind === "battle") {
+      const go = el("button", { type: "button", className: "btn btn-sm", textContent: "⚔️ Open the battle" });
+      go.addEventListener("click", () => this.openBattle(m.battle_id));
+      node.classList.add("rm-battle-msg");
+      node.append(el("div", { className: "rm-set" }, el("span", { className: "rm-set-ico", textContent: "⚔️" }),
+        el("span", {}, el("b", { textContent: m.body.replace(/^⚔️\s*/, "") }), el("small", { textContent: `Started by ${m.name} · everyone in the room can join` })), go));
     } else if (m.kind === "set") {
       const open = el("button", { type: "button", className: "btn btn-sm", textContent: "Add to my study sets" });
       open.addEventListener("click", () => this.o.openShared(m.set_id, open));
