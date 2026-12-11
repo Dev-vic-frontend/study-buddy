@@ -108,6 +108,7 @@ end $$;
 /** Marks a player's answers (one pick per question, -1 for none) and keeps their best score. Works without an account. */
 create or replace function public.challenge_play(cid uuid, player text, picks int[])
 returns jsonb language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
 declare
   c public.quiz_challenges;
   nm text := public.play_name(player);
