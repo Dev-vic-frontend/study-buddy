@@ -1259,3 +1259,59 @@ test("exam prep: practice questions, marking, grades, mock shapes, calculator an
   assert.equal(p.daysLeft("", today), null);
   assert.ok(subs.includes(p.focusSubject(subs, today)));
 });
+
+test("scholarships: the list is well formed, status and filters, essay feedback", async () => {
+  const d = JSON.parse(await readFile(new URL("../data/scholarships.json", import.meta.url), "utf8"));
+  assert.match(d.checked, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(d.items.length >= 10);
+  const ids = new Set();
+  for (const s of d.items) {
+    assert.ok(s.id && !ids.has(s.id), `duplicate or missing id: ${s.id}`);
+    ids.add(s.id);
+    assert.ok(["secondary", "undergraduate", "masters"].includes(s.level), s.id);
+    assert.ok(["open", "closed", "unknown", "upcoming"].includes(s.status), s.id);
+    if (s.status === "upcoming") assert.match(s.opensOn, /^\d{4}-\d{2}-\d{2}$/, s.id);
+    assert.ok(s.name && s.provider && s.gives, s.id);
+    assert.match(s.url, /^https:\/\//, s.id);
+    assert.ok(s.deadline == null || /^\d{4}-\d{2}-\d{2}$/.test(s.deadline), s.id);
+    assert.match(s.checked, /^\d{4}-\d{2}-\d{2}$/, s.id);
+    assert.ok(Array.isArray(s.eligibility) && Array.isArray(s.fields), s.id);
+  }
+
+  const sc = await import("../scholar.js");
+  const today = new Date(2026, 11, 11, 12);
+  assert.equal(sc.daysTo("2026-12-25", today), 14);
+  assert.equal(sc.statusOf({ status: "open", deadline: "2026-12-20" }, today).tone, "soon");
+  assert.equal(sc.statusOf({ status: "open", deadline: "2027-02-01" }, today).tone, "open");
+  assert.equal(sc.statusOf({ status: "open", deadline: "2026-12-01", opens: "Usually August" }, today).open, false); // past deadline: closed whatever the list says
+  assert.equal(sc.statusOf({ status: "unknown" }, today).tone, "unknown");
+  assert.equal(sc.statusOf({ status: "upcoming", opensOn: "2027-02-08", deadline: "2027-02-24" }, today).tone, "upcoming");
+  assert.equal(sc.statusOf({ status: "upcoming", opensOn: "2027-02-08", deadline: "2027-02-24" }, new Date(2027, 1, 10)).open, true);
+  const items = [
+    { id: "a", name: "Alpha", provider: "P", level: "masters", status: "closed", fields: ["Any"], eligibility: [], where: "UK" },
+    { id: "b", name: "Beta", provider: "Shell", level: "undergraduate", status: "open", deadline: "2027-01-30", fields: ["Engineering"], eligibility: [] },
+    { id: "c", name: "Gamma", provider: "Q", level: "undergraduate", status: "open", deadline: "2026-12-20", fields: ["Any"], eligibility: [] },
+  ];
+  assert.deepEqual(sc.filterScholarships(items, {}, today).map((s) => s.id), ["c", "b", "a"]); // open first, soonest deadline first
+  assert.deepEqual(sc.filterScholarships(items, { openOnly: true, level: "masters" }, today), []);
+  assert.deepEqual(sc.filterScholarships(items, { q: "engineering shell" }, today).map((s) => s.id), ["b"]);
+  assert.equal(sc.safeUrl("javascript:alert(1)"), null);
+  assert.equal(sc.safeUrl("http://example.com"), null);
+
+  // essay feedback: demo, checks, and cleaning (wording fixes must quote the essay)
+  const { POST } = await import("../api/questions.js");
+  const { cleanEssay } = await import("../api/_essay.js");
+  const essay = "I am a student who loves engineering. I lead the science club at my school and we built a solar charger.\n\nI want to study at university and help my community with clean power. ".repeat(3);
+  const r = await POST(post({ mode: "essay", essay, level: "undergraduate" }));
+  assert.equal(r.status, 200);
+  const f = (await r.json()).feedback;
+  assert.ok(f.demo && f.improve.length >= 1);
+  assert.equal((await POST(post({ mode: "essay", essay: "too short" }))).status, 400);
+  assert.equal((await POST(post({ mode: "essay", essay, level: "phd" }))).status, 400);
+  const c = cleanEssay({ overall: "Good start.", rating: "Excellent!", strengths: ["Clear goal"], improve: [{ point: "P", how: "H" }, { point: "" }],
+    edits: [{ original: "who loves engineering", better: "who is passionate about engineering" }, { original: "not in the essay", better: "x" }], checklist: ["Check the word limit"] }, essay);
+  assert.equal(c.rating, "Getting there");
+  assert.equal(c.improve.length, 1);
+  assert.deepEqual(c.edits.map((e) => e.original), ["who loves engineering"]);
+  assert.equal(cleanEssay({ overall: "x", improve: [] }, essay), null);
+});

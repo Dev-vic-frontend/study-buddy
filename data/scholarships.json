@@ -1,0 +1,541 @@
+{
+ "checked": "2026-12-11",
+ "items": [
+  {
+   "id": "uwc-nigeria-national-committee",
+   "name": "UWC Nigerian National Committee Selection (UWC Scholarship)",
+   "provider": "UWC Nigerian National Committee",
+   "level": "secondary",
+   "where": "UWC schools and colleges worldwide",
+   "fields": [
+    "Any"
+   ],
+   "gives": "A nomination to a UWC school for the last two years of secondary education; placements may be fully or partially funded based on demonstrated need.",
+   "eligibility": [
+    "Nigerian citizen (living anywhere in the world)",
+    "Aged 16 or 17 by September 2027 (born 2 September 2009 to 1 September 2011)",
+    "Strong academic record with SSCE/NECO, GCE O Levels, IGCSE or equivalent (exceptional SS3 students may apply with SS1-SS2 records)"
+   ],
+   "url": "https://www.ng.uwc.org/how-to-apply",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Usually July-October (2027 cycle ran 13 July to 30 October 2026)",
+   "note": "Nomination is not itself a scholarship offer; funding is confirmed after a financial needs assessment. Application fee: N25,000 (N5,000 for nominated public school students), non-refundable.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "african-leadership-academy",
+   "name": "African Leadership Academy Admission with Financial Aid",
+   "provider": "African Leadership Academy",
+   "level": "secondary",
+   "where": "South Africa",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Need-based scholarships for admitted students towards the all-inclusive fees (tuition, accommodation, meals, uniforms); 97% of students receive financial assistance.",
+   "eligibility": [
+    "Born on or after 1 September 2007 (for 2027 entry)",
+    "Open to young people from any African country, including Nigeria",
+    "Aid amount is set after admission, based on family financial means"
+   ],
+   "url": "https://www.africanleadershipacademy.org/apply/",
+   "status": "open",
+   "deadline": "2027-01-15",
+   "opens": null,
+   "note": "Two-year pre-university programme. Early Decision closed 15 October 2026; Regular Decision closes 15 January 2027, results April 2027.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "midwestern-jv-secondary-school-award",
+   "name": "Midwestern JV Secondary School Community Award",
+   "provider": "Midwestern Oil & Gas Company Limited and SunTrust Atlantic Energies (JV)",
+   "level": "secondary",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Secondary school scholarship award for JSS1 and JSS2 students; the official page does not state the amount.",
+   "eligibility": [
+    "JSS1 or JSS2 student with an admission letter to a Nigerian secondary school",
+    "From the company's host communities (identification letter signed by a Board of Trustees member required)",
+    "Last primary school result or JSS1 result and birth certificate"
+   ],
+   "url": "https://recruitment.dragnet-solutions.com/midwestern/",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Last cycle (2026/2027) closed 19 April 2026",
+   "note": "Only for students from host communities. The same scheme also has university awards (host communities and Delta State indigenes). Page text mixes 2025/2026 and 2026/2027 labels.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "nestle-nigeria-community-scholarship",
+   "name": "Nestle Nigeria Community Scholarship Programme",
+   "provider": "Nestle Nigeria Plc",
+   "level": "secondary",
+   "where": "Nigeria",
+   "fields": [
+    "Science",
+    "Technology"
+   ],
+   "gives": "Scholarship for science students in Nestle host communities, covering school costs such as tuition, accommodation, uniforms and books.",
+   "eligibility": [
+    "SS1 science student with at least five credit passes in BECE (secondary category)",
+    "Also open to 100-level science/technical students with UTME 200+ (tertiary category)",
+    "Must be from host communities: Agbara, Sagamu or Abaji"
+   ],
+   "url": "https://www.nestle-cwa.com/en/media/pressreleases/allpressreleases/nestl%C3%A9-nigeria-reaffirms-commitment-future-young-nigerians-community",
+   "status": "closed",
+   "deadline": null,
+   "opens": "2026/2027 round closed 28 August 2026; the 2024 round ran 5 November to 8 December 2024",
+   "note": "Only for host communities. Official Nestle site blocked automated reading during this check; 2026/2027 details are from a ThisDay newspaper report of the official announcement. Verify on Nestle Nigeria channels.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "nlng-undergraduate-scholarship",
+   "name": "NLNG Undergraduate Scholarship Scheme (UGSS) 2026/2027",
+   "provider": "Nigeria LNG Limited (NLNG)",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Undergraduate scholarship for first-year students; the application page does not state the award value.",
+   "eligibility": [
+    "Nigerian citizen living in Nigeria, aged 16-25",
+    "Full-time first-year student (2026/2027) at a federal or state university",
+    "Five O-Level credits incl. English and Maths in one sitting, and 2026 UTME score of 200+",
+    "Not holding another scholarship; not a relative of NLNG staff"
+   ],
+   "url": "https://nlngscholarships.smapply.io/prog/ugss",
+   "status": "open",
+   "deadline": "2026-12-31",
+   "opens": null,
+   "note": "Opened 30 November 2026, closes 31 December 2026 at 11:59 PM WAT. Free to apply; apply only on the official portal. Shortlisted candidates take an online proctored test.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "nnpc-totalenergies-national-merit",
+   "name": "NNPC Limited / TotalEnergies National Merit Scholarship Scheme (NMSS)",
+   "provider": "NNPC Limited / TotalEnergies EP Nigeria",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Annual grant from the award year until the end of the undergraduate programme.",
+   "eligibility": [
+    "Nigerian full-time undergraduate at an NUC-accredited Nigerian university",
+    "100 or 200 level at the time of application",
+    "UTME score of at least 200; 200-level students need CGPA of at least 2.5/5.0",
+    "Not a current beneficiary of a similar oil and gas scholarship"
+   ],
+   "url": "https://csr-ngscholarship.totalenergies.com/scholarships/nmss",
+   "status": "unknown",
+   "deadline": null,
+   "opens": "Usually November-December (2026/2027 session opened 10 November 2026)",
+   "note": "Official portal shows conflicting closing dates for 2026/2027: 7 December 2026 on the scheme page and 16 December 2026 on the homepage. The portal could not be read directly during this check (certificate error); details come from the official portal's indexed text. Free to apply.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "nnpc-chevron-jv-national-university",
+   "name": "NNPC Limited / Chevron JV National University Scholarship Awards",
+   "provider": "Chevron Nigeria Limited (operator of NNPCL/CNL JV)",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Accountancy",
+    "Agricultural Science",
+    "Architecture",
+    "Business Administration/Economics",
+    "Computer Science",
+    "Environmental Studies/Surveying",
+    "Geology/Geophysics",
+    "Law",
+    "Mass Communication",
+    "Engineering",
+    "Dentistry",
+    "Pharmacy",
+    "Medicine"
+   ],
+   "gives": "Fully funded undergraduate scholarship (amount not stated on the page).",
+   "eligibility": [
+    "Full-time 200-level student at an accredited Nigerian university",
+    "CGPA of at least 3.5/5.0 and six O-Level credits in one sitting",
+    "Special Needs category (blind/visually impaired): CGPA 2.5/5.0 and five credits",
+    "Agbami scholarship applicants are not eligible"
+   ],
+   "url": "https://candidate.scholastica.ng/schemes/2026CNLawards",
+   "status": "closed",
+   "deadline": null,
+   "opens": "2026 cycle closed 30 June 2026; next dates not announced",
+   "note": "Selection includes a computer-based test. Do not pay any fee; Chevron does not use agents.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "mtn-foundation-science-technology",
+   "name": "MTN Foundation Science and Technology Scholarship (MTNF STS)",
+   "provider": "MTN Foundation",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Science",
+    "Technology",
+    "Medicine"
+   ],
+   "gives": "N300,000 until graduation, subject to grade and upskilling requirements.",
+   "eligibility": [
+    "Nigerian student in a public university, polytechnic or college of education",
+    "300-level science/technology students or 400-level medical students",
+    "CGPA 3.5/5.0 or 3.0/4.0 (polytechnics: OND upper credit plus HND admission)"
+   ],
+   "url": "https://www.mtn.ng/scholarships/",
+   "status": "closed",
+   "deadline": null,
+   "opens": null,
+   "note": "The official application form says submission is closed. 2026 edition dates are not shown on the official page.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "mtn-foundation-blind-students",
+   "name": "MTN Foundation Scholarship for Blind Students (MTNF SBS)",
+   "provider": "MTN Foundation",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "N300,000 annually until graduation, if academic standards are met.",
+   "eligibility": [
+    "Blind student at 200 or 300 level in a public university, polytechnic or college of education",
+    "Any course (Law students may apply only at 300 level)",
+    "CGPA of at least 2.5 (polytechnics: OND 2.0 plus HND admission)"
+   ],
+   "url": "https://www.mtn.ng/scholarships/",
+   "status": "closed",
+   "deadline": null,
+   "opens": null,
+   "note": "The official MTN scholarship form says submission is closed. 2026 edition dates are not shown on the official page.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "jim-ovia-scholarship",
+   "name": "Jim Ovia Foundation Scholarship",
+   "provider": "Jim Ovia Foundation",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "N250,000 per year, renewable for the rest of the degree if the beneficiary reapplies and passes screening.",
+   "eligibility": [
+    "Nigerian citizen and resident",
+    "Matriculated full-time university undergraduate (Masters and PhD not eligible)",
+    "Academically qualified but economically disadvantaged"
+   ],
+   "url": "https://jimoviafoundation.org/faq/",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Usually October-December",
+   "note": "The official site says the 2026 cycle is closed. Free to apply; applicants using agents may be blacklisted.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "nnpc-renaissance-jv-university",
+   "name": "NNPC Limited - Renaissance JV University Scholarship",
+   "provider": "Renaissance Africa Energy Company Limited (NNPC/Renaissance JV)",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Annual grant for outstanding undergraduates (amount not stated on the official page).",
+   "eligibility": [
+    "Nigerian citizen, full-time undergraduate at an accredited Nigerian university",
+    "In 200 level (2026 scheme: admitted in 2024/2025)",
+    "Not holding another oil and gas industry scholarship",
+    "Two categories: National Merit Award (all states) and Areas of Operation Merit Award (Bayelsa, Delta, Imo, Rivers)"
+   ],
+   "url": "https://renaissanceafrica.com/sustainability/education",
+   "status": "unknown",
+   "deadline": null,
+   "opens": null,
+   "note": "Official page describes the 2026 scheme but gives no dates. This is the former SPDC (Shell) JV scholarship, now run by Renaissance.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "nnpc-seplat-jv-national-undergraduate",
+   "name": "NNPC/SEPLAT JV National Undergraduate Scholarship",
+   "provider": "Seplat Energy (NNPC/Seplat JV)",
+   "level": "undergraduate",
+   "where": "Nigeria",
+   "fields": [
+    "Listed courses only (e.g. Law, Medicine, Petroleum Engineering, Economics)"
+   ],
+   "gives": "Undergraduate scholarship award under the SEPLAT JV terms (amount not confirmed).",
+   "eligibility": [
+    "Undergraduate at a federal or state university in Nigeria, in second year or above",
+    "At least five O-Level credits incl. English and Maths in one sitting",
+    "CGPA of 3.5 or above",
+    "Studying one of the listed courses"
+   ],
+   "url": "https://www.seplatenergy.com/news-insights/news/nnpcseplat-jv-national-undergraduate-scholarship-2026/",
+   "status": "unknown",
+   "deadline": null,
+   "opens": null,
+   "note": "Official Seplat page blocked automated reading; details are from the official page's indexed text. No 2026 closing date confirmed (earlier cycles gave about two weeks from publication). Applications are free, via seplatgrowthacademy.com/scholarship.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "chevening",
+   "name": "Chevening Scholarships",
+   "provider": "UK Government (FCDO)",
+   "level": "masters",
+   "where": "UK",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Fully funded one-year master's degree at a UK university.",
+   "eligibility": [
+    "Citizen of a Chevening-eligible country (Nigeria is eligible) and return home for at least two years after the award",
+    "Undergraduate degree completed at least two years before the deadline",
+    "At least two years (2,800 hours) of work experience after the first degree",
+    "Apply to three UK courses and hold an unconditional offer by the deadline"
+   ],
+   "url": "https://www.chevening.org/scholarships/application-timeline/",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Usually August-October (2027/28 cycle opened August 2026, closed October 2026)",
+   "note": "No upper age limit. Next cycle (2028/29) dates not yet announced.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "commonwealth-masters",
+   "name": "Commonwealth Master's Scholarships",
+   "provider": "Commonwealth Scholarship Commission in the UK",
+   "level": "masters",
+   "where": "UK",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Full tuition, return airfare, monthly stipend (GBP 1,712, or GBP 2,000 in London) and other allowances.",
+   "eligibility": [
+    "Citizen and permanent resident of an eligible Commonwealth country (Nigeria is eligible)",
+    "First degree of at least upper second class (2:1), or 2:2 plus a relevant postgraduate qualification",
+    "Unable to afford UK study without the scholarship",
+    "Must apply through a national nominating agency (no direct applications)"
+   ],
+   "url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-masters-scholarships/",
+   "status": "closed",
+   "deadline": null,
+   "opens": "2027/28 round closed 20 October 2026; next round dates not yet announced",
+   "note": "In Nigeria, nominations go through the Federal Ministry of Education (2027/28 nomination interviews held 2-5 November 2026). Nominating agencies set their own earlier deadlines.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "gates-cambridge",
+   "name": "Gates Cambridge Scholarship",
+   "provider": "Gates Cambridge Trust",
+   "level": "masters",
+   "where": "UK",
+   "fields": [
+    "Any"
+   ],
+   "gives": "University Composition Fee, maintenance allowance (GBP 23,152 for 12 months in 2026-27), airfares at start and end, visa and health surcharge costs.",
+   "eligibility": [
+    "Citizen of any country outside the UK",
+    "Applying for a full-time one-year postgraduate course, MLitt or PhD at Cambridge",
+    "MBA, MFin, PGCE, MASt and some other degrees are not eligible",
+    "Apply through the University's graduate application, ticking the Gates Cambridge box"
+   ],
+   "url": "https://www.gatescambridge.org/apply/timeline/",
+   "status": "open",
+   "deadline": "2027-01-06",
+   "opens": null,
+   "note": "Funding deadline depends on the course: 8 December 2026 (already passed) or 6 January 2027. Check the course's 'Course Funding Deadline' in the Cambridge course directory. Also covers PhD.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "rhodes-west-africa",
+   "name": "Rhodes Scholarship for West Africa",
+   "provider": "Rhodes Trust",
+   "level": "masters",
+   "where": "UK (University of Oxford)",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Postgraduate scholarship at the University of Oxford; covered costs are set out in the Rhodes Trust Conditions of Tenure.",
+   "eligibility": [
+    "Citizen of a West African country in the constituency, including Nigeria",
+    "Aged 18-25 on 1 October of the application year (some exceptions up to 27)",
+    "Undergraduate degree completed by July of the application year, with grades meeting Oxford course requirements"
+   ],
+   "url": "https://www.rhodeshouse.ox.ac.uk/scholarships/applications/west-africa/",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Usually June-August (2026 cycle ran 1 June to 27 August 2026)",
+   "note": "No application fee. Final interviews in Abuja, Accra or Lagos. Also covers DPhil study.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "daad-epos",
+   "name": "DAAD EPOS - Development-Related Postgraduate Courses",
+   "provider": "DAAD (German Academic Exchange Service)",
+   "level": "masters",
+   "where": "Germany",
+   "fields": [
+    "Development-related courses (see EPOS course list)"
+   ],
+   "gives": "EUR 992 per month for master's students, health/accident/liability insurance, travel allowance, and in some cases rent and family allowances.",
+   "eligibility": [
+    "Graduate from a listed developing country (Nigeria qualifies)",
+    "At least two years of relevant work experience after the first degree",
+    "Bachelor's degree normally no more than six years old",
+    "Not living in Germany for more than 15 months at the deadline"
+   ],
+   "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50076777",
+   "status": "unknown",
+   "deadline": null,
+   "opens": "Deadlines vary by course; check each course website (list for 2027/28 intake published June 2026)",
+   "note": "Apply directly to up to three EPOS courses, not to DAAD. Each course sets its own deadline, so some may still be open and others closed. Also covers PhD.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "erasmus-mundus-joint-masters",
+   "name": "Erasmus Mundus Joint Masters Scholarships",
+   "provider": "European Union (European Education and Culture Executive Agency)",
+   "level": "masters",
+   "where": "Any country in the programme (Europe, at least two countries)",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Full scholarships cover participation costs and contribute to travel, visa and a living allowance.",
+   "eligibility": [
+    "Open to students from all over the world",
+    "Bachelor's degree, or final-year bachelor's student graduating before the programme starts",
+    "Scholarships go to the best-ranked applicants of each programme"
+   ],
+   "url": "https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en",
+   "status": "unknown",
+   "deadline": null,
+   "opens": "Usually October-January, for courses starting the following academic year",
+   "note": "Apply directly to each programme via the Erasmus Mundus catalogue; deadlines vary and not all programmes offer scholarships. Many programmes are likely accepting applications now - check each one.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "si-scholarship-global-professionals",
+   "name": "Swedish Institute Scholarship for Global Professionals (SISGP)",
+   "provider": "Swedish Institute",
+   "level": "masters",
+   "where": "Sweden",
+   "fields": [
+    "Any (eligible programmes list)"
+   ],
+   "gives": "Tuition fees, SEK 12,000 per month living allowance and a one-time SEK 15,000 travel grant.",
+   "eligibility": [
+    "Citizen of an eligible country (Nigeria is eligible for 2027/2028)",
+    "At least 3,000 hours of work experience before February 2027",
+    "Demonstrated leadership experience",
+    "Must first apply to an eligible Swedish master's programme (16 October 2026 - 15 January 2027)"
+   ],
+   "url": "https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/",
+   "status": "upcoming",
+   "deadline": "2027-02-24",
+   "opens": null,
+   "note": "Not open yet: the scholarship portal opens 8 February 2027 and closes 24 February 2027 (14:59 CET), but you must apply to a Swedish master's programme by 15 January 2027 first. Official site blocked automated reading; details are from the official site's indexed text.",
+   "checked": "2026-12-11",
+   "confidence": "medium",
+   "opensOn": "2027-02-08"
+  },
+  {
+   "id": "nnpc-totalenergies-international-masters",
+   "name": "NNPC Limited / TotalEnergies International Scholarship (Master's in France)",
+   "provider": "NNPC Limited / TotalEnergies EP Nigeria (with the Embassy of France)",
+   "level": "masters",
+   "where": "France",
+   "fields": [
+    "Engineering",
+    "Geosciences",
+    "Management Science"
+   ],
+   "gives": "Full-board scholarship covering tuition, accommodation and living expenses for a one- to two-year master's in France.",
+   "eligibility": [
+    "Young Nigerian graduate with at least a second class upper degree",
+    "Degree obtained not more than five years ago",
+    "Completed NYSC",
+    "Apply only through the official scholarship website"
+   ],
+   "url": "https://csr-ngscholarship.totalenergies.com/scholarships/tis",
+   "status": "open",
+   "deadline": "2027-01-31",
+   "opens": null,
+   "note": "The official portal lists 31 January 2027 as the closing date, but it could not be read directly during this check (certificate error). Previous cycle also closed 31 January. Free to apply. Verify on the portal before applying.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  },
+  {
+   "id": "ptdf-overseas-postgraduate",
+   "name": "PTDF Overseas Postgraduate Scholarship Scheme (MSc/PhD)",
+   "provider": "Petroleum Technology Development Fund (PTDF)",
+   "level": "masters",
+   "where": "UK, Germany, France, Malaysia",
+   "fields": [
+    "Oil and gas related disciplines"
+   ],
+   "gives": "Return flights, health insurance, tuition and bench fees, and allowances for accommodation and living costs.",
+   "eligibility": [
+    "First degree of at least 2:1 (or 2:2 with relevant industry experience)",
+    "Completed NYSC",
+    "Five O-Level credits incl. English and Maths",
+    "Verified National Identity Number (NIN)"
+   ],
+   "url": "https://scholarship.ptdf.gov.ng/news/13/2026-overseas-postgraduate-scholarship-scheme-for-universities-in-the-united-kingdom--germany--france--and-malaysia",
+   "status": "closed",
+   "deadline": null,
+   "opens": "Varies; recent calls were posted January 2026 (closed 27 February 2026) and April 2025",
+   "note": "No 2027 call announced yet. Study must be relevant to the oil and gas industry. Also covers PhD.",
+   "checked": "2026-12-11",
+   "confidence": "high"
+  },
+  {
+   "id": "mastercard-foundation-scholars",
+   "name": "Mastercard Foundation Scholars Program",
+   "provider": "Mastercard Foundation",
+   "level": "masters",
+   "where": "Partner universities (mainly in Africa; some in North America, Europe, Middle East)",
+   "fields": [
+    "Any"
+   ],
+   "gives": "Tuition, accommodation, books and materials, mentoring, leadership development and, if needed, a return ticket home.",
+   "eligibility": [
+    "Academically talented young Africans facing financial barriers",
+    "Apply through a partner university, which sets its own criteria",
+    "Available at secondary, undergraduate and master's levels (not PhD)"
+   ],
+   "url": "https://mastercardfdn.org/en/what-we-do/our-programs/mastercard-foundation-scholars-program/",
+   "status": "unknown",
+   "deadline": null,
+   "opens": null,
+   "note": "Each partner university runs its own application and deadlines; check the Foundation's 'Where to apply' list. Not every partner accepts Nigerian applicants.",
+   "checked": "2026-12-11",
+   "confidence": "medium"
+  }
+ ]
+}

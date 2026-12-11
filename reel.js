@@ -73,6 +73,15 @@
         <div class="rl-chips"><span class="rv" ${d(3.2)}>🔥 12-day streak</span><span class="rv" ${d(3.4)}>🎯 Target: 250 ✓</span></div>`,
     },
     {
+      ico: "🎓", title: "Scholarships, checked on official sites", href: "app.html#scholarships", go: "Find scholarships",
+      text: "Secondary school, undergraduate and master's scholarships, each with its official link. Save the ones you want, tick off what to prepare, and get feedback on your essay.",
+      screen: `
+        <div class="rl-chips"><span class="rv rl-pick" ${d(.1)}>Undergraduate</span><span class="rv" ${d(.2)}>Master's</span><span class="rv" ${d(.3)}>Secondary school</span></div>
+        <div class="rl-set rv" style="margin:0;--d:.6s">🎓 <b>An undergraduate scholarship</b><span>Open now · official website ↗ · ☆ Save</span></div>
+        <ul class="rl-checks"><li class="rv" ${d(1.4)}>✅ Results</li><li class="rv" ${d(1.7)}>✅ Letters</li><li class="rv" ${d(2)}>✅ Essay</li><li class="rv" ${d(2.3)}>⬜ Submit</li></ul>
+        <p class="rl-note rv" ${d(3)}>✍️ Essay tip: add a real example with numbers.</p>`,
+    },
+    {
       ico: "💬", title: "Your own AI tutor", href: "app.html#sample", go: "Ask the tutor",
       text: "Ask anything about your notes, by typing or with your voice, and get a clear answer.",
       screen: `

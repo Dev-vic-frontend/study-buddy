@@ -318,6 +318,10 @@ export class PrepPage {
       el("em", { textContent: h.utme != null ? `${h.utme}/400` : `${h.pct}%${h.grade ? ` · ${h.grade}` : ""}` })))));
 
     this.frame(head, plan, tools,
+      this.o.openScholar ? el("button", { type: "button", className: "sample-card scholar-card pp-scholar", onclick: () => this.o.openScholar() },
+        el("span", { className: "sc-ico", ariaHidden: "true", textContent: "🎓" }),
+        el("span", { className: "sc-txt" }, el("b", { textContent: "Scholarships for secondary school students" }), el("small", { textContent: "And for when you get into university" })),
+        el("span", { className: "sc-go", ariaHidden: "true", textContent: "→" })) : "",
       el("div", { className: "card pp-langbox" }, el("label", { className: "cg-field" }, el("span", { textContent: "🌍 Explain answers in" }), lang)),
       rooms, hist,
       el("p", { className: "pp-honest", textContent: "ℹ️ These are practice questions written by AI in the style of each exam. They are not real past questions, and an AI can sometimes make a mistake. Got real past papers? Upload them on the Home page and the app solves them step by step." }));

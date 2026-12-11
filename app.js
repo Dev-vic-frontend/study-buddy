@@ -17,6 +17,7 @@ import { ProgressPage } from "./progress.js";
 import { LecturePage } from "./lecture.js";
 import { SummaryViews, LANGS, getLang, setLang } from "./sumviews.js";
 import { PrepPage } from "./prep.js";
+import { ScholarPage } from "./scholar.js";
 import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
@@ -38,14 +39,14 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   if (view !== "rooms") roomsPage?.hide();
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep", "scholar"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
   markNav(view);
 }
 
 /* phones: the bottom navigation bar */
-const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep" };
+const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep", scholar: "home" };
 function markNav(view) {
   for (const b of document.querySelectorAll("#bottom-nav [data-go]")) {
     if (b.dataset.go === NAV_OF[view]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -2114,6 +2115,7 @@ const prepPage = new PrepPage($("view-prep"), {
     toast, title, quiz, score,
     cache: { get: () => (prepChallenge?.quiz === quiz ? prepChallenge.c : null), set: (c) => { prepChallenge = { quiz, c }; } },
   }),
+  openScholar: () => openScholar(),
   openRoom: (room, label) => {
     show("rooms");
     ready.then(() => roomsPage.showExamRoom(room, label, () => openPrep()));
@@ -2125,6 +2127,20 @@ function openPrep() {
 }
 $("prep-btn").addEventListener("click", () => openPrep());
 $("nav-prep").addEventListener("click", () => openPrep());
+
+/* ---------------- scholarships ---------------- */
+const scholarPage = new ScholarPage($("view-scholar"), {
+  fetcher: auth.authFetch,
+  onNeedSignIn: (body) => handleAuthError(body),
+  onUsed: () => renderAccount(),
+  toast,
+});
+function openScholar(tab) {
+  show("scholar");
+  scholarPage.show(tab);
+}
+$("scholar-btn").addEventListener("click", () => openScholar());
+$("nav-scholar").addEventListener("click", () => openScholar());
 
 function challengeBtn(score) {
   const b = el("button", { type: "button", className: "btn ch-btn", textContent: "📲 Challenge friends on WhatsApp" });
@@ -2221,7 +2237,7 @@ $("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.titl
 if (!localStorage.getItem("sb-chat-seen")) {
   $("chat-new").hidden = false;
   $("bn-chat-new").hidden = false;
-  if (location.hash !== "#rooms" && location.hash !== "#prep" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
+  if (location.hash !== "#rooms" && location.hash !== "#prep" && location.hash !== "#scholarships" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
 }
 
 /* ---------------- start ---------------- */
@@ -2234,4 +2250,5 @@ else if (location.hash === "#progress") openProgress(); // the installed app's s
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
 else if (location.hash === "#rooms") openRooms(); // the installed app's shortcut
 else if (location.hash === "#prep") openPrep(); // the home page's "Exam prep" links
+else if (location.hash === "#scholarships") openScholar(); // the home page's "Scholarships" links
 else if (state?.set) openStudy(); else show("upload");
