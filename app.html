@@ -306,6 +306,15 @@
   </section>
 </main>
 
+<!-- phones: app-style navigation at the bottom of the screen -->
+<nav class="bottom-nav" id="bottom-nav" aria-label="App">
+  <button type="button" data-go="home"><span class="bn-i" aria-hidden="true">🏠</span><span>Home</span></button>
+  <button type="button" data-go="study"><span class="bn-i" aria-hidden="true">📖</span><span>Study</span></button>
+  <button type="button" data-go="rooms"><span class="bn-i" aria-hidden="true">💬</span><span>Chat</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
+  <button type="button" data-go="cgpa"><span class="bn-i" aria-hidden="true">🧮</span><span>CGPA</span></button>
+  <button type="button" data-go="progress"><span class="bn-i" aria-hidden="true">📊</span><span>Progress</span></button>
+</nav>
+
 <div class="reader-bar" id="reader-bar" role="region" aria-label="Reading aloud" hidden>
   <span class="rb-ico" aria-hidden="true">🔊</span>
   <span class="rb-text" id="rb-text" aria-live="polite">Reading aloud</span>

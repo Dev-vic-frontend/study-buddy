@@ -39,7 +39,33 @@ function show(view) {
   for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
+  markNav(view);
 }
+
+/* phones: the bottom navigation bar */
+const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms" };
+function markNav(view) {
+  for (const b of document.querySelectorAll("#bottom-nav [data-go]")) {
+    if (b.dataset.go === NAV_OF[view]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    if (b.dataset.go === "study") b.classList.toggle("bn-off", !state?.set);
+  }
+}
+document.querySelector("#bottom-nav").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]")?.dataset.go;
+  if (!go) return;
+  if (go === "home") return show("upload");
+  if (go === "study") {
+    if (state?.set) return show("study");
+    toast("Upload your notes first, then your study set opens here.", "📖");
+    return show("upload");
+  }
+  if (go === "rooms") return openRooms();
+  if (go === "cgpa") return openCgpa();
+  if (go === "progress") return openProgress();
+});
+// the keyboard needs the room: hide the bar while typing
+document.addEventListener("focusin", (e) => { if (e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]")) document.body.classList.add("typing"); });
+document.addEventListener("focusout", () => document.body.classList.remove("typing"));
 
 let syncTimer = null;
 function save() {
@@ -900,8 +926,64 @@ $("retry-ai").addEventListener("click", async () => {
 /* video summary: Mr. Sam reads and explains the summary out loud */
 const video = new VideoLesson($("video"), { onFinish: () => studied() });
 
-/* tabs (with arrow-key support) */
+/* tabs (with arrow-key support; on phones also ‹ › buttons and swiping) */
 const tabs = [...document.querySelectorAll(".tab")];
+const tabBar = document.querySelector(".tabs");
+const tabWrap = el("div", { className: "tabs-wrap" });
+const tabPrev = el("button", { type: "button", className: "tabs-arrow tabs-prev", ariaLabel: "Earlier tabs", textContent: "‹" });
+const tabNext = el("button", { type: "button", className: "tabs-arrow tabs-next", ariaLabel: "More tabs", textContent: "›" });
+tabBar.replaceWith(tabWrap);
+tabWrap.append(tabPrev, tabBar, tabNext);
+function tabArrows() {
+  const more = tabBar.scrollWidth - tabBar.clientWidth;
+  tabWrap.classList.toggle("can-prev", more > 2 && tabBar.scrollLeft > 2);
+  tabWrap.classList.toggle("can-next", more > 2 && tabBar.scrollLeft < more - 2);
+}
+tabBar.addEventListener("scroll", tabArrows, { passive: true });
+// "stuck" while the tab bar sits at the top of the screen (phones give it a solid backdrop then)
+addEventListener("scroll", () => {
+  if ($("view-study").hidden) return;
+  tabWrap.classList.toggle("stuck", tabWrap.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabWrap).top) + 1);
+}, { passive: true });
+addEventListener("resize", tabArrows);
+new ResizeObserver(tabArrows).observe(tabBar);
+tabPrev.addEventListener("click", () => tabBar.scrollBy({ left: -tabBar.clientWidth * 0.7, behavior: "smooth" }));
+tabNext.addEventListener("click", () => tabBar.scrollBy({ left: tabBar.clientWidth * 0.7, behavior: "smooth" }));
+const shownTabs = () => tabs.filter((t) => !t.hidden && t.offsetParent !== null);
+
+/** The next or previous tab (d = 1 or -1), sliding the new panel in from that side. */
+function stepTab(d) {
+  const list = shownTabs();
+  const i = list.findIndex((t) => t.getAttribute("aria-selected") === "true");
+  const next = list[i + d];
+  if (!next) return;
+  selectTab(next.id);
+  const panel = $(next.getAttribute("aria-controls"));
+  panel.classList.remove("slide-from-left", "slide-from-right");
+  void panel.offsetWidth;
+  panel.classList.add(d > 0 ? "slide-from-right" : "slide-from-left");
+}
+// swipe left or right on a study panel to change tab (not on text being selected, inputs, or things that scroll sideways)
+{
+  let start = null;
+  const panels = $("view-study");
+  panels.addEventListener("touchstart", (e) => {
+    const t = e.target;
+    start = null;
+    if (e.touches.length !== 1 || !t.closest(".panel") || t.closest("input, textarea, select, video, iframe, canvas, [contenteditable], .no-swipe, dialog")) return;
+    for (let n = t; n && n !== panels; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() };
+  }, { passive: true });
+  panels.addEventListener("touchend", (e) => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    const quick = Date.now() - start.at < 700;
+    start = null;
+    if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || String(getSelection() || "").trim()) return;
+    stepTab(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
 function selectTab(id) {
   if (id !== "tab-video") video.pause();
   if (id !== tabs.find((t) => t.getAttribute("aria-selected") === "true")?.id) voice.stopSpeaking();
@@ -912,11 +994,16 @@ function selectTab(id) {
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute("aria-controls")).hidden = !on;
     // phones: the tab bar scrolls sideways, so keep the open tab in view
-    if (on && t.parentElement.scrollWidth > t.parentElement.clientWidth) {
-      const bar = t.parentElement;
-      bar.scrollTo({ left: t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
+    if (on && tabBar.scrollWidth > tabBar.clientWidth) {
+      tabBar.scrollTo({ left: t.offsetLeft - tabBar.offsetLeft - (tabBar.clientWidth - t.offsetWidth) / 2, behavior: "smooth" });
     }
   }
+  // far down a long tab? start the new one at its top, just under the tab bar
+  const top = tabWrap.getBoundingClientRect().bottom;
+  const panel = $(tabs.find((t) => t.id === id).getAttribute("aria-controls"));
+  const gap = panel.getBoundingClientRect().top - top;
+  if (gap < -4 && !$("view-study").hidden) window.scrollBy({ top: gap - 8 });
+  requestAnimationFrame(tabArrows);
 }
 tabs.forEach((t, i) => {
   t.addEventListener("click", () => selectTab(t.id));
@@ -2054,6 +2141,7 @@ function openRooms(code) {
   if ($("view-rooms").hidden) beforeRooms = !$("view-study").hidden ? "study" : "upload";
   localStorage.setItem("sb-chat-seen", "1");
   $("chat-new").hidden = true;
+  $("bn-chat-new").hidden = true;
   show("rooms");
   ready.then(() => roomsPage.show(typeof code === "string" ? code : undefined));
 }
@@ -2063,7 +2151,8 @@ $("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.titl
 // Let people know class chat exists: a NEW tag on its button until they open it, and one notice.
 if (!localStorage.getItem("sb-chat-seen")) {
   $("chat-new").hidden = false;
-  if (location.hash !== "#rooms") setTimeout(() => toast("New: Class chat! Tap 💬 at the top to talk with your classmates.", "🆕"), 2500);
+  $("bn-chat-new").hidden = false;
+  if (location.hash !== "#rooms") setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
 }
 
 /* ---------------- start ---------------- */

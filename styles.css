@@ -334,13 +334,14 @@ button { font: inherit; }
 @media (max-width: 560px) { .doc-head { flex-wrap: wrap; padding: 16px; } .doc-ico { width: 46px; height: 46px; font-size: 22px; } .doc-head .doc-btns { width: 100%; flex-wrap: nowrap; } .doc-head .doc-btns .btn { flex: 1 1 0; min-width: 0; padding-inline: 6px; font-size: .86rem; white-space: nowrap; } }
 
 /* tabs */
-.tabs { display: flex; gap: 6px; padding: 6px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 22px; position: sticky; top: 92px; z-index: 5; box-shadow: var(--shadow-sm); }
+.tabs { display: flex; gap: 6px; padding: 6px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm); }
+.tabs-wrap { position: sticky; top: 92px; z-index: 5; margin-bottom: 22px; }
 .tab { flex: 1; min-width: 0; border: 0; background: none; color: var(--muted); font-weight: 700; padding: 11px 14px; border-radius: 13px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s; }
 .tab:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .tab[aria-selected="true"] { background: var(--grad); color: #fff; box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
 .tab .ti { margin-right: 7px; }
 @media (max-width: 560px) {
-  .tabs { top: 80px; }
+  .tabs-wrap { top: 80px; }
   .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; font-size: .78rem; }
   .tab .ti { margin: 0; font-size: 1.15rem; }
 }
@@ -1589,3 +1590,60 @@ span.rm-badge.ok { cursor: default; }
 .tp-dlg .tp-out p { margin: 0; }
 .tp-year { width: min(100%, 220px); }
 @media (max-width: 560px) { .rm-room-head { flex-wrap: wrap; } .tp-toggle { order: 3; width: 100%; } }
+
+/* ---------- phones: move left and right through the study tabs ---------- */
+.tabs-arrow { display: none; }
+@media (max-width: 560px) {
+  .tabs { scroll-behavior: smooth; }
+  .tabs-wrap.can-next .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+  .tabs-wrap.can-prev .tabs { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px); mask-image: linear-gradient(90deg, transparent, #000 56px); }
+  .tabs-wrap.can-prev.can-next .tabs { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+  .tabs-arrow { position: absolute; top: 50%; z-index: 2; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 1.5rem; line-height: 1; font-weight: 700; box-shadow: var(--shadow-sm); cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .tabs-prev { left: -4px; }
+  .tabs-next { right: -4px; }
+  .tabs-wrap.can-prev .tabs-prev, .tabs-wrap.can-next .tabs-next { opacity: 1; pointer-events: auto; }
+}
+.panel.slide-from-right { animation: slideFromRight .28s ease-out; }
+.panel.slide-from-left { animation: slideFromLeft .28s ease-out; }
+@keyframes slideFromRight { from { opacity: .3; transform: translateX(40px); } }
+@keyframes slideFromLeft { from { opacity: .3; transform: translateX(-40px); } }
+@media (prefers-reduced-motion: reduce) { .panel.slide-from-right, .panel.slide-from-left { animation: none; } }
+
+/* ---------- phones: app-style navigation at the bottom ---------- */
+.bottom-nav { display: none; }
+@media (max-width: 600px) {
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--glass); backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px -12px rgba(0,0,0,.25); }
+  .bottom-nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bottom-nav .bn-i { font-size: 1.3rem; line-height: 1.2; transition: transform .2s; }
+  .bottom-nav button[aria-current="page"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .bottom-nav button[aria-current="page"] .bn-i { transform: translateY(-1px) scale(1.08); }
+  .bottom-nav button.bn-off { opacity: .55; }
+  .bn-dot { position: absolute; top: 5px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: #ef4444; border: 2px solid var(--card); }
+  .bn-dot[hidden] { display: none; }
+  body.typing .bottom-nav { display: none; }
+  body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .reader-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* the bottom bar has Chat and CGPA, so the top bar keeps just the name, account and theme */
+  .top .nav-chat, .top .nav-cgpa { display: none; }
+  .top .brand-word { display: inline; }
+}
+@media (max-width: 560px) {
+  .tabs { scroll-padding-inline: 6px; }
+  .sum-mode { display: grid; grid-template-columns: 1fr 1fr; border-radius: 18px; }
+  .sum-mode button { border-radius: 14px; padding-block: 10px; }
+}
+/* grids never grow wider than the screen (a long word or a wide box used to push the page sideways on phones) */
+.plan-wrap, .cg-panel, .cgpa-page { grid-template-columns: minmax(0, 1fr); }
+.rm-btns { flex-wrap: wrap; }
+.rm-btns .btn { white-space: normal; text-align: center; max-width: 100%; }
+.rm-card { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  /* stuck to the top while reading: solid, so the text scrolling underneath doesn't show through */
+  .tabs-wrap { top: 74px; }
+  .tabs-wrap.stuck::before { content: ""; position: absolute; left: -12px; right: -12px; top: -10px; bottom: -6px; z-index: -1; background: linear-gradient(var(--bg) 70%, transparent); pointer-events: none; }
+  .tabs { background: var(--card); }
+}
+@media (max-width: 600px) {
+  .bottom-nav { background: color-mix(in srgb, var(--card) 94%, transparent); }
+}
