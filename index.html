@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <script src="pwa.js" defer></script>
+<script src="reel.js" defer></script>
 </head>
 <body class="landing">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -66,6 +67,7 @@
       <ul class="ticks reveal" aria-label="Highlights">
         <li>Free to use</li><li>Free account in seconds</li><li>Works on your phone</li>
       </ul>
+      <a class="guide-link reveal" href="#tour">▶ Watch every feature in action</a>
       <a class="guide-link reveal" href="#guide">New here? See how to use every part of the app, step by step ↓</a>
       <a class="cgpa-pill chat-pill reveal" href="app.html#rooms"><span class="nav-new">NEW</span> <span aria-hidden="true">💬</span> Chat with your classmates in a room for each course <span aria-hidden="true">→</span></a>
       <a class="cgpa-pill reveal" href="app.html#cgpa"><span aria-hidden="true">🧮</span> Check your CGPA and plan your exam timetable <span aria-hidden="true">→</span></a>
@@ -84,6 +86,16 @@
         <button type="button" aria-pressed="true">📝 Summary</button><button type="button" aria-pressed="false">✅ Quiz</button><button type="button" aria-pressed="false">📊 Progress</button>
       </div>
     </div>
+  </section>
+
+  <!-- FEATURE REEL: plays like a video, one feature after another (reel.js) -->
+  <section class="section wrap" id="tour">
+    <div class="center-head">
+      <span class="kicker">See it in action</span>
+      <h2>Everything it can do, <em class="serif">one after another.</em></h2>
+      <p class="sub" style="margin:14px auto 30px">Sit back and watch, or tap ‹ › to move at your own pace.</p>
+    </div>
+    <div class="reel reveal" id="reel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Every feature of Study Buddy"></div>
   </section>
 
   <!-- TRY IT LIVE -->
