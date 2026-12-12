@@ -1,4 +1,4 @@
-// Keeps Exam prep, saved scholarships, the CGPA calculator and the study streak in the
+// Keeps Exam prep, saved scholarships, the CGPA calculator, the study streak, tutor memory and XP in the
 // student's account (table user_progress, see supabase/progress.sql), so they follow
 // the student to any phone they sign in on.
 //
@@ -11,8 +11,9 @@
 //   replaced by the new person's, never mixed into their account.
 import * as auth from "./auth.js";
 import { merge as mergeTutor } from "./tutor.js";
+import { merge as mergeXp } from "./xp.js";
 
-export const KEYS = ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak", "sb-tutor"];
+export const KEYS = ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak", "sb-tutor", "sb-xp"];
 const AT = "sb-sync-at"; // { key: time it last changed }
 const OWNER = "sb-sync-owner"; // the account this phone's data belongs to
 
@@ -41,6 +42,7 @@ export function mergeKey(key, a, b, aAt = 0, bAt = 0) {
   }
   if (key === "sb-scholar") return { ...newer, saved: { ...(older.saved || {}), ...(newer.saved || {}) } };
   if (key === "sb-tutor") return mergeTutor(newer, older);
+  if (key === "sb-xp") return mergeXp(a, b);
   if (key === "sb-cgpa") return blankCgpa(newer) && !blankCgpa(older) ? older : newer;
   if (key === "sb-streak") {
     if ((a.last || "") !== (b.last || "")) return (a.last || "") > (b.last || "") ? a : b;

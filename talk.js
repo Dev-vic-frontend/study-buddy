@@ -370,6 +370,7 @@ export class TalkTutor {
     if (!this.ctx.doc()) return;
     this.msgs = [];
     this.ended = false;
+    this.credited = false;
     this.ui.pick.hidden = true;
     this.ui.live.hidden = false;
     this.dlg.classList.add("is-live");
@@ -635,6 +636,8 @@ export class TalkTutor {
 
   /** Stops listening, speaking and any answer on its way (closing, or going back to the modes). */
   halt() {
+    // a real spoken lesson (three or more answers from the student) counts as a finished lesson
+    if (!this.credited && (this.msgs || []).filter((m) => m.role === "user").length >= 3) { this.credited = true; this.ctx.onLesson?.(this.mode); }
     this.ctrl?.abort(); this.ctrl = null;
     this.listener?.abort(); this.listener = null;
     this.barger?.abort(); this.barger = null;

@@ -1320,7 +1320,7 @@ test("progress sync: merging two phones, newest change wins, another person's da
   const { mergeKey, plan, KEYS, same } = await import("../sync.js");
   assert.ok(same({ b: 1, a: { d: [1, { y: 2, x: 1 }], c: 3 } }, { a: { c: 3, d: [1, { x: 1, y: 2 }] }, b: 1 })); // key order doesn't matter
   assert.ok(!same({ a: [1, 2] }, { a: [2, 1] }));
-  assert.deepEqual(KEYS, ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak", "sb-tutor"]);
+  assert.deepEqual(KEYS, ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak", "sb-tutor", "sb-xp"]);
 
   // Exam prep: history from both phones, no repeats, newest first; settings from the newer copy
   const phone = { exam: "waec", subjects: ["Biology"], hist: [{ at: 3, title: "Mock" }, { at: 1, title: "Daily" }], days: { "2026-12-01": { pct: 50 } } };
@@ -1549,4 +1549,55 @@ test("voice choice: students pick a female or male voice, from Fish Audio or the
   } finally {
     delete globalThis.speechSynthesis;
   }
+});
+
+test("XP: learning earns points, daily caps stop farming, and levels, badges and weekly challenges unlock", async () => {
+  const x = await import("../xp.js");
+  const mon = Date.parse("2026-12-07T10:00:00"), tue = mon + 86400000;
+  const d = x.blank();
+  // flashcards: 2 XP each, at most 80 XP a day, but every review still counts
+  for (let i = 0; i < 50; i++) x.award(d, "card", {}, mon);
+  assert.equal(d.total, 80);
+  assert.equal(d.counts.card, 50);
+  assert.ok(d.badges.first);
+  // the cap starts again the next day
+  x.award(d, "card", {}, tue);
+  assert.equal(d.total, 82);
+  // passing a quiz, then beating an exam score
+  const q = x.award(d, "quizPass", {}, tue);
+  assert.equal(q.xp, 30);
+  assert.deepEqual(q.badges.map((b) => b.id), ["quiz1"]);
+  assert.equal(x.improveXp(12), 36);
+  assert.equal(x.improveXp(80), 90);
+  x.award(d, "improve", { xp: x.improveXp(12) }, tue);
+  assert.ok(d.badges.comeback);
+  // levels: 0, 100, 300, 600 …
+  assert.equal(x.levelOf(99).n, 1);
+  assert.equal(x.levelOf(100).n, 2);
+  assert.deepEqual([x.levelOf(450).n, x.levelOf(450).into, x.levelOf(450).need], [3, 150, 300]);
+  // streaks: a day bonus once a day, and a milestone bonus at 3 days
+  const s = x.studiedToday(d, 3, tue);
+  assert.equal(s.xp, x.RULES.day.xp + x.STREAK_BONUS[3]);
+  assert.ok(d.badges.streak3);
+  assert.equal(x.studiedToday(d, 3, tue).xp, 0);
+  // weeks: ISO weeks, three different challenges, the same for everyone that week
+  assert.equal(x.weekOf(mon), "2026-W50");
+  assert.equal(x.weekOf(Date.parse("2026-12-13T23:00:00")), "2026-W50");
+  assert.equal(x.weekOf(Date.parse("2027-01-01T12:00:00")), "2026-W53");
+  const c = x.challengesFor("2026-W50");
+  assert.equal(new Set(c.map((y) => y.id)).size, 3);
+  assert.deepEqual(c, x.challengesFor("2026-W50"));
+  // finishing all three challenges gives each reward and the champion bonus
+  const w = x.blank(), t = Date.parse("2026-12-09T09:00:00");
+  for (const ch of x.challengesFor(x.weekOf(t))) {
+    const kind = { card: "card", quizPass: "quizPass", days: "day", revise: "revise", exam: "exam", improve: "improve", lessons: "lesson", xp: "exam", quizGreat: "quizGreat" }[ch.n];
+    for (let i = 0; i < 400 && !w.week.done.includes(ch.id); i++) x.award(w, ch.n === "xp" ? "streak" : kind, ch.n === "xp" ? { xp: 100 } : {}, ch.n === "days" ? t + i * 86400000 / 2 : t);
+  }
+  assert.ok(w.week.done.includes("all"));
+  assert.ok(w.badges.champion);
+  assert.ok(w.log.some((e) => e.kind === "champion" && e.xp === 100));
+  // two phones: the copy with more XP wins, badges from both are kept
+  const m = x.merge({ total: 50, badges: { a: 1 } }, { total: 90, badges: { b: 2 } });
+  assert.equal(m.total, 90);
+  assert.deepEqual(Object.keys(m.badges).sort(), ["a", "b"]);
 });

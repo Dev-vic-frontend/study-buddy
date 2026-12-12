@@ -14,6 +14,8 @@ import { PastPapers } from "./past.js";
 import * as reminder from "./reminder.js";
 import { explainBox } from "./explain.js";
 import { ProgressPage } from "./progress.js";
+import * as xpUi from "./xp-ui.js";
+import { PASS, improveXp } from "./xp.js";
 import { LecturePage } from "./lecture.js";
 import { SummaryViews, LANGS, getLang, setLang } from "./sumviews.js";
 import { PrepPage } from "./prep.js";
@@ -939,7 +941,7 @@ $("retry-ai").addEventListener("click", async () => {
 });
 
 /* video summary: Mr. Sam reads and explains the summary out loud */
-const video = new VideoLesson($("video"), { onFinish: () => studied() });
+const video = new VideoLesson($("video"), { onFinish: () => { studied(); xpUi.earn("lesson", { note: "Watched the video lesson" }); } });
 
 /* tabs (with arrow-key support; on phones also ‹ › buttons and swiping) */
 const tabs = [...document.querySelectorAll(".tab")];
@@ -1260,6 +1262,7 @@ function renderPlan() {
     const check = el("input", { type: "checkbox", checked: t.done });
     check.addEventListener("change", () => {
       plans.setDone(state.plan, t.id, check.checked);
+      if (check.checked && !t.xp) { t.xp = 1; xpUi.earn("task", { note: `Plan task: ${t.label}`.slice(0, 80) }); } // once per task
       save();
       renderPlan();
       if (check.checked && plans.stats(state.plan).done === plans.stats(state.plan).total) { confetti(); buddy.done("plan"); }
@@ -1327,6 +1330,7 @@ function renderProgress() {
   $("ps-due").textContent = due + fresh ? `${due + fresh} to review today` : "all caught up today";
   $("ps-bar").style.width = total ? `${(done / total) * 100}%` : "0";
   $("ps-best").textContent = state.best == null ? "–" : `${state.best}%`;
+  xpUi.renderChip($("ps-xp"));
   if (!due && !fresh && total) planTick("cards"); // nothing left to review today
   // Buddy marks the moment every card in a set is learned (not when a finished set is opened).
   if (masteredSeen.title === state.title && masteredSeen.done < total && done === total && total) { confetti(); buddy.done("mastered", total); }
@@ -1336,6 +1340,7 @@ var masteredSeen = {}; // eslint-disable-line no-var -- read by renderProgress, 
 function studied() {
   const s = markStudied();
   if (!s) return;
+  xpUi.earn("studied", { streak: s.count });
   renderProgress();
   buddy.streak(s.count);
   const ico = document.querySelector(".streak-ico");
@@ -1352,6 +1357,7 @@ const dayWord = (t) => {
 const cards = {
   all: [], queue: [], flipped: false, cram: false, done: 0, again: new Set(),
   start(list, { cram = false } = {}) {
+    this.credited = false;
     this.all = list;
     state.srs ??= srs.fromMastered(state.mastered);
     this.cram = cram;
@@ -1405,6 +1411,7 @@ const cards = {
     if (!this.flipped) return;
     const k = this.queue.shift();
     studied();
+    xpUi.earn("card");
     // A practice round only changes the schedule for cards you got wrong (or that are due anyway).
     if (!this.cram || rating === 1 || this.isDue(k)) state.srs[k] = srs.grade(state.srs[k], rating);
     if (rating === 1) this.again.add(k); else this.again.delete(k);
@@ -1423,6 +1430,7 @@ const cards = {
     const next = srs.nextDue(state.srs);
     const nextCount = next ? Object.values(state.srs).filter((c) => dayWord(c.due) === dayWord(next)).length : 0;
     if (this.done) { confetti(); buddy.done("deck"); }
+    if (this.done >= 5 && !this.credited) { this.credited = true; xpUi.earn("deck", { note: `Finished a round of ${this.done} flashcards` }); }
     const cram = el("button", { className: "btn btn-ghost", type: "button", textContent: "Practise all cards anyway" });
     cram.addEventListener("click", () => this.start(this.all, { cram: true }));
     const quizBtn = el("button", { className: "btn", type: "button", textContent: "Take a practice exam →" });
@@ -1507,8 +1515,14 @@ const quiz = {
       state.best = pct; save(); renderProgress();
     }
     if (pct >= 80) confetti();
+    if (full && this.qs.length >= 3 && this.creditedFor !== this.qs) {
+      this.creditedFor = this.qs; // once per attempt
+      if (pct >= PASS) xpUi.earn("quizPass", { note: `Passed the quiz with ${pct}%` });
+      if (pct >= 80) xpUi.earn("quizGreat", { note: `Quiz score of ${pct}%` });
+      if (pct === 100) xpUi.earn("perfect");
+    }
     buddy.result(pct, { kind: "quiz", wrong: this.qs.filter((q, k) => this.picks[k] !== q.answer_index).length });
-    remember((d) => this.qs.forEach((q, k) => (this.picks[k] === q.answer_index ? tutor.addWin(d, quizTopic(q)) : tutor.addMiss(d, quizTopic(q), state.title))));
+    remember((d) => this.qs.forEach((q, k) => (this.picks[k] === q.answer_index ? win(d, quizTopic(q)) : tutor.addMiss(d, quizTopic(q), state.title))));
     const msg = pct >= 80 ? "Excellent! You really know this." : pct >= 50 ? "Good effort! Review the ones you missed." : "Keep going! Try the flashcards, then retake the quiz.";
     const wrong = this.qs.filter((q, k) => this.picks[k] !== q.answer_index);
     const retake = el("button", { className: wrong.length ? "btn btn-ghost" : "btn", type: "button", textContent: "Retake full quiz" });
@@ -1560,6 +1574,13 @@ const exam = new ExamMode($("exam"), {
     if (question) { ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); }
   },
   onDone: (attempt) => {
+    const prevBest = state.best;
+    xpUi.earn("exam", { note: `Practice exam: ${attempt.score}%` });
+    if (prevBest != null && attempt.score > prevBest) {
+      const gain = attempt.score - prevBest;
+      xpUi.earn("improve", { xp: improveXp(gain), note: `Beat your best score: ${prevBest}% → ${attempt.score}%` });
+      if (gain >= 20) xpUi.earn("bigLeap");
+    }
     const all = [...(state.exams || []), attempt].slice(-20);
     state.exams = all.map((e, i) => (i < all.length - 10 && e.qs ? { at: e.at, score: e.score, n: e.n, secs: e.secs, ai: e.ai } : e));
     if (state.best == null || attempt.score > state.best) state.best = attempt.score;
@@ -1568,7 +1589,7 @@ const exam = new ExamMode($("exam"), {
     remember((d) => {
       const lost = new Map();
       attempt.qs.forEach((q, i) => { if (q.topic) lost.set(q.topic, Math.max(lost.get(q.topic) || 0, 1 - scoreOf(q, attempt.answers[i], attempt.marks?.[i]))); });
-      for (const [t, l] of lost) if (l >= 0.5) tutor.addMiss(d, t, state.title); else if (l === 0) tutor.addWin(d, t);
+      for (const [t, l] of lost) if (l >= 0.5) tutor.addMiss(d, t, state.title); else if (l === 0) win(d, t);
     });
     save();
     renderProgress();
@@ -1582,6 +1603,16 @@ document.addEventListener("keydown", (e) => {
 /* ---------------- the personal tutor: teaching style and memory ---------------- */
 function tutorMem() { return tutor.load(); }
 /** Changes the tutor's memory and saves it (which also syncs it). Returns what fn returned. */
+/** The student got a remembered topic right: XP when it was still a weak spot, more when it's now fixed. */
+function win(d, topic) {
+  const it = tutor.addWin(d, topic);
+  if (it && it.wins - 1 < it.misses) {
+    const name = it.topic.length > 50 ? `${it.topic.slice(0, 48)}…` : it.topic;
+    xpUi.earn("revise", { note: `Got a hard topic right: ${name}` });
+    if (tutor.overcome(it)) xpUi.earn("fixed", { note: `Fixed a weak topic: ${name}` });
+  }
+  return it;
+}
 function remember(fn) {
   const d = tutor.load();
   const out = fn(d);
@@ -1671,7 +1702,8 @@ const talkTutor = new TalkTutor({
   setStyle: (id) => setStyle(id),
   weak: () => tutor.forPrompt(tutorMem()).map((x) => x.topic),
   authError: (body) => handleAuthError(body),
-  onNote: (n) => remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : tutor.addWin(d, n.topic)))?.topic || "",
+  onNote: (n) => remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : win(d, n.topic)))?.topic || "",
+  onLesson: (mode) => xpUi.earn("lesson", { note: mode === "oral" ? "Finished a mock oral exam" : mode === "explain" ? "Explained a topic out loud" : "Finished a spoken lesson" }),
   async transcribe(blob) {
     const audio = await voice.toWavBase64(blob).catch(() => { throw new Error("That recording couldn't be read. Please try again."); });
     const res = await auth.authFetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav" }) });
@@ -1807,7 +1839,7 @@ const chat = {
     state.chat.push({ role: "assistant", content: answer || "…" });
     this.listenButton(bot, answer);
     for (const n of this.notes || []) {
-      const it = remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : tutor.addWin(d, n.topic)));
+      const it = remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : win(d, n.topic)));
       if (it) bot.append(el("p", { className: "tutor-noted", textContent: n.kind === "difficulty" ? `Noted for next time: ${it.topic}` : `Nice, you've got ${it.topic} now.` }));
     }
     this.notes = null;
@@ -2087,6 +2119,8 @@ function openProgress() {
   progressPage.show();
 }
 $("progress-btn").addEventListener("click", openProgress);
+$("ps-xp").addEventListener("click", openProgress);
+addEventListener("sb-xp", () => { xpUi.renderChip($("ps-xp")); if (!$("view-progress").hidden) progressPage.render(); });
 $("lib-progress").addEventListener("click", openProgress);
 
 /* ---------------- for lecturers: rough notes -> a professional lecture note ---------------- */
