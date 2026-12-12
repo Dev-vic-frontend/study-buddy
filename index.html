@@ -26,8 +26,9 @@
 <meta name="theme-color" content="#5b4ce6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
 <script src="theme.js"></script>
 <script src="pwa.js" defer></script>
 <script src="reel.js" defer></script>
@@ -58,6 +59,7 @@
   <!-- HERO -->
   <section class="hero3 wrap">
     <div class="hero-copy">
+      <span class="kicker hero-eyebrow reveal">Free AI study app · for students and lecturers</span>
       <h1 class="reveal">Upload your notes.<br><em class="serif">Get exam-ready.</em></h1>
       <p class="lead reveal">Drop in your lecture notes, a textbook chapter, a past paper or photos of your notes. In about a minute you get a clear summary, flashcards, quizzes, practice exams and a tutor who answers your questions, all from your own material.</p>
       <div class="hero-actions reveal">
@@ -70,10 +72,12 @@
       <a class="maker-pill reveal" href="#maker"><span class="maker-av" aria-hidden="true">VO</span> Built by Victor, a developer in Enugu, Nigeria. <u>Why I made it</u></a>
       <a class="guide-link reveal" href="#tour">▶ Watch every feature in action</a>
       <a class="guide-link reveal" href="#guide">New here? See how to use every part of the app, step by step ↓</a>
-      <a class="cgpa-pill chat-pill reveal" href="app.html#prep"><span class="nav-new">NEW</span> <span aria-hidden="true">🎯</span> Secondary school? Practise for JAMB, WAEC and NECO <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill chat-pill reveal" href="app.html#scholarships"><span class="nav-new">NEW</span> <span aria-hidden="true">🎓</span> Find scholarships: secondary, undergraduate and master's <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill chat-pill reveal" href="app.html#rooms"><span class="nav-new">NEW</span> <span aria-hidden="true">💬</span> Chat with your classmates in a room for each course <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill reveal" href="app.html#cgpa"><span aria-hidden="true">🧮</span> Check your CGPA and plan your exam timetable <span aria-hidden="true">→</span></a>
+      <div class="hero-pills reveal">
+      <a class="cgpa-pill chat-pill" href="app.html#prep"><span class="nav-new">NEW</span> <span aria-hidden="true">🎯</span> Secondary school? Practise for JAMB, WAEC and NECO <span aria-hidden="true">→</span></a>
+      <a class="cgpa-pill chat-pill" href="app.html#scholarships"><span class="nav-new">NEW</span> <span aria-hidden="true">🎓</span> Find scholarships: secondary, undergraduate and master's <span aria-hidden="true">→</span></a>
+      <a class="cgpa-pill chat-pill" href="app.html#rooms"><span class="nav-new">NEW</span> <span aria-hidden="true">💬</span> Chat with your classmates in a room for each course <span aria-hidden="true">→</span></a>
+      <a class="cgpa-pill" href="app.html#cgpa"><span aria-hidden="true">🧮</span> Check your CGPA and plan your exam timetable <span aria-hidden="true">→</span></a>
+      </div>
     </div>
     <div class="showcase reveal">
       <div class="show-browser">
@@ -92,7 +96,7 @@
   </section>
 
   <!-- FEATURE REEL: plays like a video, one feature after another (reel.js) -->
-  <section class="section wrap" id="tour">
+  <section class="section wrap band" id="tour">
     <div class="center-head">
       <span class="kicker">See it in action</span>
       <h2>Here's everything it does.</h2>
@@ -132,7 +136,7 @@
   </section>
 
   <!-- SUBJECT MARQUEE -->
-  <section class="marquee" aria-label="Works for every subject">
+  <section class="marquee band-night" aria-label="Works for every subject">
     <p>Works for every subject</p>
     <div class="track"><div class="row">
       <span>🧬 Biology</span><span>⚗️ Chemistry</span><span>📜 History</span><span>⚖️ Law</span><span>🩺 Medicine</span><span>📈 Economics</span><span>💻 Computer science</span><span>📚 Literature</span><span>🔭 Physics</span><span>🧾 Accounting</span><span>🧠 Psychology</span><span>🌍 Geography</span>
@@ -338,7 +342,7 @@
   </section>
 
   <!-- STATS -->
-  <section class="wrap">
+  <section class="wrap band-night">
     <div class="stats reveal" aria-label="At a glance">
       <div><b>4</b><span>study modes</span></div>
       <div><b>~1 min</b><span>PDF to study set</span></div>
