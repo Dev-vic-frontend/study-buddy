@@ -23,6 +23,7 @@ import { ScholarPage } from "./scholar.js";
 import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
+import { BattleHub } from "./duel.js";
 import * as sync from "./sync.js";
 import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
@@ -285,6 +286,7 @@ async function renderAccount() {
 }
 auth.onChange(() => {
   renderAccount();
+  battles?.resume(); // they signed in to join or start a battle
   if (!$("view-upload").hidden) renderLibrary();
   if (auth.user()) { saveToLibrary(); sync.syncNow(); }
   else dispatchEvent(new CustomEvent("sb-synced", { detail: ["sb-prep", "sb-scholar", "sb-cgpa"] })); // redraw the "saved where" line
@@ -1538,7 +1540,7 @@ const quiz = {
       ring,
       el("h2", { textContent: `${pct}%: ${msg}` }),
       el("div", { className: "hero-actions", style: "justify-content:center" }, ...(wrong.length ? [retry, retake] : [retake])),
-      full ? el("div", { className: "ch-after" }, el("span", { textContent: `Think your friends can beat ${pct}%?` }), challengeBtn(pct)) : "",
+      full ? el("div", { className: "ch-after" }, el("span", { textContent: `Think your friends can beat ${pct}%?` }), el("div", { className: "ch-after-btns" }, battleBtn(), challengeBtn(pct))) : "",
       el("div", { className: "review" }, ...review)));
     // animate the ring filling up
     let p = 0;
@@ -2334,6 +2336,37 @@ function openScholar(tab) {
 $("scholar-btn").addEventListener("click", () => openScholar());
 $("nav-scholar").addEventListener("click", () => openScholar());
 
+/* ---------------- live study battles: one-on-one, groups, courses, weekly leaderboard ---------------- */
+var battles = new BattleHub({ // eslint-disable-line no-var -- used by auth.onChange above
+  rpc: (name, body) => auth.rest(`rpc/${name}`, { method: "POST", body, offline: "Couldn't reach the battle. Check your internet connection.", failed: "Something went wrong with the battle. Please try again." }),
+  signedIn: () => Boolean(auth.user()),
+  signIn: (why) => openAuth("signup", why),
+  myName: async () => (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "",
+  getSet: () => (state?.set ? { title: state.title || "Quiz", quiz: state.set.quiz } : null),
+  toast, confetti, renderMath: (root) => renderMath(root),
+  onResult: (s) => {
+    if (!s.joined || s.players < 2 || localStorage.getItem(`sb-battle-xp-${s.id}`)) return;
+    try { localStorage.setItem(`sb-battle-xp-${s.id}`, "1"); } catch { /* ignore */ }
+    xpUi.earn("battle", { note: `Played a live battle${s.course ? ` in ${s.course}` : ""}` });
+    if (s.my_rank === 1 && s.my_score > 0) xpUi.earn("battleWin", { note: `Won a live battle${s.course ? ` in ${s.course}` : ""}` });
+  },
+});
+$("battle-btn").addEventListener("click", () => battles.open("duel"));
+$("quiz-battle").addEventListener("click", () => battles.open("duel"));
+const battleCode = () => location.hash.match(/^#b=([A-Za-z0-9]{6})$/)?.[1];
+function openBattleLink() {
+  const code = battleCode();
+  if (!code) return;
+  history.replaceState(null, "", location.pathname);
+  ready.then(() => battles.open("join", code));
+}
+addEventListener("hashchange", openBattleLink);
+
+function battleBtn() {
+  const b = el("button", { type: "button", className: "btn battle-btn", textContent: "⚔️ Battle a friend live" });
+  b.addEventListener("click", () => battles.open("duel"));
+  return b;
+}
 function challengeBtn(score) {
   const b = el("button", { type: "button", className: "btn ch-btn", textContent: "📲 Challenge friends on WhatsApp" });
   b.addEventListener("click", () => challengeFriends(score));
@@ -2437,6 +2470,8 @@ try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 const challengeId = location.hash.match(/^#c=([0-9a-f-]{36})$/i)?.[1];
 if (challengeId) openChallenge(challengeId); // a friend's quiz challenge link
+const invited = Boolean(battleCode());
+openBattleLink(); // a friend's live battle invitation
 else if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
@@ -2565,4 +2600,4 @@ const checkin = {
 };
 checkin.render();
 addEventListener("sb-study-open", () => checkin.render());
-if (!challengeId) setTimeout(() => (mood.askedToday() ? buddy.welcome(buddyInfo()) : buddy.checkIn()), 1400);
+if (!challengeId && !invited) setTimeout(() => (mood.askedToday() ? buddy.welcome(buddyInfo()) : buddy.checkIn()), 1400);

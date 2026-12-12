@@ -1601,3 +1601,30 @@ test("XP: learning earns points, daily caps stop farming, and levels, badges and
   assert.equal(m.total, 90);
   assert.deepEqual(Object.keys(m.badges).sort(), ["a", "b"]);
 });
+
+test("live battles: 10 mixed questions, course names, codes, invitations and battle XP", async () => {
+  globalThis.location ??= { origin: "https://study-buddy.example", pathname: "/app" };
+  const { battleQuestions, guessCourse, cleanCode, MAX_QUESTIONS } = await import("../duel.js");
+  const { battleInvite, battleLink } = await import("../battle.js");
+  const quiz = Array.from({ length: 14 }, (_, i) => ({ question: `Q${i}?`, options: ["a", "b", "c", "d"], answer_index: i % 4 }));
+  const qs = battleQuestions(quiz, () => 0.42);
+  assert.equal(qs.length, MAX_QUESTIONS);
+  assert.equal(new Set(qs.map((q) => q.q)).size, 10);
+  for (const q of qs) assert.equal(q.a, Number(q.q.slice(1, -1)) % 4); // answers stay with their questions
+  assert.equal(battleQuestions(quiz.slice(0, 2)).length, 2); // too few for a battle: the form says so
+  assert.equal(guessCourse("BIO101 lecture notes"), "BIO 101");
+  assert.equal(guessCourse("Photosynthesis", "Biology"), "Biology");
+  assert.equal(cleanCode(" abc-23 4x"), "ABC234");
+  assert.match(battleLink("ABC234"), /#b=ABC234$/);
+  assert.match(battleInvite({ code: "ABC234", course: "Biology", kind: "duel" }), /Can you beat me in Biology\?.*ABC234/);
+  assert.match(battleInvite({ code: "ABC234", course: "", title: "Cells", kind: "group" }), /in Cells!/);
+  const x = await import("../xp.js");
+  const d = x.blank();
+  x.award(d, "battle");
+  const w = x.award(d, "battleWin");
+  assert.deepEqual(w.badges.map((b) => b.id), ["win1"]);
+  assert.ok(d.badges.battle1);
+  const sql = await readFile(new URL("../supabase/battles.sql", import.meta.url), "utf8");
+  for (const f of ["battle_host", "battle_join_code", "battle_start", "battle_leaderboard"]) assert.match(sql, new RegExp(`grant execute on function public\\.${f}\\(`));
+  assert.match(sql, /size >= 2/); // playing alone never counts on the leaderboard
+});

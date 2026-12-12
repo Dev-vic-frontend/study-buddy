@@ -31,7 +31,20 @@ const clock = (s) => {
   return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
 };
 
-/** The battle screen. o: { id, rpc(name, args), toast, renderMath, confetti, onDone(state) } */
+/** The link that opens a battle's invitation (works on the live site's /app and on app.html locally). */
+export const battleLink = (code) => `${location.origin}${location.pathname}#b=${code}`;
+/** The WhatsApp message for a battle: "Can you beat me in Biology?" */
+export function battleInvite({ code, course, title, kind }) {
+  const what = course || title || "this quiz";
+  return kind === "group"
+    ? `⚔️ Live quiz battle in ${what}! Same questions for everyone, fastest right answers win. Join with code ${code}: ${battleLink(code)}`
+    : `⚔️ Can you beat me in ${what}? Join my live Study Buddy battle with code ${code}: ${battleLink(code)}`;
+}
+
+/**
+ * The battle screen. o: { id, rpc(name, args), toast, renderMath, confetti, onDone(state),
+ *   joined (already a player: battles made with a code), closeText (the last button) }
+ */
 export class Battle {
   constructor(o) {
     this.o = o;
@@ -50,7 +63,7 @@ export class Battle {
     this.dlg.showModal();
     this.body.replaceChildren(el("div", { className: "bt-center" }, el("div", { className: "sv-spin", ariaHidden: "true" }), el("p", { textContent: "Joining the battle…" })));
     try {
-      await this.o.rpc("battle_join", { b: this.o.id });
+      if (!this.o.joined) await this.o.rpc("battle_join", { b: this.o.id });
     } catch (e) {
       if (!/finished/i.test(e.message)) { this.fail(e); return; } // a finished battle still shows its results
     }
@@ -102,15 +115,60 @@ export class Battle {
   render() {
     const s = this.s;
     // only redraw when something visible changed (keeps buttons steady while the clock runs)
-    const key = JSON.stringify([s.phase, s.i, s.my_pick, s.joined, s.players, s.board, s.my_score]);
+    const key = JSON.stringify([s.phase, s.i, s.my_pick, s.joined, s.players, s.board, s.my_score, this.starting]);
     if (key === this.key) return;
     this.key = key;
     this.timer = null;
     this.bar = null;
-    const head = el("div", { className: "bt-head" }, el("span", { className: "bt-tag", textContent: "⚔️ Quiz battle" }), el("b", { className: "bt-title", textContent: s.title }));
+    const tag = s.kind === "duel" ? "⚔️ One-on-one" : s.kind === "group" ? "⚔️ Group battle" : "⚔️ Quiz battle";
+    const head = el("div", { className: "bt-head" }, el("span", { className: "bt-tag", textContent: s.course ? `${tag} · ${s.course}` : tag }), el("b", { className: "bt-title", textContent: s.title }));
+    if (s.phase === "waiting") return this.waiting(head);
+    if (s.phase === "expired") return this.expired(head);
     if (s.phase === "lobby") return this.lobby(head);
     if (s.phase === "done") return this.done(head);
     this.question(head);
+  }
+
+  /** Before a code battle starts: the code to share, who's in, and (for the host of a group) the Start button. */
+  waiting(head) {
+    const s = this.s;
+    const duel = s.kind === "duel";
+    const link = battleLink(s.code);
+    const wa = el("a", { className: "btn ch-btn", href: `https://wa.me/?text=${encodeURIComponent(battleInvite(s))}`, target: "_blank", rel: "noopener", textContent: "📲 Invite on WhatsApp" });
+    const copy = el("button", { type: "button", className: "btn btn-ghost", textContent: "🔗 Copy link" });
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(battleInvite(s)); this.o.toast("Invitation copied. Paste it to your friends.", "🔗"); }
+      catch { this.o.toast(link, "🔗"); }
+    });
+    let action;
+    if (s.host_me && !duel) {
+      const go = el("button", { type: "button", className: "btn", textContent: this.starting ? "Starting…" : `▶ Start the battle (${s.players} players)`, disabled: s.players < 2 || this.starting });
+      go.addEventListener("click", async () => {
+        this.starting = true; this.key = ""; this.render();
+        try { await this.o.rpc("battle_start", { b: this.o.id }); } catch (e) { this.o.toast(e.message); }
+        this.starting = false; this.poll();
+      });
+      action = el("div", { className: "bt-center" }, go, s.players < 2 ? el("p", { className: "bt-sub", textContent: "You can start once at least one friend has joined." }) : "");
+    } else {
+      action = el("p", { className: "bt-in", textContent: duel ? (s.host_me ? "⏳ Waiting for your friend to join… It starts by itself." : "⏳ Starting…") : `⏳ Waiting for ${s.host} to start the battle…` });
+    }
+    this.body.replaceChildren(head,
+      el("div", { className: "bt-center" },
+        el("p", { className: "bt-sub", textContent: `${s.n} questions · ${s.seconds} seconds each · made by ${s.host}` }),
+        el("p", { className: "bt-label", textContent: duel ? "Your friend joins with this code" : "Friends join with this code" }),
+        el("div", { className: "bt-code", textContent: s.code, ariaLabel: `Battle code ${s.code.split("").join(" ")}` }),
+        el("div", { className: "bt-share" }, wa, copy),
+        el("p", { className: "bt-sub", textContent: `${s.players} ${s.players === 1 ? "player" : "players"} in` }),
+        el("div", { className: "bt-names" }, ...s.board.map((x) => el("span", { className: `rm-badge${x.me ? " ok" : ""}`, textContent: x.name })))),
+      action,
+      el("p", { className: "sv-note", textContent: "Everyone gets the same questions at the same moment. A right answer earns 500 to 1,000 points: the faster, the more. Keep this screen open." }));
+  }
+
+  expired(head) {
+    const close = el("button", { type: "button", className: "btn", textContent: "Close" });
+    close.addEventListener("click", () => this.dlg.close());
+    this.body.replaceChildren(head, el("div", { className: "bt-center" },
+      el("p", { textContent: "⌛ Nobody joined in time, so this invitation ran out." }), close));
   }
 
   lobby(head) {
@@ -185,14 +243,16 @@ export class Battle {
 
   done(head) {
     const s = this.s;
-    const close = el("button", { type: "button", className: "btn", textContent: "Back to the chat" });
+    const close = el("button", { type: "button", className: "btn", textContent: this.o.closeText || "Back to the chat" });
     close.addEventListener("click", () => this.dlg.close());
     if (s.joined && s.my_rank === 1 && s.my_score > 0) this.o.confetti?.();
     this.body.replaceChildren(head,
       el("div", { className: "bt-center" },
         el("div", { className: "sv-big", textContent: "🏆", ariaHidden: "true" }),
         el("h2", { textContent: "Battle over!" }),
-        s.joined ? el("p", { className: "bt-sub", textContent: `You came #${s.my_rank} of ${s.players} with ${pts(s.my_score)} points.` }) : ""),
+        s.joined ? el("p", { className: "bt-sub", textContent: s.kind === "duel" && s.players === 2
+          ? `${s.my_rank === 1 && s.my_score > 0 ? (s.board[0].score === s.board[1]?.score ? "🤝 It's a draw!" : "🎉 You won!") : "So close! Ask for a rematch."} ${pts(s.my_score)} points · ${s.my_right ?? 0} of ${s.n} right.`
+          : `You came #${s.my_rank} of ${s.players} with ${pts(s.my_score)} points · ${s.my_right ?? 0} of ${s.n} right.` }) : ""),
       this.board(s.board, "Final leaderboard"),
       el("div", { className: "bt-center" }, close));
     this.o.onDone?.(s);

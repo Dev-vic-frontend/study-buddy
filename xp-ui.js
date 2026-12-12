@@ -119,6 +119,7 @@ export function card(now = Date.now()) {
       ["Tick off a study plan task", `${xp.RULES.task.xp} XP`], [`Pass a quiz (${xp.PASS}% or more)`, `${xp.RULES.quizPass.xp} XP, +${xp.RULES.quizGreat.xp} at 80%`],
       ["Finish a practice exam", `${xp.RULES.exam.xp} XP`], ["Beat your previous exam score", "3 XP a point, up to 90"],
       ["Get a topic right that you used to get wrong", `${xp.RULES.revise.xp} XP, ${xp.RULES.fixed.xp} when it's fixed`],
+      ["Play a live battle, and win it", `${xp.RULES.battle.xp} XP, +${xp.RULES.battleWin.xp} for a win`],
       ["Study today, and keep your streak", `${xp.RULES.day.xp} XP, bonuses at 3, 7, 14 and 30 days`],
     ].map(([a, b]) => el("li", {}, el("span", { textContent: a }), el("b", { textContent: b })))),
     el("p", { className: "pg-note", textContent: "Each kind of XP has a daily limit, so steady learning earns more than repeating one easy thing." }));

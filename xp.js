@@ -39,6 +39,8 @@ export const RULES = {
   perfect: { xp: 0, cap: null, label: "Perfect score" }, // counts only (for the badge)
   revise: { xp: 10, cap: 100, label: "Got a hard topic right" },
   fixed: { xp: 40, cap: 160, label: "Fixed a weak topic" },
+  battle: { xp: 15, cap: 60, label: "Played a live battle" },
+  battleWin: { xp: 25, cap: 100, label: "Won a live battle" },
   day: { xp: 10, cap: 10, label: "Studied today" },
   streak: { xp: 0, cap: null, label: "Streak bonus" },
   challenge: { xp: 50, cap: null, label: "Weekly challenge done" },
@@ -76,6 +78,8 @@ export const BADGES = [
   { id: "fixed1", icon: "🩹", name: "Weak spot fixed", how: "Turn a weak topic into a strong one", test: (c) => c.fixed >= 1 },
   { id: "fixed5", icon: "🧠", name: "Topic tamer", how: "Fix 5 weak topics", test: (c) => c.fixed >= 5 },
   { id: "lessons10", icon: "📚", name: "Steady learner", how: "Finish 10 lessons or plan tasks", test: (c) => c.lesson + c.task >= 10 },
+  { id: "battle1", icon: "⚔️", name: "Challenger", how: "Play a live battle with a friend", test: (c) => c.battle >= 1 },
+  { id: "win1", icon: "🥇", name: "First win", how: "Win a live battle", test: (c) => c.battleWin >= 1 },
   { id: "streak3", icon: "🔥", name: "On a roll", how: "Study 3 days in a row", test: (c) => c.bestStreak >= 3 },
   { id: "streak7", icon: "🗓️", name: "One full week", how: "Study 7 days in a row", test: (c) => c.bestStreak >= 7 },
   { id: "streak30", icon: "🏅", name: "Habit builder", how: "Study 30 days in a row", test: (c) => c.bestStreak >= 30 },
@@ -109,7 +113,7 @@ export function challengesFor(week) {
 
 /* ---------- state ---------- */
 
-const COUNTS = ["card", "deck", "lesson", "task", "quizPass", "quizGreat", "perfect", "exam", "improve", "bigLeap", "revise", "fixed", "champion", "bestStreak"];
+const COUNTS = ["battle", "battleWin", "card", "deck", "lesson", "task", "quizPass", "quizGreat", "perfect", "exam", "improve", "bigLeap", "revise", "fixed", "champion", "bestStreak"];
 export function blank() {
   return { total: 0, days: {}, counts: Object.fromEntries(COUNTS.map((k) => [k, 0])), today: { day: null, by: {} }, week: { id: null, n: {}, days: [], done: [] }, badges: {}, log: [] };
 }
