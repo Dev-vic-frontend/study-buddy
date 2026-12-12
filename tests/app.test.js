@@ -1315,3 +1315,51 @@ test("scholarships: the list is well formed, status and filters, essay feedback"
   assert.deepEqual(c.edits.map((e) => e.original), ["who loves engineering"]);
   assert.equal(cleanEssay({ overall: "x", improve: [] }, essay), null);
 });
+
+test("progress sync: merging two phones, newest change wins, another person's data is never mixed in", async () => {
+  const { mergeKey, plan, KEYS } = await import("../sync.js");
+  assert.deepEqual(KEYS, ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak"]);
+
+  // Exam prep: history from both phones, no repeats, newest first; settings from the newer copy
+  const phone = { exam: "waec", subjects: ["Biology"], hist: [{ at: 3, title: "Mock" }, { at: 1, title: "Daily" }], days: { "2026-12-01": { pct: 50 } } };
+  const account = { exam: "jamb", subjects: ["Use of English"], hist: [{ at: 2, title: "Practice" }, { at: 1, title: "Daily" }], days: { "2026-12-02": { pct: 70 } } };
+  const p = mergeKey("sb-prep", phone, account, 10, 5);
+  assert.equal(p.exam, "waec");
+  assert.deepEqual(p.hist.map((h) => h.at), [3, 2, 1]);
+  assert.deepEqual(Object.keys(p.days).sort(), ["2026-12-01", "2026-12-02"]);
+  assert.equal(mergeKey("sb-prep", { exam: "", hist: [] }, account, 10, 5).exam, "jamb"); // a phone with no exam set doesn't wipe the account's
+
+  // scholarships: saved ones from both; the newer copy wins for the same scholarship
+  const sch = mergeKey("sb-scholar", { saved: { a: { done: [1] }, b: { done: [] } } }, { saved: { b: { done: [2] }, c: { done: [] } } }, 1, 9);
+  assert.deepEqual(Object.keys(sch.saved).sort(), ["a", "b", "c"]);
+  assert.deepEqual(sch.saved.b.done, [2]);
+
+  // CGPA: a blank calculator never replaces a filled one
+  const blank = { courses: [{ name: "", grade: "" }] }, filled = { courses: [{ name: "MTH 101", grade: "A" }] };
+  assert.equal(mergeKey("sb-cgpa", blank, filled, 99, 1), filled);
+  assert.equal(mergeKey("sb-cgpa", filled, { courses: [{ name: "PHY 101", grade: "B" }] }, 5, 1), filled);
+
+  // streak: the latest day, then the longest
+  assert.deepEqual(mergeKey("sb-streak", { last: "2026-12-10", count: 9 }, { last: "2026-12-11", count: 2 }), { last: "2026-12-11", count: 2 });
+  assert.deepEqual(mergeKey("sb-streak", { last: "2026-12-11", count: 3 }, { last: "2026-12-11", count: 5 }), { last: "2026-12-11", count: 5 });
+  assert.equal(mergeKey("sb-cgpa", null, filled), filled);
+  assert.equal(mergeKey("sb-cgpa", filled, null), filled);
+
+  // normal use: for each kind of data the newest change wins, and nothing is merged
+  const n = plan({ "sb-prep": phone, "sb-cgpa": filled }, { "sb-prep": account, "sb-streak": { last: "x", count: 1 } },
+    { "sb-prep": 10, "sb-cgpa": 3 }, { "sb-prep": 20 }, "normal");
+  assert.equal(n.data["sb-prep"], account); // the account's copy is newer
+  assert.equal(n.data["sb-cgpa"], filled); // only on this phone: kept
+  assert.deepEqual(n.data["sb-streak"], { last: "x", count: 1 }); // only in the account: brought here
+  assert.equal(n.at["sb-prep"], 20);
+
+  // first time on this phone: merged, and stamped so the merge is sent to the account
+  const f = plan({ "sb-prep": phone }, { "sb-prep": account }, {}, { "sb-prep": 5 }, "first", 1000);
+  assert.deepEqual(f.data["sb-prep"].hist.map((h) => h.at), [3, 2, 1]);
+  assert.equal(f.at["sb-prep"], 1000);
+
+  // another person's data on this phone: replaced by the account's, never merged into it
+  const o = plan({ "sb-prep": phone, "sb-cgpa": filled }, { "sb-prep": account }, { "sb-prep": 99, "sb-cgpa": 99 }, { "sb-prep": 1 }, "other");
+  assert.equal(o.data["sb-prep"], account);
+  assert.equal(o.data["sb-cgpa"], null);
+});

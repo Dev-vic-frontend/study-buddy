@@ -83,6 +83,12 @@ export class ScholarPage {
     try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage full */ }
   }
 
+  /** Picks up data that arrived from the student's account. Returns true if the page can be redrawn now. */
+  reload() {
+    this.s = load();
+    return this.tab !== "essay"; // don't wipe an essay being typed
+  }
+
   async show(tab) {
     if (tab) this.tab = tab;
     if (!this.items) {
@@ -177,7 +183,7 @@ export class ScholarPage {
       btn("See all scholarships", "btn", () => { this.tab = "all"; this.render(); }));
     const when = (x) => daysTo(x.s.deadline || x.a.deadline) ?? 9999;
     list.sort((a, b) => when(a) - when(b));
-    return el("div", { className: "sc-list" }, ...list.map(({ s, a }) => {
+    return el("div", { className: "sc-list" }, el("p", { className: "pp-sync", textContent: this.o.syncNote?.() || "" }), ...list.map(({ s, a }) => {
       const deadline = s.deadline || a.deadline;
       const left = daysTo(deadline);
       const done = new Set(a.done || []);

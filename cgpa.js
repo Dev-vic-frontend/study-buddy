@@ -244,6 +244,13 @@ export class CgpaPage {
     try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage full */ }
   }
 
+  /** Picks up data that arrived from the student's account. Returns true if the page can be redrawn now. */
+  reload() {
+    if (this.root.contains(document.activeElement) && document.activeElement.matches("input, select, textarea")) return false; // they're typing
+    this.d = load();
+    return true;
+  }
+
   async show() {
     this.render();
     this.sets = await this.o.listSets().catch(() => []);
@@ -273,7 +280,8 @@ export class CgpaPage {
       el("div", { className: "cg-head" }, back),
       el("div", { className: "cg-hero" },
         el("h1", { textContent: "CGPA and exam timetable" }),
-        el("p", { textContent: "Work out your GPA and CGPA, see what grades you need for the CGPA you want, and plan your revision for every course up to the last exam. Everything stays on this device and works offline." })),
+        el("p", { textContent: "Work out your GPA and CGPA, see what grades you need for the CGPA you want, and plan your revision for every course up to the last exam. It works offline too." }),
+        el("p", { className: "pp-sync", textContent: this.o.syncNote?.() || "" })),
       tabs, panel);
     if (this.d.tab === "cgpa") this.renderCgpa(panel); else this.renderTimetable(panel);
   }

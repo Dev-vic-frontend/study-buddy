@@ -21,6 +21,7 @@ import { ScholarPage } from "./scholar.js";
 import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
+import * as sync from "./sync.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -243,6 +244,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   if (!$("view-upload").hidden) renderLibrary();
   saveToLibrary(); // a set made before this update, or before signing in
   library.sendUnsent(); // progress made offline last time
+  sync.syncNow(); // Exam prep, scholarships, CGPA and streak from the account
 }).catch(() => {});
 
 // Back online: send progress made offline, and show the full list again.
@@ -275,7 +277,8 @@ async function renderAccount() {
 auth.onChange(() => {
   renderAccount();
   if (!$("view-upload").hidden) renderLibrary();
-  if (auth.user()) saveToLibrary();
+  if (auth.user()) { saveToLibrary(); sync.syncNow(); }
+  else dispatchEvent(new CustomEvent("sb-synced", { detail: ["sb-prep", "sb-scholar", "sb-cgpa"] })); // redraw the "saved where" line
 });
 
 $("account-btn").addEventListener("click", async () => {
@@ -2009,7 +2012,9 @@ $("lecturer-btn").addEventListener("click", openLecturer);
 
 /* ---------------- CGPA and exam timetable ---------------- */
 let beforeCgpa = "upload";
+sync.start();
 const cgpaPage = new CgpaPage($("view-cgpa"), {
+  syncNote: sync.note,
   onBack: () => (beforeCgpa === "study" && state?.set ? show("study") : show("upload")),
   async listSets() {
     await ready;
@@ -2102,6 +2107,7 @@ function challengeFriends(score) {
 /* ---------------- exam prep: JAMB, WAEC, NECO, GCE, Post-UTME ---------------- */
 let prepChallenge = null;
 const prepPage = new PrepPage($("view-prep"), {
+  syncNote: sync.note,
   fetcher: auth.authFetch,
   onNeedSignIn: (body) => handleAuthError(body),
   onUsed: () => renderAccount(),
@@ -2130,10 +2136,19 @@ $("nav-prep").addEventListener("click", () => openPrep());
 
 /* ---------------- scholarships ---------------- */
 const scholarPage = new ScholarPage($("view-scholar"), {
+  syncNote: sync.note,
   fetcher: auth.authFetch,
   onNeedSignIn: (body) => handleAuthError(body),
   onUsed: () => renderAccount(),
   toast,
+});
+// Progress arrived from the student's account (another phone): redraw the page that shows it.
+addEventListener("sb-synced", (e) => {
+  const keys = e.detail || [];
+  if (keys.includes("sb-prep") && prepPage.reload() && !$("view-prep").hidden) prepPage.show();
+  if (keys.includes("sb-scholar") && scholarPage.reload() && !$("view-scholar").hidden) scholarPage.show();
+  if (keys.includes("sb-cgpa") && cgpaPage.reload() && !$("view-cgpa").hidden) cgpaPage.show();
+  if (keys.includes("sb-streak") && state?.set) renderProgress();
 });
 function openScholar(tab) {
   show("scholar");

@@ -1953,6 +1953,9 @@ span.rm-badge.ok { cursor: default; }
 .pp-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pp-hist li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: .88rem; }
 .pp-hist span { color: var(--muted); font-size: .78rem; } .pp-hist b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pp-hist em { font-style: normal; font-weight: 800; color: var(--accent-ink); }
+.pp-sync { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.pp-sync:empty { display: none; }
+.cg-hero .pp-sync { margin-top: 6px; }
 .pp-honest { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--warn-soft); color: var(--warn-ink); font-size: .85rem; line-height: 1.5; }
 .pp-check { display: flex; gap: 8px; align-items: center; margin: 4px 0 14px; font-size: .9rem; }
 .pp-dlg .cg-field { margin-bottom: 12px; }

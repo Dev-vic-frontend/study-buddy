@@ -199,6 +199,12 @@ export class PrepPage {
     try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage full */ }
   }
 
+  /** Picks up data that arrived from the student's account. Returns true if the page can be redrawn now. */
+  reload() {
+    this.s = load();
+    return !(this.active && !this.active.done);
+  }
+
   show() {
     if (this.active && !this.active.done) return; // a test is going on: carry on with it
     if (!this.s.exam || !this.s.subjects.length) return this.setup();
@@ -334,6 +340,7 @@ export class PrepPage {
         el("span", { className: "sc-go", ariaHidden: "true", textContent: "→" })) : "",
       el("div", { className: "card pp-langbox" }, el("label", { className: "cg-field" }, el("span", { textContent: "🌍 Explain answers in" }), lang)),
       rooms, hist,
+      el("p", { className: "pp-sync", textContent: this.o.syncNote?.() || "" }),
       el("p", { className: "pp-honest", textContent: "ℹ️ These are practice questions written by AI in the style of each exam. They are not real past questions, and an AI can sometimes make a mistake. Got real past papers? Upload them on the Home page and the app solves them step by step." }));
   }
 
