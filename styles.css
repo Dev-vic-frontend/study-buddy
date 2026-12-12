@@ -2116,3 +2116,13 @@ span.rm-badge.ok { cursor: default; }
 
 /* Sign-in logo */
 .auth-logo { width: 48px; height: 48px; border-radius: 13px; display: block; }
+
+/* Line icons that replace emojis (icons.svg, swapped in by icons.js) */
+.i { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i-ok { color: #15803d; } .i-bad { color: #dc2626; } .i-warn { color: #c2410c; } .i-fire { color: #ea580c; }
+.i-gold { color: #b8860b; } .i-silver { color: #7c8591; } .i-bronze { color: #a0522d; }
+[data-theme="dark"] .i-ok { color: #4ade80; } [data-theme="dark"] .i-bad { color: #f87171; }
+[data-theme="dark"] .i-warn { color: #fb923c; } [data-theme="dark"] .i-fire { color: #fb923c; }
+[data-theme="dark"] .i-gold { color: #facc15; } [data-theme="dark"] .i-silver { color: #cbd5e1; }
+.big .i, .g-big .i, .sv-big .i, .doc-ico .i, .prog-ico .i, .rl-ic .i, .sc-ico .i, .due-ico .i, .ps-ico .i { stroke-width: 1.7; }

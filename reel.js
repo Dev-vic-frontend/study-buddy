@@ -85,9 +85,9 @@
       ico: "💬", title: "Your own AI tutor", href: "app.html#sample", go: "Ask the tutor",
       text: "Ask anything about your notes, by typing or with your voice, and get a clear answer.",
       screen: `
-        <div class="rl-bubble me rv" ${d(.2)}>Why are leaves green? 🤔</div>
+        <div class="rl-bubble me rv" ${d(.2)}>Why are leaves green?</div>
         <div class="rl-bubble ai rl-typing rv" ${d(.9)}><span class="rl-dots"><i></i><i></i><i></i></span></div>
-        <div class="rl-bubble ai rv" ${d(2.2)}>Chlorophyll absorbs red and blue light, but reflects green light. That reflected green light is what your eyes see. 🌿</div>
+        <div class="rl-bubble ai rv" ${d(2.2)}>Chlorophyll absorbs red and blue light, but reflects green light. That reflected green light is what your eyes see.</div>
         <div class="rl-mic rv" ${d(3.2)}>🎤 Hold to ask with your voice</div>`,
     },
     {
