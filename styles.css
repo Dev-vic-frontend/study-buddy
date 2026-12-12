@@ -2777,3 +2777,6 @@ span.rm-badge.ok { cursor: default; }
 /* the stats strip belongs to Practice (streak and XP are on Home and in Achievements) */
 #view-study:not([data-sec="practice"]) .pstrip { display: none; }
 @media (max-width: 600px) { #view-study .pstrip > .pstat:first-child, #view-study .pstrip > .xp-chip { display: none; } }
+
+/* Upload screen: the privacy note sits right under the upload buttons, where people decide */
+.privacy-note.privacy-up { margin: 14px auto 4px; max-width: 560px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); text-align: left; line-height: 1.45; }

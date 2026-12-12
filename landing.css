@@ -214,3 +214,8 @@ body.landing .mb-note { margin: 18px 0 0; color: var(--muted); font-size: .9rem;
 
 body.landing .mb-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 body.landing .mb-char { width: 210px; height: 225px; }
+
+/* "What it does": four groups, and a plain check instead of an emoji on lecturer points */
+body.landing .ways .tool h3 { font-size: 1.35rem; }
+body.landing .ways-together { margin: 22px 0 0; color: var(--muted); font-size: .95rem; }
+body.landing .lect-list li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, var(--ink)); }
