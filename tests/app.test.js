@@ -1410,3 +1410,36 @@ test("tutor: remembers difficulties, notices progress and hides its notes", asyn
   assert.equal(m.style, "examiner");
   assert.deepEqual(m.items.map((i) => [i.topic, i.misses, i.wins]), [["A", 3, 1], ["B", 1, 0]]);
 });
+
+test("check-in: asked once a day, and each mood shapes a different session", async () => {
+  const m = await import("../mood.js");
+  const mem = new Map(); const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  const day1 = new Date(2026, 11, 12, 9), day2 = new Date(2026, 11, 13, 9);
+  assert.equal(m.askedToday(store, day1), false);
+  m.setMood("tired", store, day1);
+  assert.equal(m.todayMood(store, day1), "tired");
+  assert.equal(m.todayMood(store, day2), "", "a new day asks again");
+  m.skip(store, day2);
+  assert.equal(m.askedToday(store, day2), true);
+  assert.equal(m.todayMood(store, day2), "");
+  const info = { hasSet: true, due: 14, examIn: 5, weak: "Light reactions" };
+  const plans = Object.fromEntries(m.MOODS.map((x) => [x.id, m.plan(x.id, info)]));
+  assert.ok(plans.tired.minutes < plans.motivated.minutes);
+  assert.equal(plans.tired.steps[0].label, "Review 5 flashcards");
+  assert.ok(plans.motivated.steps.some((s) => s.go === "exam"));
+  assert.ok(plans.confused.steps[0].go.startsWith("tutor:simplifier"));
+  assert.ok(plans.stressed.steps.some((s) => s.label.includes("Light reactions")));
+  assert.equal(plans.lost.steps.length, 2, "one clear first step, then one more");
+  for (const p of Object.values(m.MOODS.map((x) => m.plan(x.id, { hasSet: false })))) assert.deepEqual(p.steps.map((s) => s.go), ["upload"]);
+});
+
+test("check-in: the tutor is told today's mood, and unknown moods are refused", async () => {
+  const { tutorBlock } = await import("../api/_tutor.js");
+  assert.match(tutorBlock("friend", [], "stressed"), /stressed about exams/);
+  assert.doesNotMatch(tutorBlock("friend", [], "nonsense"), /check-in/);
+  const { POST } = await import("../api/chat.js");
+  const bad = await POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "Hi" }], mood: "angry" }));
+  assert.equal(bad.status, 400);
+  const ok = await POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "What is chlorophyll?" }], mood: "tired" }));
+  assert.equal(ok.status, 200);
+});

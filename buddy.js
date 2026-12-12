@@ -259,6 +259,14 @@ class Buddy {
     }
   }
 
+  /** The day's first visit: asks how they're feeling (the check-in card shows the choices). */
+  checkIn() {
+    mark("welcomed");
+    const h = new Date().getHours();
+    const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    this.say(`${hi}! How are you feeling about studying today? Pick one at the top, and I'll plan today's session around it.`, { mood: "wave", ms: 9000 });
+  }
+
   /** Right after a student signs in. */
   signedIn(info) {
     mark("welcomed");

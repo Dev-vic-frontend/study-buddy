@@ -24,6 +24,7 @@ import { shareChallenge, ChallengePage } from "./challenge.js";
 import * as sync from "./sync.js";
 import { buddy } from "./buddy.js";
 import * as tutor from "./tutor.js";
+import * as mood from "./mood.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -852,6 +853,7 @@ function openStudy() {
   chat.restore();
   selectTab("tab-summary");
   show("study");
+  dispatchEvent(new Event("sb-study-open")); // the check-in card updates its steps
 }
 
 /* Quick (no-AI) set: ask the AI again and swap in its set if it answers this time.
@@ -1734,7 +1736,7 @@ const chat = {
       const res = await auth.authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40), style: tutorMem().style, memory: tutor.forPrompt(tutorMem()), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
+        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40), style: tutorMem().style, memory: tutor.forPrompt(tutorMem()), ...(mood.todayMood() ? { mood: mood.todayMood() } : {}), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -2394,4 +2396,103 @@ buddy.onAction = (what) => {
   if ($("view-study").hidden) openStudy();
   selectTab(what === "quiz" ? "tab-quiz" : "tab-cards");
 };
-if (!challengeId) setTimeout(() => buddy.welcome(buddyInfo()), 1400);
+
+/* ---------------- daily check-in: how are you feeling about studying today? ---------------- */
+const checkin = {
+  timer: null,
+  info() {
+    const b = buddyInfo();
+    const weak = tutor.forPrompt(tutor.load())[0]?.topic || "";
+    return { ...b, weak };
+  },
+  render() {
+    const box = $("checkin");
+    const m = mood.todayMood();
+    if (!m && mood.askedToday()) { box.hidden = true; return; }
+    box.hidden = false;
+    if (!m) return this.renderAsk(box);
+    if (mood.load().hidden === mood.load().day) { box.hidden = true; return; }
+    this.renderPlan(box, m);
+  },
+  renderAsk(box) {
+    const choices = mood.MOODS.map((x) => {
+      const b = el("button", { type: "button", className: `ci-mood ci-${x.id}`, textContent: x.label });
+      b.addEventListener("click", () => this.pick(x.id));
+      return b;
+    });
+    const skip = el("button", { type: "button", className: "ci-link", textContent: "Skip for today" });
+    skip.addEventListener("click", () => { mood.skip(); this.render(); });
+    box.replaceChildren(
+      el("p", { className: "ci-kicker", textContent: "Daily check-in" }),
+      el("h2", { id: "ci-q", textContent: "How are you feeling about studying today?" }),
+      el("div", { className: "ci-moods" }, ...choices),
+      skip,
+    );
+  },
+  renderPlan(box, m) {
+    const p = mood.plan(m, this.info());
+    const label = mood.MOODS.find((x) => x.id === m).short;
+    const steps = p.steps.map((st, i) => {
+      const b = el("button", { type: "button", className: "ci-step" }, el("span", { className: "ci-n", textContent: String(i + 1) }), el("span", { textContent: st.label }));
+      b.addEventListener("click", () => this.go(st.go));
+      return b;
+    });
+    const change = el("button", { type: "button", className: "ci-link", textContent: "Change how I feel" });
+    change.addEventListener("click", () => { clearInterval(this.timer); this.timer = null; this.renderAsk(box); });
+    const close = el("button", { type: "button", className: "ci-x", textContent: "×" });
+    close.setAttribute("aria-label", "Hide today's session");
+    close.addEventListener("click", () => { const d = mood.load(); d.hidden = d.day; localStorage.setItem(mood.KEY, JSON.stringify(d)); box.hidden = true; });
+    const timer = el("button", { type: "button", className: "ci-timer", textContent: `Start a ${p.minutes}-minute timer` });
+    timer.onclick = () => this.startTimer(timer, p.minutes);
+    box.replaceChildren(
+      close,
+      el("p", { className: "ci-kicker", textContent: `Today: ${label} · about ${p.minutes} minutes` }),
+      el("h2", { textContent: p.title }),
+      el("p", { className: "ci-note", textContent: p.note }),
+      el("div", { className: "ci-steps" }, ...steps),
+      el("div", { className: "ci-foot" }, timer, change),
+    );
+  },
+  pick(m) {
+    mood.setMood(m);
+    const p = mood.plan(m, this.info());
+    this.render();
+    buddy.say(p.amara.text, { mood: p.amara.face, ms: 10000, force: false });
+  },
+  go(where) {
+    if (where === "upload") return show("upload");
+    if (!state?.set) return show("upload");
+    if ($("view-study").hidden) openStudy();
+    if (where.startsWith("tutor:")) {
+      const [style, question] = where.slice(6).split("|");
+      if (tutor.STYLES.some((x) => x.id === style)) setStyle(style);
+      selectTab("tab-chat");
+      if (question) { ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); }
+      return;
+    }
+    selectTab(`tab-${where}`);
+    $("view-study").scrollIntoView({ block: "start" });
+  },
+  startTimer(btn, minutes) {
+    clearInterval(this.timer);
+    const end = Date.now() + minutes * 60000;
+    const tick = () => {
+      const left = Math.max(0, end - Date.now());
+      const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+      btn.textContent = `${mm}:${String(ss).padStart(2, "0")} left · Stop`;
+      if (!left) {
+        clearInterval(this.timer); this.timer = null;
+        btn.textContent = "Session done ✓";
+        btn.disabled = true;
+        const m = mood.todayMood();
+        buddy.say(m === "tired" || m === "stressed" ? "Time's up. That's a real session done. Now go and rest, you've earned it." : "Time's up! Great focus. Take a short break before you do more.", { mood: "cheer", force: true, ms: 9000 });
+      }
+    };
+    btn.onclick = () => { clearInterval(this.timer); this.timer = null; btn.textContent = `Start a ${minutes}-minute timer`; btn.onclick = () => this.startTimer(btn, minutes); };
+    tick();
+    this.timer = setInterval(tick, 1000);
+  },
+};
+checkin.render();
+addEventListener("sb-study-open", () => checkin.render());
+if (!challengeId) setTimeout(() => (mood.askedToday() ? buddy.welcome(buddyInfo()) : buddy.checkIn()), 1400);

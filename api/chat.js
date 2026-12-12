@@ -1,6 +1,7 @@
 // POST /api/chat  { title, text, messages: [{role, content}] }  ->  streamed plain text (Markdown)
 //   optional: style ("patient" | "friend" | "examiner" | "professor" | "simplifier") and
-//   memory: [{ topic, course, misses, wins, days }], the student's past difficulties.
+//   memory: [{ topic, course, misses, wins, days }], the student's past difficulties,
+//   mood: today's check-in ("motivated" | "tired" | "confused" | "stressed" | "lost").
 // POST /api/chat  { mode: "room", title: "UNILAG · CSC 201", text: recent class chat, messages }
 //   -> the tutor's answer to a question asked with @StudyBuddy in a class chat room.
 import {
@@ -11,7 +12,7 @@ import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoAnswer, quickAnswer } from "./_demo.js";
 import { LANGUAGES, languageRule } from "./_summary.js";
-import { DEMO_LEADS, STYLES, cleanMemory, tutorBlock } from "./_tutor.js";
+import { DEMO_LEADS, MOODS, STYLES, cleanMemory, tutorBlock } from "./_tutor.js";
 
 export const config = { maxDuration: 300 };
 
@@ -87,8 +88,9 @@ export async function POST(request) {
   if (body.language != null && body.language !== "english" && !LANGUAGES[body.language]) return fail("Unknown language.");
   if (body.style != null && !Object.hasOwn(STYLES, body.style)) return fail("Unknown teaching style.");
   if (body.memory != null && !Array.isArray(body.memory)) return fail("Invalid request.");
+  if (body.mood != null && !Object.hasOwn(MOODS, body.mood)) return fail("Unknown mood.");
   const rule = languageRule(body.language);
-  const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory))}`;
+  const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory), body.mood)}`;
   const instructions = `${room ? ROOM_INSTRUCTIONS : INSTRUCTIONS}${tutor}${rule ? `\n${rule}` : ""}`;
 
   if (isDemo()) {
