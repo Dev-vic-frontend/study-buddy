@@ -241,3 +241,35 @@ body.landing .maker-photo { width: 168px; height: 168px; border-radius: 24px; ob
 body.landing .maker-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; color: var(--muted); font-size: .92rem; }
 body.landing .maker-facts b { color: var(--ink); font-weight: 600; }
 body.landing .foot-line { font-family: var(--serif); font-size: 1.35rem; color: var(--ink); margin: 0 0 6px; }
+
+/* =========================================================
+   A human hand: paper grain, a pen underline, margin notes
+   and a signature. Kept small so the page still reads as calm.
+   ========================================================= */
+body.landing { --hand: "Caveat", "Segoe Print", "Bradley Hand", cursive; }
+body.landing::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06 0 0 0 0 .11 0 0 0 0 .17 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+[data-theme="dark"] body.landing::before { opacity: .35; filter: invert(1); }
+
+/* A pen stroke under the hero's second line, slightly uneven like a real one */
+body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c60-7 130-10 200-8s120 6 192 1M30 20c80-5 190-6 300-2' fill='none' stroke='%23b89a63' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; padding-bottom: .1em; }
+[data-theme="dark"] body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c60-7 130-10 200-8s120 6 192 1M30 20c80-5 190-6 300-2' fill='none' stroke='%23c9ad78' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; }
+
+/* Margin notes, as if written in pen */
+body.landing .hand { font-family: var(--hand); font-weight: 600; color: var(--mark); letter-spacing: 0; text-transform: none; line-height: 1.1; }
+body.landing .hand-hero { display: inline-flex; align-items: flex-end; gap: 4px; margin: 0 0 6px; font-size: 1.45rem; transform: rotate(-2deg); }
+body.landing .hand-hero svg { transform: translateY(8px); }
+body.landing .hand-inline { display: inline-block; margin-left: 10px; font-size: .5em; vertical-align: middle; transform: rotate(-3deg); }
+@media (max-width: 640px) { body.landing .hand-inline { display: block; margin: 6px 0 0; } }
+body.landing .maker-sign { font-family: var(--hand) !important; font-style: normal !important; font-weight: 600; font-size: 2.6rem !important; transform: rotate(-3deg); transform-origin: left; display: inline-block; }
+
+/* Not every card the same: staggered, with a mix of corner shapes */
+@media (min-width: 961px) {
+  body.landing .ways .tool:nth-child(even) { margin-top: 28px; }
+}
+body.landing .ways .tool:nth-child(1) { border-radius: 22px 6px 22px 22px; }
+body.landing .ways .tool:nth-child(2) { border-radius: 6px 22px 22px 22px; }
+body.landing .ways .tool:nth-child(3) { border-radius: 22px 22px 6px 22px; }
+body.landing .ways .tool:nth-child(4) { border-radius: 22px 22px 22px 6px; background: var(--band); color: var(--band-ink); border-color: var(--band); }
+body.landing .ways .tool:nth-child(4) p, body.landing .ways .tool:nth-child(4) .tool-tag { color: color-mix(in srgb, var(--band-ink) 75%, transparent); }
+[data-theme="dark"] body.landing .ways .tool:nth-child(4) { background: var(--bg-2); border-color: var(--mark); }
