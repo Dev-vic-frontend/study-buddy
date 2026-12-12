@@ -92,7 +92,7 @@ begin
   end if;
   if now() >= bt.starts_at then raise exception 'This invitation has run out. Ask for a new one.' using errcode = 'P0001'; end if;
   select count(*) into n from public.battle_players p where p.battle_id = bt.id;
-  if n >= case when bt.kind = 'duel' then 2 else 50 end then raise exception 'This battle is full.' using errcode = 'P0001'; end if;
+  if n >= (case when bt.kind = 'duel' then 2 else 50 end) then raise exception 'This battle is full.' using errcode = 'P0001'; end if;
   insert into public.battle_players (battle_id, user_id, name) values (bt.id, me, nm);
   if bt.kind = 'duel' then
     update public.room_battles set waiting = false, starts_at = now() + interval '6 seconds' where id = bt.id;
