@@ -2110,3 +2110,6 @@ span.rm-badge.ok { cursor: default; }
 .maker-note p { max-width: 62ch; color: var(--ink); margin: 0 0 14px; }
 .maker-sign { font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--accent-ink) !important; margin-top: 4px !important; }
 @media (max-width: 760px) { .maker { grid-template-columns: 1fr; gap: 20px; padding: 22px; } }
+
+/* The logo mark is an image (favicon.svg), not a coloured box with an emoji */
+.brand img.logo { width: 34px; height: 34px; padding: 0; background: none; box-shadow: none; border-radius: 9px; display: block; }

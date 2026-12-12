@@ -6,7 +6,7 @@
 <title>Study Buddy: turn any PDF into flashcards, quizzes and a tutor</title>
 <meta name="description" content="Upload your notes, a textbook chapter or a past paper and get a clear summary, flashcards, quizzes, practice exams and an AI tutor. Lecturers can turn rough notes into lecture notes and exam papers.">
 <link rel="canonical" href="https://study-buddy-nu-rose.vercel.app/">
-<meta name="theme-color" content="#5b4ce6">
+<meta name="theme-color" content="#0d4a3f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Study Buddy">
 <meta property="og:url" content="https://study-buddy-nu-rose.vercel.app/">
@@ -23,7 +23,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
-<meta name="theme-color" content="#5b4ce6">
+<meta name="theme-color" content="#0d4a3f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Figtree:wght@400;500;600;700&display=swap">
@@ -38,15 +38,12 @@
 
 <header class="top">
   <div class="wrap top-inner">
-    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">📖</span> Study Buddy</a>
+    <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
     <nav class="nav" aria-label="Main">
-      <a class="link hide-sm" href="#try">Try it</a>
       <a class="link hide-sm" href="#features">Features</a>
       <a class="link hide-sm" href="#guide">Guide</a>
       <a class="link hide-sm" href="#lecturers">Lecturers</a>
       <a class="link hide-sm" href="#faq">FAQ</a>
-      <a class="link hide-sm" href="app.html#rooms">Class chat</a>
-      <a class="link hide-sm" href="app.html#cgpa">CGPA</a>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -67,17 +64,8 @@
         <a class="btn btn-ghost btn-lg" href="app.html#sample">Try the sample</a>
       </div>
       <ul class="ticks reveal" aria-label="Highlights">
-        <li>Free to use</li><li>Free account in seconds</li><li>Works on your phone</li>
+        <li>Free</li><li>Works on your phone</li><li>Free account in seconds</li>
       </ul>
-      <a class="maker-pill reveal" href="#maker"><span class="maker-av" aria-hidden="true">VO</span> Built by Victor, a developer in Enugu, Nigeria. <u>Why I made it</u></a>
-      <a class="guide-link reveal" href="#tour">▶ Watch every feature in action</a>
-      <a class="guide-link reveal" href="#guide">New here? See how to use every part of the app, step by step ↓</a>
-      <div class="hero-pills reveal">
-      <a class="cgpa-pill chat-pill" href="app.html#prep"><span class="nav-new">NEW</span> <span aria-hidden="true">🎯</span> Secondary school? Practise for JAMB, WAEC and NECO <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill chat-pill" href="app.html#scholarships"><span class="nav-new">NEW</span> <span aria-hidden="true">🎓</span> Find scholarships: secondary, undergraduate and master's <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill chat-pill" href="app.html#rooms"><span class="nav-new">NEW</span> <span aria-hidden="true">💬</span> Chat with your classmates in a room for each course <span aria-hidden="true">→</span></a>
-      <a class="cgpa-pill" href="app.html#cgpa"><span aria-hidden="true">🧮</span> Check your CGPA and plan your exam timetable <span aria-hidden="true">→</span></a>
-      </div>
     </div>
     <div class="showcase reveal">
       <div class="show-browser">
@@ -90,7 +78,7 @@
       </div>
       <div class="show-phone"><img class="th-l" src="images/shots/phone-cards-light.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high"><img class="th-d" src="images/shots/phone-cards-dark.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high"></div>
       <div class="show-dots" role="group" aria-label="Choose a screenshot">
-        <button type="button" aria-pressed="true">📝 Summary</button><button type="button" aria-pressed="false">✅ Quiz</button><button type="button" aria-pressed="false">📊 Progress</button>
+        <button type="button" aria-pressed="true">Summary</button><button type="button" aria-pressed="false">Quiz</button><button type="button" aria-pressed="false">Progress</button>
       </div>
     </div>
   </section>
@@ -114,7 +102,7 @@
     </div>
     <div class="try">
       <div class="try-card reveal">
-        <div class="try-head"><b>🃏 Flashcards</b><small id="tc-count">1 / 3</small></div>
+        <div class="try-head"><b>Flashcards</b><small id="tc-count">1 / 3</small></div>
         <button class="flip" id="tc-flip" type="button" aria-label="Flip the card">
           <div class="flip-inner">
             <div class="face front"><span class="tag">Question</span><div class="txt" id="tc-front"></div><span class="tap">Tap to flip</span></div>
@@ -127,21 +115,12 @@
         </div>
       </div>
       <div class="try-card reveal">
-        <div class="try-head"><b>✅ Quick quiz</b><small id="tq-count">Question 1 of 3</small></div>
+        <div class="try-head"><b>Quick quiz</b><small id="tq-count">Question 1 of 3</small></div>
         <p class="q-text" id="tq-q"></p>
         <div class="options" id="tq-opts"></div>
         <div class="try-result" id="tq-res" aria-live="polite"></div>
       </div>
     </div>
-  </section>
-
-  <!-- SUBJECT MARQUEE -->
-  <section class="marquee band-night" aria-label="Works for every subject">
-    <p>Works for every subject</p>
-    <div class="track"><div class="row">
-      <span>🧬 Biology</span><span>⚗️ Chemistry</span><span>📜 History</span><span>⚖️ Law</span><span>🩺 Medicine</span><span>📈 Economics</span><span>💻 Computer science</span><span>📚 Literature</span><span>🔭 Physics</span><span>🧾 Accounting</span><span>🧠 Psychology</span><span>🌍 Geography</span>
-      <span aria-hidden="true">🧬 Biology</span><span aria-hidden="true">⚗️ Chemistry</span><span aria-hidden="true">📜 History</span><span aria-hidden="true">⚖️ Law</span><span aria-hidden="true">🩺 Medicine</span><span aria-hidden="true">📈 Economics</span><span aria-hidden="true">💻 Computer science</span><span aria-hidden="true">📚 Literature</span><span aria-hidden="true">🔭 Physics</span><span aria-hidden="true">🧾 Accounting</span><span aria-hidden="true">🧠 Psychology</span><span aria-hidden="true">🌍 Geography</span>
-    </div></div>
   </section>
 
   <!-- PEOPLE -->
@@ -175,8 +154,8 @@
     <h2>What you get from one PDF</h2>
     <p class="sub">No random internet answers. Everything is made from the notes, slides or past papers you upload. These are real screenshots of the app.</p>
     <div class="ft-switch" role="tablist" aria-label="Who the features are for">
-      <button type="button" role="tab" id="ft-t-students" aria-controls="ft-students" aria-selected="true">🎒 For students</button>
-      <button type="button" role="tab" id="ft-t-lecturers" aria-controls="ft-lecturers" aria-selected="false" tabindex="-1">🎓 For lecturers</button>
+      <button type="button" role="tab" id="ft-t-students" aria-controls="ft-students" aria-selected="true">For students</button>
+      <button type="button" role="tab" id="ft-t-lecturers" aria-controls="ft-lecturers" aria-selected="false" tabindex="-1">For lecturers</button>
     </div>
     <div class="ft-panel" id="ft-students" role="tabpanel" aria-labelledby="ft-t-students">
       <div class="ft-grid">
@@ -201,7 +180,7 @@
         </article>
       </div>
       <ul class="ft-more" aria-label="And also">
-        <li>🎯 JAMB, WAEC, NECO and Post-UTME practice</li><li>🎓 Scholarships, checked on official sites</li><li>📄 1-page revision sheet</li><li>💡 Explain any part you highlight</li><li>🧮 CGPA calculator and exam timetable</li><li>🎬 Video lessons</li><li>⏱️ Timed practice exams</li><li>📅 Study plan and reminders</li><li>🔊 Read aloud</li><li>📷 Check your handwritten working</li><li>📚 Combine PDFs into one course</li><li>🔒 Saved privately to your account</li><li>📱 Works on your phone, with dark mode</li>
+        <li>JAMB, WAEC, NECO and Post-UTME practice</li><li>Scholarships, checked on official sites</li><li>1-page revision sheet</li><li>Explain any part you highlight</li><li>CGPA calculator and exam timetable</li><li>Video lessons</li><li>Timed practice exams</li><li>Study plan and reminders</li><li>Read aloud</li><li>Check your handwritten working</li><li>Combine PDFs into one course</li><li>Saved privately to your account</li><li>Works on your phone, with dark mode</li>
       </ul>
     </div>
     <div class="ft-panel" id="ft-lecturers" role="tabpanel" aria-labelledby="ft-t-lecturers" hidden>
@@ -218,7 +197,7 @@
         </article>
       </div>
       <ul class="ft-more" aria-label="And also">
-        <li>✏️ Edit anything before you share</li><li>⚠️ A list of anything to double-check</li><li>📄 Clean PDFs, without our branding</li><li>📚 Turn your note into a study set</li>
+        <li>Edit anything before you share</li><li>A list of anything to double-check</li><li>Clean PDFs, without our branding</li><li>Turn your note into a study set</li>
       </ul>
       <p class="ft-cta"><a class="btn" href="app.html#lecturer">Open the lecturer page →</a></p>
     </div>
@@ -237,6 +216,59 @@
       <div class="step2 reveal"><span class="num">01</span><h3>Upload your PDF</h3><p>Notes, slides saved as PDF, or a book chapter. The text is read right in your browser.</p></div>
       <div class="step2 reveal"><span class="num">02</span><h3>AI builds your study set</h3><p>The AI reads it and writes your summary, flashcards, quiz and a practice exam.</p></div>
       <div class="step2 reveal"><span class="num">03</span><h3>Study your way</h3><p>Flip cards, take exams, follow your plan and ask questions until it clicks. Your sets are saved to your account.</p></div>
+    </div>
+  </section>
+
+  <!-- FOR LECTURERS -->
+  <section class="section wrap" id="lecturers">
+    <div class="lect reveal">
+      <div>
+        <span class="kicker">For lecturers too</span>
+        <h2>Rough notes in. A clean lecture note out.</h2>
+        <p class="sub">Upload your handwritten or typed notes and the course details. You get a clear, well-structured lecture note with learning objectives, worked examples, figure placeholders, a summary and tutorial questions with answers, ready to edit and share as a PDF. Then turn it into an exam paper with a marking scheme in one tap.</p>
+        <a class="btn btn-lg" href="app.html#lecturer">Make a lecture note →</a>
+      </div>
+      <ul class="lect-list">
+        <li><span>🎯</span>Learning objectives and a course header</li>
+        <li><span>✏️</span>Your content, rewritten clearly, in your order</li>
+        <li><span>🧮</span>Worked examples with full steps</li>
+        <li><span>📝</span>Tutorial questions, with answers on a separate page</li>
+        <li><span>🔑</span>Exam questions with a full marking scheme</li>
+        <li><span>⚠️</span>A list of anything you should double-check</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- MORE TOOLS -->
+  <section class="section wrap" id="more">
+    <span class="kicker">Also in Study Buddy</span>
+    <h2>A few more tools</h2>
+    <div class="tools4">
+      <a class="tool reveal" href="app.html#prep"><span class="tool-tag">Secondary school</span><h3>JAMB, WAEC and NECO practice</h3><p>Practice questions and mock exams for JAMB, WAEC, NECO and Post-UTME.</p><span class="tool-go">Start practising →</span></a>
+      <a class="tool reveal" href="app.html#scholarships"><span class="tool-tag">Funding</span><h3>Scholarships</h3><p>Secondary, undergraduate and master's scholarships, each checked on its official site.</p><span class="tool-go">Find one →</span></a>
+      <a class="tool reveal" href="app.html#rooms"><span class="tool-tag">Together</span><h3>Class chat</h3><p>A room for each course at your school. Ask, answer, and challenge classmates on the leaderboard.</p><span class="tool-go">Join your class →</span></a>
+      <a class="tool reveal" href="app.html#cgpa"><span class="tool-tag">Planning</span><h3>CGPA and timetable</h3><p>Work out your CGPA, the grades you need, and a revision plan up to your last exam.</p><span class="tool-go">Check your CGPA →</span></a>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="section wrap" id="install">
+    <div class="install-band reveal">
+      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
+      <div>
+        <span class="kicker">On your phone</span>
+        <h2>Low on data? Install it.</h2>
+        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
+        <div class="install-cta">
+          <button class="btn btn-lg" type="button" data-install hidden>Install Study Buddy</button>
+          <p class="install-installed" data-installed hidden>✅ Study Buddy is installed on this device.</p>
+        </div>
+        <ul class="install-how">
+          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -341,64 +373,13 @@
     <p class="g-limits">Free every day: <b>20</b> AI study sets (a PDF, a course or a past paper each) and <b>60</b> AI questions (tutor answers, exams and photo checks). Reading aloud, the video and flashcards are always free.</p>
   </section>
 
-  <!-- STATS -->
-  <section class="wrap band-night">
-    <div class="stats reveal" aria-label="At a glance">
-      <div><b>4</b><span>study modes</span></div>
-      <div><b>~1 min</b><span>PDF to study set</span></div>
-      <div><b>50 MB</b><span>max PDF size</span></div>
-      <div><b>0</b><span>files stored</span></div>
-    </div>
-  </section>
-
-  <!-- FOR LECTURERS -->
-  <section class="section wrap" id="lecturers">
-    <div class="lect reveal">
-      <div>
-        <span class="kicker">For lecturers too</span>
-        <h2>Rough notes in. A clean lecture note out.</h2>
-        <p class="sub">Upload your handwritten or typed notes and the course details. You get a clear, well-structured lecture note with learning objectives, worked examples, figure placeholders, a summary and tutorial questions with answers, ready to edit and share as a PDF. Then turn it into an exam paper with a marking scheme in one tap.</p>
-        <a class="btn btn-lg" href="app.html#lecturer">Make a lecture note →</a>
-      </div>
-      <ul class="lect-list">
-        <li><span>🎯</span>Learning objectives and a course header</li>
-        <li><span>✏️</span>Your content, rewritten clearly, in your order</li>
-        <li><span>🧮</span>Worked examples with full steps</li>
-        <li><span>📝</span>Tutorial questions, with answers on a separate page</li>
-        <li><span>🔑</span>Exam questions with a full marking scheme</li>
-        <li><span>⚠️</span>A list of anything you should double-check</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- INSTALL -->
-  <section class="section wrap" id="install">
-    <div class="install-band reveal">
-      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
-      <div>
-        <span class="kicker">On your phone</span>
-        <h2>Low on data? Install it.</h2>
-        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
-        <div class="install-cta">
-          <button class="btn btn-lg" type="button" data-install hidden>📲 Install Study Buddy</button>
-          <p class="install-installed" data-installed hidden>✅ Study Buddy is installed on this device.</p>
-        </div>
-        <ul class="install-how">
-          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
-          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
-          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <!-- MAKER: who built this and why -->
   <section class="section wrap" id="maker">
     <div class="maker reveal">
       <div class="maker-side">
         <span class="maker-av big" aria-hidden="true">VO</span>
         <b>Victor Okafor</b>
-        <span>Machine learning &amp; AI developer<br>Enugu, Nigeria</span>
+        <span>Machine learning &amp; AI developer</span>
         <span class="maker-links"><a href="https://www.linkedin.com/in/victor-okafor-9ba556402">LinkedIn</a> · <a href="https://github.com/Dev-vic-frontend">GitHub</a></span>
       </div>
       <div class="maker-note">
@@ -424,8 +405,8 @@
       <details><summary>What kind of PDF works?</summary><p>Lecture notes, slides saved as PDF, book chapters and handouts all work. Scanned PDFs and photos of your notes work too, even handwriting: up to 50 pages or photos per study set. If the AI is busy, your device reads printed pages itself. Clear, bright photos give the best results.</p></details>
       <details><summary>Do you keep my files?</summary><p>We don't keep your PDF file. It's read in your browser and only its text is sent to our AI provider (Google Gemini) to make your study set. When you're signed in, the text and your study set are saved to your account so you can open them on any device, and you can delete a set any time. Our AI provider doesn't keep it for us, but on the free plan Google may use it to improve its services, so please don't upload private or personal documents.</p></details>
       <details><summary>Does it work without internet?</summary><p>Yes, for studying. Install it on your phone (see "Install it like an app" above), and any study set you've opened on that phone works offline: the summary, flashcards, quizzes, practice exams and read aloud. Making a new study set, the tutor and AI marking need the internet. Your offline progress is sent to your account when you reconnect.</p></details>
-      <details><summary>Can it work out my CGPA?</summary><p>Yes. Open <b>🧮 CGPA and exam timetable</b> in the app. Pick your university, course of study, level and semester and your courses and units fill in by themselves (from the NUC core curriculum, so check them against your course form), or scan your course registration form. Then pick your grades to see your GPA, CGPA and class of degree, and the grades you need for the CGPA you want. It also plans your revision up to your last exam. It works on the 5-point and 4-point scales, and everything stays on your device.</p></details>
-      <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. Open <b>💬 Chat</b> in the app. Every course has a room for each school (for example UNILAG · CSC 201), and anyone signed in at that school can join. Ask questions, mark the reply that answered you, pin class announcements, share study sets, and type <b>@StudyBuddy</b> to get an AI answer in the room. Your email is never shown, and you can report or block anyone who misbehaves.</p></details>
+      <details><summary>Can it work out my CGPA?</summary><p>Yes. Open <b>CGPA and exam timetable</b> in the app. Pick your university, course of study, level and semester and your courses and units fill in by themselves (from the NUC core curriculum, so check them against your course form), or scan your course registration form. Then pick your grades to see your GPA, CGPA and class of degree, and the grades you need for the CGPA you want. It also plans your revision up to your last exam. It works on the 5-point and 4-point scales, and everything stays on your device.</p></details>
+      <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. Open <b>Chat</b> in the app. Every course has a room for each school (for example UNILAG · CSC 201), and anyone signed in at that school can join. Ask questions, mark the reply that answered you, pin class announcements, share study sets, and type <b>@StudyBuddy</b> to get an AI answer in the room. Your email is never shown, and you can report or block anyone who misbehaves.</p></details>
       <details><summary>Can I trust the answers?</summary><p>Answers come from your own document, but AI can still make mistakes. Always double-check important facts with your teacher or textbook.</p></details>
     </div>
   </section>
@@ -443,13 +424,13 @@
 <footer class="foot2">
   <div class="wrap foot-grid">
     <div>
-      <a class="brand" href="index.html"><span class="logo" aria-hidden="true">📖</span> Study Buddy</a>
+      <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
       <p>Turn any PDF into a study session. A learning tool: always check important facts with your teacher or textbook.</p>
     </div>
     <div><h4>Product</h4><a href="app.html">Open the app</a><a href="#features">Features</a><a href="#how">How it works</a></div>
     <div><h4>Help</h4><a href="#guide">How to use it</a><a href="#faq">FAQ</a><a href="privacy.html">Privacy and terms</a><a href="https://github.com/Dev-vic-frontend/study-buddy">Source code</a></div>
   </div>
-  <div class="wrap foot-bottom"><span>© 2026 Study Buddy · Made by <a href="#maker">Victor Okafor</a> in Enugu, Nigeria</span><span>Photos from <a href="https://unsplash.com/?utm_source=study_buddy&utm_medium=referral">Unsplash</a></span></div>
+  <div class="wrap foot-bottom"><span>© 2026 Study Buddy · Made by <a href="#maker">Victor Okafor</a></span><span>Photos from <a href="https://unsplash.com/?utm_source=study_buddy&utm_medium=referral">Unsplash</a></span></div>
 </footer>
 
 <script>
