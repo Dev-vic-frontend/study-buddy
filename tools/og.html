@@ -3,37 +3,36 @@
 <head>
 <meta charset="utf-8">
 <title>Study Buddy link preview</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=Figtree:wght@500;600;700&display=swap">
 <style>
-  /* The 1200 x 630 picture shown when a Study Buddy link is shared. Taken by tools/screenshots.mjs. */
+  /* The 1200 x 630 picture shown when a Study Buddy link is shared. Taken by tools/screenshots.mjs og. */
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f4f2ff;
-    background: radial-gradient(700px 420px at 0% 0%, rgba(139,125,255,.35), transparent 70%),
-                radial-gradient(600px 400px at 100% 100%, rgba(236,72,153,.22), transparent 70%), #0d0c1d;
-    display: grid; grid-template-columns: 520px 1fr; gap: 20px; padding: 64px 0 0 64px;
+    font-family: "Figtree", system-ui, sans-serif; color: #1d1c18; background: #fbf8ea;
+    display: grid; grid-template-columns: 540px 1fr; gap: 24px; padding: 60px 0 0 64px;
+    border-bottom: 14px solid #0d4a3f;
   }
-  .brand { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 30px; }
-  .logo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 30px; background: linear-gradient(135deg, #8b7dff, #ec4899); }
-  h1 { font-size: 62px; line-height: 1.04; letter-spacing: -.03em; margin: 44px 0 22px; font-weight: 800; }
-  h1 em { font-family: "Instrument Serif", serif; font-weight: 400; background: linear-gradient(90deg, #a99cff, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  p { font-size: 25px; line-height: 1.4; color: #c9c4ea; }
-  .pills { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
-  .pills span { padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); font-weight: 700; font-size: 19px; }
-  .shot { margin-top: 18px; border-radius: 18px 0 0 0; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-right: 0; border-bottom: 0; box-shadow: 0 30px 80px rgba(0,0,0,.55); background: #15142b; }
-  .bar { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1b1a34; }
-  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3b3961; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 28px; }
+  .brand img { width: 54px; height: 54px; border-radius: 13px; display: block; }
+  h1 { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 74px; line-height: 1.02; letter-spacing: -.015em; margin: 46px 0 22px; }
+  h1 em { font-style: italic; color: #0d4a3f; background: linear-gradient(transparent 58%, #ffd75e 58%, #ffd75e 92%, transparent 92%); padding: 0 6px; }
+  p { font-size: 24px; line-height: 1.42; color: #57544b; max-width: 500px; }
+  .ticks { display: flex; gap: 22px; margin-top: 30px; font-weight: 600; font-size: 20px; color: #0d4a3f; }
+  .ticks span::before { content: "✓ "; }
+  .shot { margin-top: 22px; border-radius: 16px 0 0 0; overflow: hidden; border: 2px solid #1d1c18; border-right: 0; border-bottom: 0; background: #fffdf3; box-shadow: -10px -10px 0 #0d4a3f; }
+  .bar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #f1ecd6; border-bottom: 1px solid #d6d0b5; }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d6d0b5; }
   .shot img { display: block; width: 1100px; }
 </style>
 </head>
 <body>
   <div>
-    <div class="brand"><span class="logo">📖</span> Study Buddy</div>
-    <h1>Study smarter,<br><em>not longer.</em></h1>
-    <p>Turn any PDF or photo of your notes into a summary, flashcards, quizzes, practice exams and an AI tutor.</p>
-    <div class="pills"><span>Free</span><span>For students</span><span>For lecturers</span></div>
+    <div class="brand"><img src="../favicon.svg" alt=""> Study Buddy</div>
+    <h1>Upload your notes.<br><em>Get exam-ready.</em></h1>
+    <p>Summaries, flashcards, quizzes, practice exams and a tutor from your own PDF.</p>
+    <div class="ticks"><span>Free</span><span>For students</span><span>For lecturers</span></div>
   </div>
-  <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="../images/shots/hero-summary-dark.webp" alt=""></div>
+  <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="../images/shots/hero-summary-light.webp" alt=""></div>
 </body>
 </html>

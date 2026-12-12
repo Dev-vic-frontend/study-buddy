@@ -2113,3 +2113,6 @@ span.rm-badge.ok { cursor: default; }
 
 /* The logo mark is an image (favicon.svg), not a coloured box with an emoji */
 .brand img.logo { width: 34px; height: 34px; padding: 0; background: none; box-shadow: none; border-radius: 9px; display: block; }
+
+/* Sign-in logo */
+.auth-logo { width: 48px; height: 48px; border-radius: 13px; display: block; }
