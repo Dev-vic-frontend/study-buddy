@@ -1658,3 +1658,12 @@ test("study rooms: shared timer, who's here, group flashcards and the database f
   }
   assert.doesNotMatch(sql, /grant [a-z, ]+ on public\.study_room/); // tables only through the functions
 });
+
+test("every browser script parses (a syntax error would stop the whole app from loading)", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { readdirSync } = await import("node:fs");
+  const dir = new URL("../", import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) {
+    assert.doesNotThrow(() => execFileSync(process.execPath, ["--check", new URL(f, dir).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { stdio: "pipe" }), `${f} has a syntax error`);
+  }
+});

@@ -2502,10 +2502,10 @@ if (!localStorage.getItem("sb-chat-seen")) {
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 const challengeId = location.hash.match(/^#c=([0-9a-f-]{36})$/i)?.[1];
-if (challengeId) openChallenge(challengeId); // a friend's quiz challenge link
 const invited = Boolean(battleCode() || roomCode());
-openRoomLink(); // a friend's study room invitation
-openBattleLink(); // a friend's live battle invitation
+if (challengeId) openChallenge(challengeId); // a friend's quiz challenge link
+else if (roomCode()) openRoomLink(); // a friend's study room invitation
+else if (battleCode()) openBattleLink(); // a friend's live battle invitation
 else if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut
 else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the installed app's shortcut
