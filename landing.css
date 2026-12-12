@@ -195,3 +195,6 @@ body.landing .tool-go { margin-top: 10px; font-weight: 600; font-size: .92rem; }
   body.landing .section { padding-top: 88px; }
   body.landing .hero3 { padding-top: 48px; }
 }
+
+/* Full-width bands must not make the page scroll sideways */
+html:has(body.landing), body.landing { overflow-x: clip; }

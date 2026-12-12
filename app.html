@@ -31,9 +31,11 @@
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <script src="/icons.js"></script>
+<script src="/today.js" defer></script>
 <script src="pwa.js" defer></script>
 </head>
 <body class="app-page">
+<div class="datebar" data-datebar></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top">
   <div class="wrap top-inner">
@@ -88,7 +90,7 @@
   <!-- 1. Upload -->
   <section id="view-upload" aria-labelledby="up-title">
     <div class="upload-wrap">
-      <span class="kicker" id="today">New study set</span>
+      <span class="kicker">New study set</span>
       <h1 id="up-title">What are we <em class="serif">studying</em> today?</h1>
       <p>Upload your notes, a textbook chapter or a handout. You'll get a summary, flashcards, a quiz and a tutor to ask questions.</p>
       <label class="drop" id="drop" for="file">

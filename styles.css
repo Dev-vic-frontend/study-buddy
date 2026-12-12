@@ -2126,3 +2126,15 @@ span.rm-badge.ok { cursor: default; }
 [data-theme="dark"] .i-warn { color: #fb923c; } [data-theme="dark"] .i-fire { color: #fb923c; }
 [data-theme="dark"] .i-gold { color: #facc15; } [data-theme="dark"] .i-silver { color: #cbd5e1; }
 .big .i, .g-big .i, .sv-big .i, .doc-ico .i, .prog-ico .i, .rl-ic .i, .sc-ico .i, .due-ico .i, .ps-ico .i { stroke-width: 1.7; }
+
+/* Moving date bar at the very top (today.js) */
+.datebar { position: relative; z-index: 21; height: 34px; overflow: hidden; display: flex; align-items: center;
+  background: #0d4a3f; color: #fbf8ea; font: 500 13.5px/1 "Figtree", "Plus Jakarta Sans", system-ui, sans-serif; white-space: nowrap; }
+.datebar-track { display: flex; flex: none; animation: datebar 45s linear infinite; }
+.datebar:hover .datebar-track { animation-play-state: paused; }
+.datebar-half { display: flex; flex: none; }
+.datebar-item { padding: 0 36px; position: relative; }
+.datebar-item b { color: #ffd75e; font-weight: 700; }
+.datebar-item::after { content: ""; position: absolute; right: -3px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: rgba(251,248,234,.45); }
+@keyframes datebar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .datebar-track { animation: datebar 110s linear infinite !important; } }
