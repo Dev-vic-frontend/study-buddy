@@ -22,6 +22,7 @@ import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
 import * as sync from "./sync.js";
+import { buddy } from "./buddy.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -1255,7 +1256,7 @@ function renderPlan() {
       plans.setDone(state.plan, t.id, check.checked);
       save();
       renderPlan();
-      if (check.checked && plans.stats(state.plan).done === plans.stats(state.plan).total) { confetti(); toast("Every task in your plan is done. You're ready!", "🏆"); }
+      if (check.checked && plans.stats(state.plan).done === plans.stats(state.plan).total) { confetti(); buddy.done("plan"); }
     });
     const go = t.kind === "rest" ? "" : el("button", { className: "btn btn-ghost btn-sm plan-go", type: "button", textContent: "Go →" });
     if (go) go.addEventListener("click", () => goToTask(t));
@@ -1321,12 +1322,16 @@ function renderProgress() {
   $("ps-bar").style.width = total ? `${(done / total) * 100}%` : "0";
   $("ps-best").textContent = state.best == null ? "–" : `${state.best}%`;
   if (!due && !fresh && total) planTick("cards"); // nothing left to review today
+  // Buddy marks the moment every card in a set is learned (not when a finished set is opened).
+  if (masteredSeen.title === state.title && masteredSeen.done < total && done === total && total) { confetti(); buddy.done("mastered", total); }
+  masteredSeen = { title: state.title, done };
 }
+var masteredSeen = {}; // eslint-disable-line no-var -- read by renderProgress, which can run early
 function studied() {
   const s = markStudied();
   if (!s) return;
   renderProgress();
-  toast(s.count > 1 ? `${s.count}-day study streak! Keep it going.` : "Day 1 of your study streak. Nice start!", "🔥");
+  buddy.streak(s.count);
   const ico = document.querySelector(".streak-ico");
   ico.classList.remove("pop"); void ico.offsetWidth; ico.classList.add("pop");
 }
@@ -1411,7 +1416,7 @@ const cards = {
     const total = this.all.length;
     const next = srs.nextDue(state.srs);
     const nextCount = next ? Object.values(state.srs).filter((c) => dayWord(c.due) === dayWord(next)).length : 0;
-    if (this.done) confetti();
+    if (this.done) { confetti(); buddy.done("deck"); }
     const cram = el("button", { className: "btn btn-ghost", type: "button", textContent: "Practise all cards anyway" });
     cram.addEventListener("click", () => this.start(this.all, { cram: true }));
     const quizBtn = el("button", { className: "btn", type: "button", textContent: "Take a practice exam →" });
@@ -1494,9 +1499,9 @@ const quiz = {
     if (full && (state.best == null || pct > state.best)) {
       const first = state.best == null;
       state.best = pct; save(); renderProgress();
-      if (!first) toast(`New best score: ${pct}%!`, "🏆");
     }
     if (pct >= 80) confetti();
+    buddy.result(pct, { kind: "quiz", wrong: this.qs.filter((q, k) => this.picks[k] !== q.answer_index).length });
     const msg = pct >= 80 ? "Excellent! You really know this." : pct >= 50 ? "Good effort! Review the ones you missed." : "Keep going! Try the flashcards, then retake the quiz.";
     const wrong = this.qs.filter((q, k) => this.picks[k] !== q.answer_index);
     const retake = el("button", { className: wrong.length ? "btn btn-ghost" : "btn", type: "button", textContent: "Retake full quiz" });
@@ -1552,6 +1557,7 @@ const exam = new ExamMode($("exam"), {
     state.exams = all.map((e, i) => (i < all.length - 10 && e.qs ? { at: e.at, score: e.score, n: e.n, secs: e.secs, ai: e.ai } : e));
     if (state.best == null || attempt.score > state.best) state.best = attempt.score;
     planTick("exam");
+    buddy.result(attempt.score, { kind: "exam" });
     save();
     renderProgress();
     renderAccount();
@@ -2268,3 +2274,26 @@ else if (location.hash === "#rooms") openRooms(); // the installed app's shortcu
 else if (location.hash === "#prep") openPrep(); // the home page's "Exam prep" links
 else if (location.hash === "#scholarships") openScholar(); // the home page's "Scholarships" links
 else if (state?.set) openStudy(); else show("upload");
+
+/* ---------------- Buddy, the study partner ---------------- */
+function buddyInfo() {
+  const s = getStreak();
+  const total = state?.set?.flashcards?.length || 0;
+  const { due = 0, fresh = 0 } = total ? srs.dueCount(total, state.srs || {}) : {};
+  return {
+    hasSet: Boolean(state?.set),
+    streak: s.count,
+    studiedToday: s.last === new Date().toLocaleDateString("en-CA"),
+    due: due + fresh,
+    examIn: state?.plan?.examDate ? plans.daysBetween(plans.dayKey(), state.plan.examDate) : null,
+  };
+}
+buddy.mount();
+buddy.onCelebrate = () => confetti();
+buddy.onTap = () => buddy.tip(buddyInfo());
+buddy.onAction = (what) => {
+  if (!state?.set) return show("upload");
+  if ($("view-study").hidden) openStudy();
+  selectTab(what === "quiz" ? "tab-quiz" : "tab-cards");
+};
+if (!challengeId) setTimeout(() => buddy.welcome(buddyInfo()), 1400);

@@ -198,3 +198,16 @@ body.landing .tool-go { margin-top: 10px; font-weight: 600; font-size: .92rem; }
 
 /* Full-width bands must not make the page scroll sideways */
 html:has(body.landing), body.landing { overflow-x: clip; }
+
+/* Meet Buddy */
+body.landing #meet-buddy .mb-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; align-items: center; }
+body.landing .mb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 24px 32px; border-radius: 28px; background: var(--card); border: 1px solid var(--line); }
+body.landing .mb-char { position: static; width: 190px; height: 210px; pointer-events: none; filter: drop-shadow(0 14px 22px rgba(13,74,63,.2)); }
+body.landing .mb-bubble { max-width: 340px; padding: 14px 18px; border-radius: 18px; background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--band); font-size: 1rem; line-height: 1.5; min-height: 104px; }
+body.landing .mb-bubble p { margin: 0; }
+body.landing .mb-lead { color: var(--muted); font-size: 1.08rem; line-height: 1.65; margin: 0 0 24px; }
+body.landing .mb-moments { display: flex; flex-wrap: wrap; gap: 8px; }
+body.landing .mb-moments button { padding: 9px 16px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
+body.landing .mb-moments button[aria-selected="true"] { background: var(--band); border-color: var(--band); color: var(--band-ink); }
+body.landing .mb-note { margin: 18px 0 0; color: var(--muted); font-size: .9rem; }
+@media (max-width: 860px) { body.landing #meet-buddy .mb-grid { grid-template-columns: 1fr; gap: 32px; } body.landing .mb-stage { order: 2; } }

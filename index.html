@@ -223,6 +223,28 @@
   </section>
 
   <!-- FOR LECTURERS -->
+  <section class="section wrap" id="meet-buddy">
+    <div class="mb-grid">
+      <div class="mb-stage reveal">
+        <div class="mb-char buddy m-wave" data-buddy-art></div>
+        <div class="mb-bubble" aria-live="polite"><b class="bd-name">Buddy</b><p id="mb-text">Good morning. You have 12 flashcards to review today. Ten minutes now saves an hour of cramming later.</p></div>
+      </div>
+      <div class="mb-copy">
+        <span class="kicker">Meet Buddy</span>
+        <h2>A study partner that <em class="serif">keeps you going.</em></h2>
+        <p class="mb-lead">Buddy lives in the corner of the app. It doesn't play games or nag. It shows up at the moments that matter, says something useful, then gets out of your way.</p>
+        <div class="mb-moments" role="tablist" aria-label="See how Buddy reacts">
+          <button type="button" role="tab" aria-selected="true" data-mood="wave" data-text="Good morning. You have 12 flashcards to review today. Ten minutes now saves an hour of cramming later.">Says hello</button>
+          <button type="button" role="tab" aria-selected="false" data-mood="cheer" data-text="90% on the quiz! That's real understanding. Come back in a few days to lock it in.">Cheers you on</button>
+          <button type="button" role="tab" aria-selected="false" data-mood="care" data-text="Not your best score, and that's fine. Mistakes are how you learn. Try the flashcards on what you missed, then retake the quiz.">Picks you up</button>
+          <button type="button" role="tab" aria-selected="false" data-mood="remind" data-text="Your 6-day streak ends at midnight. One short quiz keeps it going.">Reminds you</button>
+          <button type="button" role="tab" aria-selected="false" data-mood="cheer" data-text="A full week, every day! Consistency beats cramming every time.">Marks milestones</button>
+        </div>
+        <p class="mb-note">Prefer it quiet? One tap mutes Buddy's messages.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="section wrap" id="lecturers">
     <div class="lect reveal">
       <div>
@@ -521,6 +543,25 @@
   const m = location.hash.match(/^#guide-(\w+)$/);
   if (m && document.getElementById("g-t-" + m[1])) { pick(m[1]); document.getElementById("guide").scrollIntoView(); }
 })();
+</script>
+<script type="module">
+// "Meet Buddy": the mascot, and its reactions you can tap through.
+import { art } from "./buddy.js";
+const stage = document.querySelector("[data-buddy-art]");
+if (stage) {
+  stage.innerHTML = art();
+  const tabs = [...document.querySelectorAll(".mb-moments button")];
+  let at = 0, auto = true;
+  const pick = (i) => {
+    at = i;
+    tabs.forEach((t, k) => t.setAttribute("aria-selected", String(k === i)));
+    stage.className = "mb-char buddy m-" + tabs[i].dataset.mood;
+    document.getElementById("mb-text").textContent = tabs[i].dataset.text;
+  };
+  tabs.forEach((t, i) => t.addEventListener("click", () => { auto = false; pick(i); }));
+  setInterval(() => { if (auto && !document.hidden) pick((at + 1) % tabs.length); }, 5000);
+  setInterval(() => { stage.classList.add("blink"); setTimeout(() => stage.classList.remove("blink"), 160); }, 3800);
+}
 </script>
 <script type="module">
 // "Try it right here": a tiny live flashcard deck and quiz.
