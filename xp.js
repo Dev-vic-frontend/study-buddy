@@ -43,6 +43,7 @@ export const RULES = {
   battleWin: { xp: 25, cap: 100, label: "Won a live battle" },
   focus: { xp: 20, cap: 100, label: "Focus session in a study room" },
   groupGoal: { xp: 30, cap: 90, label: "Reached a group goal together" },
+  mapTopic: { xp: 10, cap: 60, label: "Mastered a map topic" },
   day: { xp: 10, cap: 10, label: "Studied today" },
   streak: { xp: 0, cap: null, label: "Streak bonus" },
   challenge: { xp: 50, cap: null, label: "Weekly challenge done" },

@@ -1667,3 +1667,37 @@ test("every browser script parses (a syntax error would stop the whole app from 
     assert.doesNotThrow(() => execFileSync(process.execPath, ["--check", new URL(f, dir).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { stdio: "pipe" }), `${f} has a syntax error`);
   }
 });
+
+test("learning maps: a map from the study set, the AI's map cleaned, and the layout", async () => {
+  const { mapFromSet, radialLayout, animationKind } = await import("../learnmap.js");
+  const { cleanMap } = await import("../api/_map.js");
+  const { readFileSync } = await import("node:fs");
+  const set = JSON.parse(readFileSync(new URL("../samples/photosynthesis-set.json", import.meta.url), "utf8"));
+  const m = mapFromSet(set, "Photosynthesis - study guide");
+  assert.equal(m.title, "Photosynthesis");
+  assert.equal(m.branches.length, Math.min(8, set.summary.chapters.length));
+  assert.ok(m.branches.every((b) => b.title && b.icon && b.explanation));
+  assert.ok(!/^\d/.test(m.branches[0].title), "chapter numbers are taken off");
+  // every quiz question lands on a branch, and none twice
+  const qs = m.branches.flatMap((b) => b.quiz);
+  assert.equal(new Set(qs).size, qs.length);
+  assert.ok(qs.length >= Math.min(set.quiz.length, m.branches.length));
+  assert.equal(animationKind("The Calvin cycle repeats"), "cycle");
+  assert.equal(animationKind("Arteries vs veins"), "compare");
+  assert.equal(animationKind("How blood clots"), "steps");
+
+  const pos = radialLayout(4, 800, 400);
+  assert.deepEqual(pos[0], { x: 400, y: 56 }); // the first branch sits at the top
+  assert.ok(pos.every((p) => p.x >= 100 && p.x <= 700 && p.y >= 56 && p.y <= 344));
+
+  const q = { question: "Q?", options: ["a", "b", "c", "d"], answer_index: 1, explanation: "b" };
+  const branch = (t, extra = {}) => ({ title: t, icon: "❤️ heart", summary: "s", explanation: "e", points: ["p"], children: [{ title: "c", explanation: "x" }],
+    animation: { kind: "cycle", steps: [{ label: "1", detail: "" }, { label: "2", detail: "" }] }, quiz: [q, { ...q, answer_index: 7 }], ...extra });
+  const clean = cleanMap({ title: "Circulatory system", summary: "s", branches: [branch("Heart"), branch("Vessels", { animation: { kind: "compare", steps: [{ label: "only one" }] } }), branch("Diseases", { icon: "none" }), { title: "" }] });
+  assert.equal(clean.branches.length, 3);
+  assert.equal(clean.branches[0].icon, "❤️");
+  assert.equal(clean.branches[0].quiz.length, 1, "a broken question is dropped");
+  assert.equal(clean.branches[1].animation, null, "a comparison needs two sides");
+  assert.equal(clean.branches[2].icon, "📌");
+  assert.equal(cleanMap({ title: "x", branches: [branch("a"), branch("b")] }), null, "too small to be a map");
+});

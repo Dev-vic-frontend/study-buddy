@@ -10,6 +10,7 @@ import { GeminiError, geminiStudySet } from "./_gemini.js";
 import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoStudySet } from "./_demo.js";
+import { MAP_INSTRUCTIONS, MAP_SCHEMA, cleanMap } from "./_map.js";
 
 export const MAX_PASSAGE = 1500;
 
@@ -65,6 +66,7 @@ const worked = (a) => (Array.isArray(a) ? a : [])
 const S = { type: "string" };
 const LIST = { type: "array", items: S };
 const SCHEMAS = {
+  map: MAP_SCHEMA,
   sheet: {
     type: "object",
     required: ["must_know", "topics", "formulas", "definitions", "exam_tips"],
@@ -149,7 +151,7 @@ export function cleanLocal(d) {
   };
 }
 
-const CLEAN = { sheet: cleanSheet, detailed: cleanDetailed, explain: cleanExplainPart, local: cleanLocal };
+const CLEAN = { sheet: cleanSheet, detailed: cleanDetailed, explain: cleanExplainPart, local: cleanLocal, map: cleanMap };
 
 /** Demo mode (no AI): built from the document's own sentences. */
 export function demoSummary(mode, title, text, passage) {
@@ -192,7 +194,7 @@ export function demoSummary(mode, title, text, passage) {
 
 /** Called by api/explain.js when the request has a `mode`. */
 export async function summaryPOST(request, b) {
-  if (!b || !["sheet", "detailed", "explain", "local"].includes(b.mode)) return fail("Invalid request.");
+  if (!b || !["sheet", "detailed", "explain", "local", "map"].includes(b.mode)) return fail("Invalid request.");
   if (b.language != null && b.language !== "english" && !LANGUAGES[b.language]) return fail("Unknown language.");
   if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language: Pidgin, Yoruba, Igbo or Hausa.");
   const docError = checkDocument(b);
@@ -202,6 +204,7 @@ export async function summaryPOST(request, b) {
   }
   if (b.text.length > MAX_DOC_CHARS) return fail("This document is too long.");
 
+  if (isDemo() && b.mode === "map") return json({ demo: true, map: null }); // the app builds the map from the study set itself
   if (isDemo()) return json(demoSummary(b.mode, b.title || "", b.text, b.passage || ""));
   if (provider() !== "gemini") return fail("This needs the Gemini AI key to be set up.", 501);
 
@@ -209,15 +212,16 @@ export async function summaryPOST(request, b) {
   if (quota.error) return json(quota.error.body, quota.error.status);
 
   const rule = b.mode === "explain" || b.mode === "local" ? languageRule(b.language) : "";
-  const instructions = `${{ sheet: SHEET, detailed: DETAILED, explain: EXPLAIN, local: LOCAL }[b.mode]}${rule ? `\n${rule}` : ""}`;
+  const instructions = `${{ sheet: SHEET, detailed: DETAILED, explain: EXPLAIN, local: LOCAL, map: MAP_INSTRUCTIONS }[b.mode]}${rule ? `\n${rule}` : ""}`;
   const ask = {
     sheet: "Make my one-page revision sheet.",
     detailed: "Write my detailed study guide.",
     explain: `Explain this part of my summary:\n<part>${b.passage}</part>`,
     local: `Explain my notes to me in ${LANGUAGES[b.language] || "English"}.`,
+    map: "Make my interactive learning map.",
   }[b.mode];
   try {
-    const out = await geminiStudySet(instructions, SCHEMAS[b.mode], b.title, b.text, CLEAN[b.mode], ask, b.mode === "detailed" || b.mode === "local" ? 240_000 : 60_000);
+    const out = await geminiStudySet(instructions, SCHEMAS[b.mode], b.title, b.text, CLEAN[b.mode], ask, b.mode === "detailed" || b.mode === "local" || b.mode === "map" ? 240_000 : 60_000);
     await quota.record();
     return json(b.mode === "explain" ? out : { [b.mode]: out });
   } catch (error) {

@@ -25,6 +25,7 @@ import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
 import { BattleHub } from "./duel.js";
 import { StudyRoom } from "./studyroom.js";
+import { LearnMap } from "./learnmap.js";
 import * as sync from "./sync.js";
 import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
@@ -885,7 +886,7 @@ async function askAIAgain({ quiet = false } = {}) {
 }
 function useAISet(set) {
   autoRetry.stop();
-  state = { ...state, set, mastered: [], best: null, srs: {}, exams: [] };
+  state = { ...state, set, mastered: [], best: null, srs: {}, exams: [], map: null, mapProgress: null };
   if (state.plan) state.plan = plans.remakePlan(state.plan, planInput());
   save();
   openStudy();
@@ -946,6 +947,19 @@ $("retry-ai").addEventListener("click", async () => {
 });
 
 /* video summary: Mr. Sam reads and explains the summary out loud */
+/* interactive learning map: the topic as a map of branches to explore */
+var learnMap = new LearnMap($("p-map"), { // var: selectTab() may run before this line
+  fetcher: auth.authFetch,
+  getState: () => state,
+  save: () => save(),
+  toast,
+  renderMath: (root) => renderMath(root),
+  onNeedSignIn: (body) => handleAuthError(body),
+  onUsed: () => renderAccount(),
+  ask: (question) => { selectTab("tab-chat"); ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); },
+  onExplored: () => studied(),
+  onQuizDone: (b, right, total) => { if (right === total) xpUi.earn("mapTopic", { note: `Mastered a map topic: ${b.title}`.slice(0, 80) }); },
+});
 const video = new VideoLesson($("video"), { onFinish: () => { studied(); xpUi.earn("lesson", { note: "Watched the video lesson" }); } });
 
 /* tabs (with arrow-key support; on phones also ‹ › buttons and swiping) */
@@ -1008,6 +1022,7 @@ function stepTab(d) {
 
 function selectTab(id) {
   if (id !== "tab-video") video.pause();
+  if (id !== "tab-map") learnMap?.stopAnim();
   if (id !== tabs.find((t) => t.getAttribute("aria-selected") === "true")?.id) voice.stopSpeaking();
   if (id !== "tab-chat") mic.cancel();
   for (const t of tabs) {
@@ -1025,6 +1040,7 @@ function selectTab(id) {
   const panel = $(tabs.find((t) => t.id === id).getAttribute("aria-controls"));
   const gap = panel.getBoundingClientRect().top - top;
   if (gap < -4 && !$("view-study").hidden) window.scrollBy({ top: gap - 8 });
+  if (id === "tab-map") learnMap?.show(); // after the panel is shown, so the map knows its width
   requestAnimationFrame(tabArrows);
 }
 tabs.forEach((t, i) => {
