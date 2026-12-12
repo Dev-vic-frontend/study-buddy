@@ -162,6 +162,16 @@ export function daysLeft(date, today = new Date()) {
 export const focusSubject = (subjects, today = new Date()) => subjects[Math.floor(new Date(today.getFullYear(), today.getMonth(), today.getDate()) / 86_400_000) % subjects.length];
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+// The AI marks "the underlined word" in English questions with <u>…</u>. Show those as real
+// underlining (built from text nodes, so no other HTML can get in) and drop any other tag.
+export function underlined(text) {
+  const parts = String(text ?? "").split(/<u>([\s\S]*?)<\/u>/i);
+  return parts.map((p, i) => {
+    const clean = p.replace(/<\/?[a-z][^>]*>/gi, "");
+    return i % 2 ? el("u", { textContent: clean }) : document.createTextNode(clean);
+  });
+}
+
 const whenText = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function load() {
@@ -426,7 +436,7 @@ export class PrepPage {
       el("p", { className: "cg-sub", textContent: this.s.exam === "jamb" ? "Like the real UTME: all 4 subjects, each scored out of 100, added up out of 400." : school ? "An objective paper for one subject, graded A1 to F9." : "All your subjects, timed." }),
       school ? el("label", { className: "cg-field" }, el("span", { textContent: "Subject" }), sub) : "",
       el("div", { className: "pp-tools two" }, full, quick),
-      el("p", { className: "sv-note", textContent: "The AI writes your questions first. A full mock can take 1 to 2 minutes, and each part uses one of your daily AI questions." }));
+      el("p", { className: "sv-note", textContent: "The AI writes your questions first: about 1 to 2 minutes for a short mock and 3 to 4 minutes for a full one. Each part uses one of your daily AI questions." }));
   }
 
   /* ---------- getting the questions ---------- */
@@ -439,6 +449,7 @@ export class PrepPage {
     this.frame(el("div", { className: "card pp-wait" },
       el("span", { className: "sv-spin", ariaHidden: "true" }),
       el("h2", { textContent: "Writing your questions…" }), bar, msg,
+      el("p", { className: "sv-note", textContent: parts.length > 1 ? "This takes a minute or more, so keep this page open." : "This takes about a minute." }),
       el("p", { className: "sv-note", textContent: "Practice questions in the style of the exam, written by AI just for you. Not real past questions." }),
       btn("Cancel", "btn btn-ghost btn-sm", () => { stop = true; this.home(); })));
 
@@ -470,10 +481,10 @@ export class PrepPage {
       }
       return null;
     };
-    // 3 parts at a time, so the AI isn't flooded
+    // up to 5 parts at a time: each takes the AI about a minute, and more at once would flood it
     const results = new Array(parts.length);
     let next = 0;
-    await Promise.all(Array.from({ length: Math.min(3, parts.length) }, async () => {
+    await Promise.all(Array.from({ length: Math.min(5, parts.length) }, async () => {
       while (next < parts.length && !stop) { const k = next++; results[k] = await fetchPart(parts[k]); }
     }));
     if (stop) return;
@@ -546,7 +557,7 @@ export class PrepPage {
       return b;
     }));
     const opts = q.options.map((o, k) => {
-      const b = el("button", { type: "button", className: `pp-opt${a.answers[a.i] === k ? " on" : ""}` }, el("span", { className: "pp-l", textContent: LETTERS[k] }), el("span", { className: "pp-o", textContent: o }));
+      const b = el("button", { type: "button", className: `pp-opt${a.answers[a.i] === k ? " on" : ""}` }, el("span", { className: "pp-l", textContent: LETTERS[k] }), el("span", { className: "pp-o" }, ...underlined(o)));
       b.setAttribute("aria-pressed", a.answers[a.i] === k);
       b.addEventListener("click", () => this.pick(k));
       return b;
@@ -556,7 +567,7 @@ export class PrepPage {
     prev.disabled = a.i === 0;
     this.qEl.replaceChildren(
       el("div", { className: "pp-qnum" }, el("span", { textContent: `${subjects.length > 1 ? `${q.subject} · ` : ""}Question ${pos + 1} of ${subQs.length}` })),
-      el("p", { className: "pp-qtext", textContent: q.question }),
+      el("p", { className: "pp-qtext" }, ...underlined(q.question)),
       el("div", { className: "pp-opts" }, ...opts),
       el("div", { className: "pp-nav" }, prev, next));
     this.o.renderMath(this.qEl);
@@ -663,8 +674,8 @@ export class PrepPage {
         const right = mine === q.answer_index;
         return el("div", { className: `pp-rv ${right ? "good" : "bad"}` },
           el("small", { textContent: `${q.subject} · ${q.topic}` }),
-          el("p", { className: "pp-qtext", textContent: `${k + 1}. ${q.question}` }),
-          el("ul", {}, ...q.options.map((o, j) => el("li", { className: j === q.answer_index ? "right" : j === mine ? "wrong" : "" }, `${LETTERS[j]}. ${o}`, j === q.answer_index ? " ✓" : j === mine ? " ✗ your answer" : ""))),
+          el("p", { className: "pp-qtext" }, `${k + 1}. `, ...underlined(q.question)),
+          el("ul", {}, ...q.options.map((o, j) => el("li", { className: j === q.answer_index ? "right" : j === mine ? "wrong" : "" }, `${LETTERS[j]}. `, ...underlined(o), j === q.answer_index ? " ✓" : j === mine ? " ✗ your answer" : ""))),
           mine == null ? el("p", { className: "pp-skip", textContent: "You didn't answer this one." }) : "",
           q.explanation ? el("p", { className: "pp-why" }, el("b", { textContent: "💡 Why: " }), q.explanation) : "");
       }));

@@ -27,6 +27,7 @@ Write exactly ${o.count} multiple-choice PRACTICE questions for: ${o.subjects.jo
 - These are new practice questions. Never say or suggest that a question comes from a real past paper, and never mention a year.
 - Each question stands on its own (for English, keep any passage to a few sentences inside the question). One clearly correct answer, 4 options of similar length, believable wrong options (common mistakes), no "all of the above" or "none of the above". answer_index is 0-3: vary the position of the correct answer. Check every answer twice: a wrong answer key is the worst mistake.
 - explanation: 1-3 short sentences that teach why the answer is right, in simple words a 16-year-old understands. For calculations, show the key working.
+- When a question points to an underlined word or phrase (as in "the underlined word"), wrap it in <u> and </u>. Use no other HTML tags anywhere.
 - topic: the syllabus topic, as a short name (like "Motion", "Quadratic equations", "Synonyms").
 - No two questions may test the same point. Mix easy, medium and hard questions.
 ${MATH_RULES}
