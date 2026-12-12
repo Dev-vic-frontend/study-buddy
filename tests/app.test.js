@@ -1749,3 +1749,31 @@ test("guided lessons: checks requests, cleans answers, changes the approach and 
   assert.equal(offlineReteach(branch, 3).text, "E");
   assert.equal(offlineReteach(branch, 4).approach, "The key facts, one at a time", "then round again");
 });
+
+test("sections: nine of them, every study tab in one, exams counted down and today's goals", async () => {
+  const { SECTIONS, PHONE, MORE, STUDY_TABS, sectionOfTab, nextExams, todayGoals, greeting } = await import("../hub.js");
+  assert.deepEqual(SECTIONS.map((s) => s.name), ["Home", "My Tutor", "My Courses", "Learn", "Practice", "Study Together", "My Progress", "Achievements", "My Planner"]);
+  assert.equal(PHONE.length + 1, 5, "phones: four buttons and More");
+  assert.deepEqual([...PHONE, ...MORE].sort(), SECTIONS.map((s) => s.id).sort());
+  const html = await readFile(new URL("../app.html", import.meta.url), "utf8");
+  const tabIds = [...html.matchAll(/class="tab" role="tab" id="(tab-[a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(Object.values(STUDY_TABS).flat().sort(), tabIds.sort(), "every study tab belongs to exactly one section");
+  for (const id of SECTIONS.map((s) => s.id)) assert.ok(html.includes(`data-go="${id}"`), `${id} is in the side menu`);
+  assert.equal(sectionOfTab("tab-past"), "practice");
+  assert.equal(sectionOfTab("tab-chat"), "tutor");
+  assert.equal(greeting(9), "Good morning");
+  assert.equal(greeting(20), "Good evening");
+
+  const ex = nextExams({ today: "2026-12-12", cgpaCourses: [{ name: "CSC 201", exam: "2026-12-20" }, { name: "MTH 101", exam: "2026-12-01" }, { name: "", exam: "2026-12-14" }],
+    sets: [{ title: "csc 201", examDate: "2026-12-30" }, { title: "Biology", examDate: "2026-12-15" }, { title: "Far", examDate: "2027-09-01" }] });
+  assert.deepEqual(ex.map((e) => [e.name, e.days]), [["Biology", 3], ["CSC 201", 8]], "soonest first, past and far-off ones and duplicates left out");
+
+  const goals = todayGoals({ hasSet: true, title: "Bio", streak: 4, studiedToday: false, due: 12, dueTitle: "Bio", plan: { left: 1, done: 2 },
+    challenge: { next: { icon: "✅", text: "Pass 2 quizzes", have: 1, goal: 2 }, doneCount: 1 }, exam: { name: "Biology", days: 3 } });
+  assert.deepEqual(goals.map((g) => g.id), ["streak", "due", "plan", "challenge", "exam"]);
+  assert.match(goals[0].text, /keep your 4-day streak/);
+  assert.equal(goals[1].text, "Review 12 flashcards");
+  assert.ok(goals[4].info, "the exam is information, not a box to tick");
+  const fresh = todayGoals({ hasSet: false, streak: 0, studiedToday: false, due: 0, plan: null, challenge: { next: null, doneCount: 3 }, exam: null });
+  assert.deepEqual(fresh.map((g) => [g.id, g.done]), [["streak", false], ["challenge", true]]);
+});

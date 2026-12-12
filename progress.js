@@ -3,7 +3,6 @@
 import * as srs from "./srs.js";
 import { scoreOf } from "./exam.js";
 import { daysBetween, dayKey } from "./plan.js";
-import { card as xpCard } from "./xp-ui.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -91,7 +90,7 @@ export class ProgressPage {
   render() {
     const cs = this.courses.map((c) => ({ c, s: courseStats(c) }));
     if (!cs.length) {
-      this.root.replaceChildren(this.header(), xpCard(), el("div", { className: "card pg-empty" },
+      this.root.replaceChildren(this.header(), el("div", { className: "card pg-empty" },
         el("div", { className: "big", textContent: "🌱" }), el("h2", { textContent: "Nothing to show yet" }),
         el("p", { textContent: "Make a study set and take a practice exam, and your progress shows up here." })));
       return;
@@ -164,7 +163,7 @@ export class ProgressPage {
         open);
     }));
 
-    this.root.replaceChildren(this.header(), tiles, xpCard(), chartCard, weakCard,
+    this.root.replaceChildren(this.header(), tiles, chartCard, weakCard,
       el("div", { className: "card pg-card" }, el("h2", { textContent: `Your courses (${cs.length})` }), list));
     if (exams.length >= 2) this.drawChart();
   }

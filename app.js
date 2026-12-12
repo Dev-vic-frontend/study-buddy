@@ -26,6 +26,7 @@ import { shareChallenge, ChallengePage } from "./challenge.js";
 import { BattleHub } from "./duel.js";
 import { StudyRoom } from "./studyroom.js";
 import { LearnMap } from "./learnmap.js";
+import { Hub, STUDY_TABS, sectionOfTab } from "./hub.js";
 import * as sync from "./sync.js";
 import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
@@ -51,34 +52,67 @@ function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   if (view !== "rooms") roomsPage?.hide();
   if (view !== "sroom") studyRoom?.leave();
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep", "scholar", "sroom"]) $(`view-${v}`).hidden = v !== view;
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep", "scholar", "sroom", "hub"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
   markNav(view);
 }
 
-/* phones: the bottom navigation bar */
-const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep", scholar: "home", sroom: "home" };
+/* ---------------- the nine sections (hub.js): side menu on computers, bottom bar + More on phones ---------------- */
+// Which section each screen belongs to, so the right menu item lights up.
+const NAV_OF = { upload: "courses", work: "courses", lecture: "courses", progress: "progress", cgpa: "planner", rooms: "together", play: "together", sroom: "together", prep: "practice", scholar: "planner" };
+var lastHub = "home"; // eslint-disable-line no-var -- the section a "Back" button returns to
+var studyShownFor = null; // eslint-disable-line no-var -- the study set the study screen was drawn for
+function navOf(view) {
+  if (view === "hub") return hub?.at || "home";
+  if (view === "study") return $("view-study").dataset.sec || "learn";
+  return NAV_OF[view] || "home";
+}
 function markNav(view) {
-  for (const b of document.querySelectorAll("#bottom-nav [data-go]")) {
-    if (b.dataset.go === NAV_OF[view]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-    if (b.dataset.go === "study") b.classList.toggle("bn-off", !state?.set);
+  const at = navOf(view);
+  const phoneAt = ["home", "learn", "practice", "tutor"].includes(at) ? at : "more";
+  for (const b of document.querySelectorAll("#side-nav [data-go], #bottom-nav [data-go], #more-sheet [data-go]")) {
+    const here = b.closest("#bottom-nav") ? b.dataset.go === phoneAt : b.dataset.go === at;
+    if (here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
 }
-document.querySelector("#bottom-nav").addEventListener("click", (e) => {
-  const go = e.target.closest("[data-go]")?.dataset.go;
-  if (!go) return;
-  if (go === "home") return show("upload");
-  if (go === "study") {
-    if (state?.set) return show("study");
-    toast("Upload your notes first, then your study set opens here.", "📖");
-    return show("upload");
-  }
-  if (go === "rooms") return openRooms();
-  if (go === "prep") return openPrep();
-  if (go === "cgpa") return openCgpa();
-  if (go === "progress") return openProgress();
+/** Opens a section. tab: a study tab to open inside the current course (e.g. "tab-cards"). */
+function go(sec, tab) {
+  $("more-sheet").open && $("more-sheet").close();
+  const course = Boolean(state?.set);
+  if (sec === "courses") { lastHub = "courses"; return show("upload"); }
+  if (sec === "progress") return openProgress();
+  if ((sec === "learn" || sec === "tutor") && course) return openSection(sec, tab);
+  if ((sec === "practice" || sec === "planner") && tab) return course ? openSection(sec, tab) : go("courses");
+  lastHub = sec;
+  show("hub"); // first, so the page knows its width
+  hub.show(sec);
+  markNav("hub");
+}
+/** Back from a screen opened from a section: to that section. */
+function back() { go(lastHub || "home"); }
+/** Shows the current course on a section's tabs (the last tab used there, or its first). */
+const lastTab = {};
+function openSection(sec, tab) {
+  if (studyShownFor !== state || $("view-study").hidden) { if (studyShownFor !== state) openStudy(); else show("study"); }
+  selectTab(tab || lastTab[sec] || STUDY_TABS[sec][0]);
+}
+/** Inside a course: only the tabs (and buttons) of the section you're in. */
+function setStudySection(sec) {
+  const v = $("view-study");
+  v.dataset.sec = sec;
+  for (const t of tabs) t.hidden = !STUDY_TABS[sec].includes(t.id);
+  tabWrap.classList.toggle("one-tab", STUDY_TABS[sec].length < 2);
+  if (!v.hidden) markNav("study");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#side-nav [data-go], #bottom-nav [data-go], #more-sheet [data-go]");
+  if (!b) return;
+  if (b.dataset.go === "more") return $("more-sheet").showModal();
+  go(b.dataset.go);
 });
+$("more-close").addEventListener("click", () => $("more-sheet").close());
+$("more-sheet").addEventListener("click", (e) => { if (e.target === $("more-sheet")) $("more-sheet").close(); });
 // the keyboard needs the room: hide the bar while typing
 document.addEventListener("focusin", (e) => { if (e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]")) document.body.classList.add("typing"); });
 document.addEventListener("focusout", () => document.body.classList.remove("typing"));
@@ -302,7 +336,7 @@ $("account-btn").addEventListener("click", async () => {
   await library.forgetDevice(); // don't leave your notes on a shared computer
   await auth.signOut();
   // Your study sets stay in your account; don't leave one open on a shared computer.
-  if (state?.id) { state = null; localStorage.removeItem(STORE); show("upload"); }
+  if (state?.id) { state = null; localStorage.removeItem(STORE); go("home"); }
   toast("You're signed out.", "👋");
 });
 
@@ -474,16 +508,6 @@ if (location.hash === "#sample") {
   history.replaceState(null, "", location.pathname);
   queueMicrotask(() => $("sample").click());
 }
-$("new-doc").addEventListener("click", () => {
-  // A set saved to the account isn't lost, so no need to ask.
-  if (!state?.id && !confirm("Start with a new PDF? Your current study set will be cleared.")) return;
-  state = null;
-  localStorage.removeItem(STORE);
-  $("file").value = "";
-  $("photos").value = "";
-  show("upload");
-});
-
 function uploadError(msg) {
   show("upload");
   $("file").value = "";
@@ -863,6 +887,7 @@ function openStudy() {
   renderPlan();
   chat.restore();
   selectTab("tab-summary");
+  studyShownFor = state;
   show("study");
   dispatchEvent(new Event("sb-study-open")); // the check-in card updates its steps
 }
@@ -1027,6 +1052,9 @@ function stepTab(d) {
 }
 
 function selectTab(id) {
+  const sec = sectionOfTab(id);
+  lastTab[sec] = id;
+  setStudySection(sec);
   if (id !== "tab-video") video.pause();
   if (id !== "tab-map") learnMap?.stopAnim();
   if (id !== tabs.find((t) => t.getAttribute("aria-selected") === "true")?.id) voice.stopSpeaking();
@@ -1054,7 +1082,8 @@ tabs.forEach((t, i) => {
   t.addEventListener("keydown", (e) => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
-    const next = tabs[(i + d + tabs.length) % tabs.length];
+    const shown = tabs.filter((x) => !x.hidden);
+    const next = shown[(shown.indexOf(t) + d + shown.length) % shown.length];
     selectTab(next.id);
     next.focus();
   });
@@ -2132,7 +2161,7 @@ const progressPage = new ProgressPage($("view-progress"), {
     if (i >= 0) rows[i] = local; else rows.unshift(local);
     return rows;
   },
-  onBack: () => (beforeProgress === "study" && state?.set ? show("study") : show("upload")),
+  onBack: () => (beforeProgress === "study" && state?.set ? show("study") : back()),
   onOpen: (course, tab, question, btn) => {
     if (course.id && course.id !== state?.id) return openSaved(course.id, btn, tab, question);
     show("study");
@@ -2145,10 +2174,8 @@ function openProgress() {
   show("progress");
   progressPage.show();
 }
-$("progress-btn").addEventListener("click", openProgress);
-$("ps-xp").addEventListener("click", openProgress);
+$("ps-xp").addEventListener("click", () => go("achieve"));
 addEventListener("sb-xp", () => { xpUi.renderChip($("ps-xp")); if (!$("view-progress").hidden) progressPage.render(); });
-$("lib-progress").addEventListener("click", openProgress);
 
 /* ---------------- for lecturers: rough notes -> a professional lecture note ---------------- */
 /** Reads a lecturer's notes: several PDFs (in name order) and/or photos, joined in order. */
@@ -2204,7 +2231,7 @@ const lecturePage = new LecturePage($("view-lecture"), {
   fetcher: auth.authFetch,
   onNeedSignIn: (body) => handleAuthError(body),
   toast,
-  onBack: () => show("upload"),
+  onBack: () => back(),
   makeStudySet: (title, text) => studyFromText(title, text),
   onUsed: () => renderAccount(),
 });
@@ -2219,7 +2246,7 @@ let beforeCgpa = "upload";
 sync.start();
 const cgpaPage = new CgpaPage($("view-cgpa"), {
   syncNote: sync.note,
-  onBack: () => (beforeCgpa === "study" && state?.set ? show("study") : show("upload")),
+  onBack: () => (beforeCgpa === "study" && state?.set ? show("study") : back()),
   async listSets() {
     await ready;
     if (library.available()) return (await library.list()).map((r) => ({ id: r.id, title: r.title }));
@@ -2287,9 +2314,6 @@ function openCgpa() {
   show("cgpa");
   cgpaPage.show();
 }
-$("cgpa-btn").addEventListener("click", openCgpa);
-$("lib-cgpa").addEventListener("click", openCgpa);
-$("nav-cgpa").addEventListener("click", openCgpa); // in the top bar, on every screen
 
 /* ---------------- the tutor's language ---------------- */
 const chatLang = () => $("chat-lang").value;
@@ -2335,8 +2359,6 @@ function openPrep() {
   show("prep");
   prepPage.show();
 }
-$("prep-btn").addEventListener("click", () => openPrep());
-$("nav-prep").addEventListener("click", () => openPrep());
 
 /* ---------------- scholarships ---------------- */
 const scholarPage = new ScholarPage($("view-scholar"), {
@@ -2358,8 +2380,6 @@ function openScholar(tab) {
   show("scholar");
   scholarPage.show(tab);
 }
-$("scholar-btn").addEventListener("click", () => openScholar());
-$("nav-scholar").addEventListener("click", () => openScholar());
 
 /* ---------------- live study battles: one-on-one, groups, courses, weekly leaderboard ---------------- */
 var battles = new BattleHub({ // eslint-disable-line no-var -- used by auth.onChange above
@@ -2388,7 +2408,7 @@ var studyRoom = new StudyRoom({ // eslint-disable-line no-var -- used by show() 
   myName: async () => (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "",
   getSet: () => (state?.set ? { title: state.title || "Study set", quiz: state.set.quiz, flashcards: state.set.flashcards } : null),
   toast, confetti, renderMath: (root) => renderMath(root),
-  onBack: () => (beforeSroom === "study" && state?.set ? show("study") : show("upload")),
+  onBack: () => (beforeSroom === "study" && state?.set ? show("study") : back()),
   onFocusDone: () => { studied(); xpUi.earn("focus", { note: "Focus session in a study room" }); },
   onGoal: () => xpUi.earn("groupGoal", { note: "Reached a group goal together" }),
 });
@@ -2397,8 +2417,6 @@ function openStudyRoom(code = "") {
   show("sroom");
   ready.then(() => studyRoom.start(code));
 }
-$("sroom-btn").addEventListener("click", () => openStudyRoom());
-$("sroom-home").addEventListener("click", () => openStudyRoom());
 const roomCode = () => location.hash.match(/^#r=([A-Za-z0-9]{6})$/)?.[1];
 function openRoomLink() {
   const code = roomCode();
@@ -2433,7 +2451,7 @@ $("quiz-challenge").addEventListener("click", () => {
 });
 const challengePage = new ChallengePage($("view-play"), {
   rest: auth.rest, renderMath, toast, confetti,
-  onStart: () => { history.replaceState(null, "", location.pathname); state?.set ? openStudy() : show("upload"); },
+  onStart: () => { history.replaceState(null, "", location.pathname); go("home"); },
 });
 function openChallenge(id) {
   show("play");
@@ -2447,7 +2465,7 @@ addEventListener("hashchange", () => {
 /* ---------------- class chat rooms ---------------- */
 let beforeRooms = "upload";
 var roomsPage = new RoomsPage($("view-rooms"), {
-  onBack: () => (beforeRooms === "study" && state?.set ? show("study") : show("upload")),
+  onBack: () => (beforeRooms === "study" && state?.set ? show("study") : back()),
   signIn: () => openAuth("signup", "Create a free account to chat with your classmates."),
   loadCatalogue: () => cgpaCatalogue(),
   toast: (msg) => toast(msg, "💬"),
@@ -2510,15 +2528,56 @@ function openRooms(code) {
   show("rooms");
   ready.then(() => roomsPage.show(typeof code === "string" ? code : undefined));
 }
-$("nav-rooms").addEventListener("click", () => openRooms());
-$("rooms-btn").addEventListener("click", () => openRooms());
 $("discuss-btn").addEventListener("click", () => openRooms(normCode((state?.title || "").match(/^[A-Za-z]{2,5}\s*-?\s*\d{3}[A-Za-z]?\b/)?.[0])));
 // Let people know class chat exists: a NEW tag on its button until they open it, and one notice.
 if (!localStorage.getItem("sb-chat-seen")) {
   $("chat-new").hidden = false;
   $("bn-chat-new").hidden = false;
-  if (location.hash !== "#rooms" && location.hash !== "#prep" && location.hash !== "#scholarships" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: Class chat! Tap 💬 Chat to talk with your classmates.", "🆕"), 2500);
+  if (location.hash !== "#rooms" && location.hash !== "#prep" && location.hash !== "#scholarships" && !location.hash.startsWith("#c=")) setTimeout(() => toast("New: everything is now in clear sections. Class chat, study rooms and battles are in 👥 Study Together.", "🆕"), 2500);
 }
+
+/* ---------------- the section pages: Home, Practice, Study Together, Achievements, My Planner ---------------- */
+var checkinEl = $("checkin"); // eslint-disable-line no-var -- the mood check-in, shown inside Home
+const dueOfRow = (r) => {
+  if (!r.total) return 0;
+  const c = srs.dueCount(r.total, r.srs || srs.fromMastered(r.mastered || []));
+  return c.due + c.fresh;
+};
+const dueHere = () => {
+  const total = state?.set?.flashcards?.length || 0;
+  if (!total) return 0;
+  const c = srs.dueCount(total, state.srs || {});
+  return c.due + c.fresh;
+};
+var hub = new Hub($("view-hub"), { // eslint-disable-line no-var -- markNav() reads it
+  getState: () => state,
+  streak: () => getStreak(),
+  checkin: checkinEl,
+  signedIn: () => Boolean(auth.user()),
+  listSets: async () => (library.available() ? library.list() : []),
+  openSet: (id, btn, tab) => (id === state?.id ? openSection(sectionOfTab(tab || "tab-summary"), tab) : openSaved(id, btn, tab)),
+  go: (sec, tab) => go(sec, tab),
+  cgpaCourses: () => { try { return JSON.parse(localStorage.getItem("sb-cgpa"))?.courses || []; } catch { return []; } },
+  dueHere,
+  async dueAcross() {
+    const here = { due: dueHere(), top: state?.set ? { id: state.id || null, title: state.title } : null };
+    if (!library.available()) return here.due ? here : { due: 0, top: null };
+    const rows = (await library.list()).map((r) => (r.id === state?.id ? { r, n: here.due } : { r, n: dueOfRow(r) }));
+    if (state?.set && !rows.some((x) => x.r.id === state.id)) rows.push({ r: { id: null, title: state.title }, n: here.due });
+    const top = rows.filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+    return { due: rows.reduce((a, x) => a + x.n, 0), top: top ? { id: top.r.id, title: top.r.title } : null };
+  },
+  userName: async () => (auth.user() ? (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "" : ""),
+  addNotes: () => go("courses"),
+  sample: () => $("sample").click(),
+  openPrep: () => openPrep(),
+  openBattles: (tab) => battles.open(tab),
+  openRooms: () => openRooms(),
+  openStudyRoom: () => openStudyRoom(),
+  openCgpa: (tab) => { cgpaPage.d.tab = tab; cgpaPage.save(); openCgpa(); },
+  openScholar: () => openScholar(),
+});
+addEventListener("sb-xp", () => { if (hub.at === "home" || hub.at === "achieve") hub.refresh(); });
 
 /* ---------------- start ---------------- */
 try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
@@ -2534,7 +2593,7 @@ else if (location.hash === "#cgpa") openCgpa(); // the home page's guide and the
 else if (location.hash === "#rooms") openRooms(); // the installed app's shortcut
 else if (location.hash === "#prep") openPrep(); // the home page's "Exam prep" links
 else if (location.hash === "#scholarships") openScholar(); // the home page's "Scholarships" links
-else if (state?.set) openStudy(); else show("upload");
+else go("home"); // Home: welcome, today's goals and "Continue studying"
 
 /* ---------------- Buddy, the study partner ---------------- */
 function buddyInfo() {
@@ -2567,7 +2626,7 @@ const checkin = {
     return { ...b, weak };
   },
   render() {
-    const box = $("checkin");
+    const box = checkinEl;
     const m = mood.todayMood();
     if (!m && mood.askedToday()) { box.hidden = true; return; }
     box.hidden = false;

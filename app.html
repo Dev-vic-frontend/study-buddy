@@ -44,10 +44,6 @@
       <a class="link hide-sm" href="index.html#how">How it works</a>
       <span class="quota-chip hide-sm" id="quota" hidden></span>
       <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
-      <button class="btn btn-sm nav-chat" id="nav-rooms" type="button" title="Chat with classmates in your course rooms" aria-label="Class chat"><span aria-hidden="true">💬</span><span class="nav-word"> Class chat</span><span class="nav-new" id="chat-new" hidden>NEW</span></button>
-      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-prep" type="button" title="Practise for JAMB, WAEC, NECO, GCE or Post-UTME"><span aria-hidden="true">🎯</span> Exams</button>
-      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-scholar" type="button" title="Scholarships for secondary school, undergraduate and master's students"><span aria-hidden="true">🎓</span> Scholarships</button>
-      <button class="btn btn-sm btn-ghost nav-cgpa" id="nav-cgpa" type="button" title="Work out your CGPA and plan your exams"><span aria-hidden="true">🧮</span> CGPA</button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -55,6 +51,19 @@
     </nav>
   </div>
 </header>
+
+<!-- computers: the nine sections down the side -->
+<nav class="side-nav" id="side-nav" aria-label="Sections">
+  <button type="button" data-go="home"><span class="sn-i" aria-hidden="true">🏠</span>Home</button>
+  <button type="button" data-go="tutor"><span class="sn-i" aria-hidden="true">💬</span>My Tutor</button>
+  <button type="button" data-go="courses"><span class="sn-i" aria-hidden="true">📚</span>My Courses</button>
+  <button type="button" data-go="learn"><span class="sn-i" aria-hidden="true">📖</span>Learn</button>
+  <button type="button" data-go="practice"><span class="sn-i" aria-hidden="true">✅</span>Practice</button>
+  <button type="button" data-go="together"><span class="sn-i" aria-hidden="true">👥</span>Study Together<i class="sn-dot" id="chat-new" title="New messages in your class chat" hidden></i></button>
+  <button type="button" data-go="progress"><span class="sn-i" aria-hidden="true">📊</span>My Progress</button>
+  <button type="button" data-go="achieve"><span class="sn-i" aria-hidden="true">🏆</span>Achievements</button>
+  <button type="button" data-go="planner"><span class="sn-i" aria-hidden="true">📅</span>My Planner</button>
+</nav>
 
 <dialog class="auth-dlg" id="auth-dlg" aria-labelledby="auth-title">
   <form id="auth-form" novalidate>
@@ -89,10 +98,13 @@
 
   <section class="checkin" id="checkin" aria-labelledby="ci-q" hidden></section>
 
+  <!-- Home, Practice, Study Together, Achievements, My Planner (hub.js) -->
+  <section id="view-hub" class="hub-page" hidden></section>
+
   <!-- 1. Upload -->
   <section id="view-upload" aria-labelledby="up-title">
     <div class="upload-wrap">
-      <span class="kicker">New study set</span>
+      <span class="kicker">📚 My Courses</span>
       <h1 id="up-title">What are we <em class="serif">studying</em> today?</h1>
       <p>Upload your notes, a textbook chapter or a handout. You'll get a summary, flashcards, a quiz and a tutor to ask questions.</p>
       <label class="drop" id="drop" for="file">
@@ -112,34 +124,9 @@
       <ul class="you-get" aria-label="What you get">
         <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>📝</span>Exam</li><li><span>💬</span>AI tutor</li>
       </ul>
-      <button class="sample-card prep-card" id="prep-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">🎯</span>
-        <span class="sc-txt"><b>JAMB, WAEC and NECO prep <span class="nav-new">NEW</span></b><small>Practise in a CBT-style screen, take mock exams and a daily challenge</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
-      <button class="sample-card scholar-card" id="scholar-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">🎓</span>
-        <span class="sc-txt"><b>Scholarships <span class="nav-new">NEW</span></b><small>Secondary, undergraduate and master's scholarships, checked on official sites</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
-      <button class="sample-card chat-card" id="rooms-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">💬</span>
-        <span class="sc-txt"><b>Class chat <span class="nav-new">NEW</span></b><small>A room for each of your courses: ask classmates, help others, and get AI answers</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
-      <button class="sample-card sroom-card" id="sroom-home" type="button">
-        <span class="sc-ico" aria-hidden="true">👥</span>
-        <span class="sc-txt"><b>Study rooms <span class="nav-new">NEW</span></b><small>Study with friends: a shared focus timer, group flashcards, live quizzes and a group goal</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
       <button class="sample-card lecturer-card" id="lecturer-btn" type="button">
         <span class="sc-ico" aria-hidden="true">🎓</span>
         <span class="sc-txt"><b>Are you a lecturer?</b><small>Turn your rough notes into a professional lecture note</small></span>
-        <span class="sc-go" aria-hidden="true">→</span>
-      </button>
-      <button class="sample-card cgpa-card" id="cgpa-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">🧮</span>
-        <span class="sc-txt"><b>CGPA and exam timetable</b><small>Work out your CGPA, the grades you need, and a revision timetable</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
       <button class="sample-card" id="sample" type="button">
@@ -156,7 +143,7 @@
           <div><b id="due-count"></b><small id="due-sub"></small></div>
           <button class="btn" id="due-go" type="button">Start review</button>
         </div>
-        <div class="lib-head"><h2 id="lib-title">My study sets <span id="lib-count"></span></h2><span class="lib-head-btns"><button class="btn btn-ghost btn-sm" id="lib-cgpa" type="button">🧮 CGPA</button><button class="btn btn-ghost btn-sm" id="lib-progress" type="button">📊 My progress</button></span></div>
+        <div class="lib-head"><h2 id="lib-title">My courses <span id="lib-count"></span></h2></div>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
         <p class="lib-note lib-offline" id="lib-offline" hidden>📴 You're offline. Sets you've opened on this device still work. Your progress is saved here and sent to your account when you're back online.</p>
         <ul class="lib-list" id="lib-list"></ul>
@@ -198,12 +185,9 @@
         <div class="meta" id="doc-meta"></div>
       </div>
       <div class="doc-btns">
-        <button class="btn btn-ghost btn-sm" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course">📚 Add PDF</button>
-        <button class="btn btn-ghost btn-sm" id="new-doc" type="button">＋ New PDF</button>
-        <button class="btn btn-sm discuss-btn" id="discuss-btn" type="button" title="Open this course's class chat room">💬 Discuss with classmates</button>
-        <button class="btn btn-ghost btn-sm" id="progress-btn" type="button" title="All your study sets, scores and weak topics">📊 Progress</button>
-        <button class="btn btn-ghost btn-sm" id="sroom-btn" type="button" title="Study together with friends: shared timer, flashcards, quizzes and chat">👥 Study room</button>
-        <button class="btn btn-sm battle-btn" id="battle-btn" type="button" title="Battle a friend or your study group live, and see this week's leaderboard">⚔️ Battle</button>
+        <button class="btn btn-ghost btn-sm sec-learn" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course">📚 Add PDF</button>
+        <button class="btn btn-sm discuss-btn sec-tutor" id="discuss-btn" type="button" title="Open this course's class chat room">💬 Discuss with classmates</button>
+        <button class="btn btn-sm battle-btn sec-practice" id="battle-btn" type="button" title="Battle a friend or your study group live, and see this week's leaderboard">⚔️ Battle</button>
         <input class="sr-only" type="file" id="add-file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
       </div>
     </div>
@@ -351,12 +335,21 @@
 <!-- phones: app-style navigation at the bottom of the screen -->
 <nav class="bottom-nav" id="bottom-nav" aria-label="App">
   <button type="button" data-go="home"><span class="bn-i" aria-hidden="true">🏠</span><span>Home</span></button>
-  <button type="button" data-go="study"><span class="bn-i" aria-hidden="true">📖</span><span>Study</span></button>
-  <button type="button" data-go="rooms"><span class="bn-i" aria-hidden="true">💬</span><span>Chat</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
-  <button type="button" data-go="prep"><span class="bn-i" aria-hidden="true">🎯</span><span>Exams</span></button>
-  <button type="button" data-go="cgpa"><span class="bn-i" aria-hidden="true">🧮</span><span>CGPA</span></button>
-  <button type="button" data-go="progress"><span class="bn-i" aria-hidden="true">📊</span><span>Progress</span></button>
+  <button type="button" data-go="learn"><span class="bn-i" aria-hidden="true">📖</span><span>Learn</span></button>
+  <button type="button" data-go="practice"><span class="bn-i" aria-hidden="true">✅</span><span>Practice</span></button>
+  <button type="button" data-go="tutor"><span class="bn-i" aria-hidden="true">💬</span><span>Tutor</span></button>
+  <button type="button" data-go="more" aria-haspopup="dialog" aria-controls="more-sheet"><span class="bn-i" aria-hidden="true">☰</span><span>More</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
 </nav>
+<dialog class="more-sheet" id="more-sheet" aria-label="More sections">
+  <div class="ms-grid">
+    <button type="button" data-go="courses"><span aria-hidden="true">📚</span><b>My Courses</b><small>Subjects and notes</small></button>
+    <button type="button" data-go="together"><span aria-hidden="true">👥</span><b>Study Together</b><small>Chat, rooms, battles</small></button>
+    <button type="button" data-go="progress"><span aria-hidden="true">📊</span><b>My Progress</b><small>How ready you are</small></button>
+    <button type="button" data-go="achieve"><span aria-hidden="true">🏆</span><b>Achievements</b><small>XP and badges</small></button>
+    <button type="button" data-go="planner"><span aria-hidden="true">📅</span><b>My Planner</b><small>Timetable, exams</small></button>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm ms-close" id="more-close">Close</button>
+</dialog>
 
 <div class="reader-bar" id="reader-bar" role="region" aria-label="Reading aloud" hidden>
   <span class="rb-ico" aria-hidden="true">🔊</span>
