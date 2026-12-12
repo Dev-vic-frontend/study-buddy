@@ -41,6 +41,8 @@ export const RULES = {
   fixed: { xp: 40, cap: 160, label: "Fixed a weak topic" },
   battle: { xp: 15, cap: 60, label: "Played a live battle" },
   battleWin: { xp: 25, cap: 100, label: "Won a live battle" },
+  focus: { xp: 20, cap: 100, label: "Focus session in a study room" },
+  groupGoal: { xp: 30, cap: 90, label: "Reached a group goal together" },
   day: { xp: 10, cap: 10, label: "Studied today" },
   streak: { xp: 0, cap: null, label: "Streak bonus" },
   challenge: { xp: 50, cap: null, label: "Weekly challenge done" },
@@ -80,6 +82,8 @@ export const BADGES = [
   { id: "lessons10", icon: "📚", name: "Steady learner", how: "Finish 10 lessons or plan tasks", test: (c) => c.lesson + c.task >= 10 },
   { id: "battle1", icon: "⚔️", name: "Challenger", how: "Play a live battle with a friend", test: (c) => c.battle >= 1 },
   { id: "win1", icon: "🥇", name: "First win", how: "Win a live battle", test: (c) => c.battleWin >= 1 },
+  { id: "together", icon: "👥", name: "Study buddies", how: "Finish a focus session in a study room", test: (c) => c.focus >= 1 },
+  { id: "team", icon: "🤝", name: "Team player", how: "Reach a group goal with friends", test: (c) => c.groupGoal >= 1 },
   { id: "streak3", icon: "🔥", name: "On a roll", how: "Study 3 days in a row", test: (c) => c.bestStreak >= 3 },
   { id: "streak7", icon: "🗓️", name: "One full week", how: "Study 7 days in a row", test: (c) => c.bestStreak >= 7 },
   { id: "streak30", icon: "🏅", name: "Habit builder", how: "Study 30 days in a row", test: (c) => c.bestStreak >= 30 },
@@ -113,7 +117,7 @@ export function challengesFor(week) {
 
 /* ---------- state ---------- */
 
-const COUNTS = ["battle", "battleWin", "card", "deck", "lesson", "task", "quizPass", "quizGreat", "perfect", "exam", "improve", "bigLeap", "revise", "fixed", "champion", "bestStreak"];
+const COUNTS = ["focus", "groupGoal", "battle", "battleWin", "card", "deck", "lesson", "task", "quizPass", "quizGreat", "perfect", "exam", "improve", "bigLeap", "revise", "fixed", "champion", "bestStreak"];
 export function blank() {
   return { total: 0, days: {}, counts: Object.fromEntries(COUNTS.map((k) => [k, 0])), today: { day: null, by: {} }, week: { id: null, n: {}, days: [], done: [] }, badges: {}, log: [] };
 }

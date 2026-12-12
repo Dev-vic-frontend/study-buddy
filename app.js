@@ -24,6 +24,7 @@ import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
 import { BattleHub } from "./duel.js";
+import { StudyRoom } from "./studyroom.js";
 import * as sync from "./sync.js";
 import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
@@ -48,14 +49,15 @@ let state = null; // { title, text, pages, truncatedAt, set, chat: [{role, conte
 function show(view) {
   if (view !== "study") { video?.pause(); voice.stopSpeaking(); }
   if (view !== "rooms") roomsPage?.hide();
-  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep", "scholar"]) $(`view-${v}`).hidden = v !== view;
+  if (view !== "sroom") studyRoom?.leave();
+  for (const v of ["upload", "work", "study", "progress", "lecture", "cgpa", "rooms", "play", "prep", "scholar", "sroom"]) $(`view-${v}`).hidden = v !== view;
   window.scrollTo({ top: 0 });
   if (view === "upload") renderLibrary();
   markNav(view);
 }
 
 /* phones: the bottom navigation bar */
-const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep", scholar: "home" };
+const NAV_OF = { upload: "home", work: "home", study: "study", lecture: "study", progress: "progress", cgpa: "cgpa", rooms: "rooms", prep: "prep", scholar: "home", sroom: "home" };
 function markNav(view) {
   for (const b of document.querySelectorAll("#bottom-nav [data-go]")) {
     if (b.dataset.go === NAV_OF[view]) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -287,6 +289,7 @@ async function renderAccount() {
 auth.onChange(() => {
   renderAccount();
   battles?.resume(); // they signed in to join or start a battle
+  studyRoom?.resume();
   if (!$("view-upload").hidden) renderLibrary();
   if (auth.user()) { saveToLibrary(); sync.syncNow(); }
   else dispatchEvent(new CustomEvent("sb-synced", { detail: ["sb-prep", "sb-scholar", "sb-cgpa"] })); // redraw the "saved where" line
@@ -2353,6 +2356,36 @@ var battles = new BattleHub({ // eslint-disable-line no-var -- used by auth.onCh
 });
 $("battle-btn").addEventListener("click", () => battles.open("duel"));
 $("quiz-battle").addEventListener("click", () => battles.open("duel"));
+/* ---------------- virtual study rooms: study together with friends ---------------- */
+let beforeSroom = "upload";
+var studyRoom = new StudyRoom({ // eslint-disable-line no-var -- used by show() and auth.onChange above
+  root: $("view-sroom"),
+  rpc: (name, body) => auth.rest(`rpc/${name}`, { method: "POST", body, offline: "Couldn't reach the study room. Check your internet connection.", failed: "Something went wrong in the study room. Please try again." }),
+  signedIn: () => Boolean(auth.user()),
+  signIn: (why) => openAuth("signup", why),
+  myName: async () => (await auth.rest(`chat_names?user_id=eq.${encodeURIComponent(auth.userId())}&select=name`))?.[0]?.name || "",
+  getSet: () => (state?.set ? { title: state.title || "Study set", quiz: state.set.quiz, flashcards: state.set.flashcards } : null),
+  toast, confetti, renderMath: (root) => renderMath(root),
+  onBack: () => (beforeSroom === "study" && state?.set ? show("study") : show("upload")),
+  onFocusDone: () => { studied(); xpUi.earn("focus", { note: "Focus session in a study room" }); },
+  onGoal: () => xpUi.earn("groupGoal", { note: "Reached a group goal together" }),
+});
+function openStudyRoom(code = "") {
+  if (!$("view-study").hidden) beforeSroom = "study"; else if ($("view-sroom").hidden) beforeSroom = "upload";
+  show("sroom");
+  ready.then(() => studyRoom.start(code));
+}
+$("sroom-btn").addEventListener("click", () => openStudyRoom());
+$("sroom-home").addEventListener("click", () => openStudyRoom());
+const roomCode = () => location.hash.match(/^#r=([A-Za-z0-9]{6})$/)?.[1];
+function openRoomLink() {
+  const code = roomCode();
+  if (!code) return;
+  history.replaceState(null, "", location.pathname);
+  openStudyRoom(code.toUpperCase());
+}
+addEventListener("hashchange", openRoomLink);
+
 const battleCode = () => location.hash.match(/^#b=([A-Za-z0-9]{6})$/)?.[1];
 function openBattleLink() {
   const code = battleCode();
@@ -2470,7 +2503,8 @@ try { state = JSON.parse(localStorage.getItem(STORE)); } catch { state = null; }
 watchMath($("view-study")); // shows x², fractions and roots as real math everywhere in the study screen
 const challengeId = location.hash.match(/^#c=([0-9a-f-]{36})$/i)?.[1];
 if (challengeId) openChallenge(challengeId); // a friend's quiz challenge link
-const invited = Boolean(battleCode());
+const invited = Boolean(battleCode() || roomCode());
+openRoomLink(); // a friend's study room invitation
 openBattleLink(); // a friend's live battle invitation
 else if (location.hash === "#lecturer") openLecturer(); // the home page's "For lecturers" link
 else if (location.hash === "#progress") openProgress(); // the installed app's shortcut

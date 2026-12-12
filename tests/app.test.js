@@ -1628,3 +1628,33 @@ test("live battles: 10 mixed questions, course names, codes, invitations and bat
   for (const f of ["battle_host", "battle_join_code", "battle_start", "battle_leaderboard"]) assert.match(sql, new RegExp(`grant execute on function public\\.${f}\\(`));
   assert.match(sql, /size >= 2/); // playing alone never counts on the leaderboard
 });
+
+test("study rooms: shared timer, who's here, group flashcards and the database functions", async () => {
+  globalThis.location ??= { origin: "https://study-buddy.example", pathname: "/app" };
+  const { timerLeft, mmss, together, roomDeck, roomLink } = await import("../studyroom.js");
+  const start = Date.parse("2026-12-12T10:00:00Z");
+  const s = { mode: "focus", started_at: new Date(start).toISOString(), secs: 1500 };
+  assert.equal(timerLeft(s, start + 60_000), 1440);
+  assert.equal(timerLeft(s, start + 2_000_000), 0);
+  assert.equal(timerLeft({ mode: "idle", started_at: null, secs: 0 }, start), 0);
+  assert.equal(mmss(1440), "24:00");
+  assert.equal(mmss(59.2), "01:00");
+  const me = { name: "Vic", me: true, here: true };
+  assert.match(together([me]), /first one here/);
+  assert.equal(together([me, { name: "Ada", here: true }]), "You and Ada are studying together right now.");
+  assert.equal(together([me, { name: "Ada", here: true }, { name: "Bayo", here: true }]), "You, Ada and Bayo are studying together right now.");
+  assert.equal(together([me, { name: "Ada", here: true }, { name: "Bayo", here: true }, { name: "Chi", here: true }, { name: "Dan", here: false }]), "You, Ada and 2 others are studying together right now.");
+  const deck = roomDeck([{ front: " Q1 ", back: "A1" }, { front: "", back: "x" }, { front: "Q2", back: "A2" }]);
+  assert.deepEqual(deck, [{ f: "Q1", b: "A1" }, { f: "Q2", b: "A2" }]);
+  assert.equal(roomDeck(Array.from({ length: 80 }, (_, i) => ({ front: `q${i}`, back: "a" }))).length, 60);
+  assert.match(roomLink("ABC234"), /#r=ABC234$/);
+  const x = await import("../xp.js");
+  const d = x.blank();
+  assert.deepEqual(x.award(d, "focus").badges.map((b) => b.id), ["first", "together"]);
+  const sql = await readFile(new URL("../supabase/studyrooms.sql", import.meta.url), "utf8");
+  for (const f of ["sroom_create", "sroom_join", "sroom_state", "sroom_say", "sroom_status", "sroom_timer", "sroom_timer_done", "sroom_goal", "sroom_goal_add", "sroom_deck", "sroom_card", "sroom_quiz"]) {
+    assert.match(sql, new RegExp(`create or replace function public\\.${f}\\(`));
+    assert.match(sql, new RegExp(`grant execute on function public\\.${f}\\(`));
+  }
+  assert.doesNotMatch(sql, /grant [a-z, ]+ on public\.study_room/); // tables only through the functions
+});
