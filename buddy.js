@@ -29,18 +29,18 @@ let clips = 0;
     a round portrait. Moods are CSS classes on a parent (m-wave, m-cheer, m-care, m-remind: a tilt, a little
     jump, a heart, a clock), and "speaking" shows a glowing ring and moving sound bars while the voice plays. */
 export function art(who = getGender()) {
-  const id = `bd-clip-${++clips}`, ink = "#0d4a3f";
+  const id = `bd-clip-${++clips}`, ink = "#101c2c";
   const bars = [0, 1, 2, 3, 4].map((k) => `<rect class="bd-bar" x="${57 + k * 6}" y="131" width="3.2" height="10" rx="1.6" fill="#fff" style="animation-delay:${[0, .18, .36, .1, .27][k]}s"/>`).join("");
   return `<svg class="bd-art bd-photo" viewBox="0 0 140 150" aria-hidden="true" focusable="false">
   <defs><clipPath id="${id}"><circle cx="70" cy="74" r="58"/></clipPath></defs>
   <ellipse class="bd-shadow" cx="70" cy="146" rx="40" ry="3.5"/>
   <g class="bd-body">
     <g class="bd-head">
-      <circle class="bd-ring" cx="70" cy="74" r="65" fill="none" stroke="#ffd75e" stroke-width="4"/>
-      <circle cx="70" cy="74" r="61" fill="#fbf8ea" stroke="${ink}" stroke-width="3.5"/>
+      <circle class="bd-ring" cx="70" cy="74" r="65" fill="none" stroke="#b89a63" stroke-width="4"/>
+      <circle cx="70" cy="74" r="61" fill="#f5f2ea" stroke="${ink}" stroke-width="3.5"/>
       <image href="${PHOTOS[who === "male" ? "male" : "female"]}" x="12" y="16" width="116" height="116" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>
     </g>
-    <g class="bd-wave"><rect x="50" y="127" width="40" height="18" rx="9" fill="${ink}" stroke="#ffd75e" stroke-width="1.5"/>${bars}</g>
+    <g class="bd-wave"><rect x="50" y="127" width="40" height="18" rx="9" fill="${ink}" stroke="#b89a63" stroke-width="1.5"/>${bars}</g>
     <g class="bd-spark"><path d="M14 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M126 30l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="116" cy="10" r="2.4"/></g>
     <g class="bd-heart"><path d="M122 16c-2.5-4-9-2.5-8 2.5.6 3 4.4 5.6 8 8.2 3.6-2.6 7.4-5.2 8-8.2 1-5-5.5-6.5-8-2.5z" fill="#ff7048" stroke="${ink}" stroke-width="1.4"/></g>
     <g class="bd-clock"><circle cx="18" cy="22" r="9" fill="#fffdf3" stroke="${ink}" stroke-width="2.4"/><path d="M18 17v5l3 2.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>

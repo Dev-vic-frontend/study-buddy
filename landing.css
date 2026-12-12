@@ -3,55 +3,55 @@
    Loaded only by index.html, after styles.css, so the app keeps its own look.
    ========================================================= */
 body.landing {
-  --bg: #fbf8ea;
-  --bg-2: #f2eedb;
-  --card: #fffdf3;
-  --glass: rgba(255, 253, 243, .86);
-  --ink: #1d1c18;
-  --muted: #57544b;
-  --faint: #8b877a;
-  --line: #e4dfc8;
-  --line-2: #d6d0b5;
-  --accent: #0d4a3f;
-  --accent-2: #0d4a3f;
-  --accent-3: #0d4a3f;
-  --accent-soft: #e3ecdf;
-  --accent-ink: #0d4a3f;
-  --grad: #0d4a3f;
-  --hl: #ffd75e;          /* highlighter yellow: buttons and marked words */
-  --mark: #ff7048;        /* coral: small markers */
-  --band: #0d4a3f;        /* deep green bands */
-  --band-ink: #fbf8ea;
-  --night: #1d1c18;       /* near-black band */
+  --bg: #f5f2ea;
+  --bg-2: #ece7db;
+  --card: #fbf9f4;
+  --glass: rgba(245, 242, 234, .88);
+  --ink: #101c2c;
+  --muted: #4a5361;
+  --faint: #7b8290;
+  --line: #e2dccd;
+  --line-2: #d3cbb8;
+  --accent: #101c2c;
+  --accent-2: #101c2c;
+  --accent-3: #101c2c;
+  --accent-soft: #e6e9e4;
+  --accent-ink: #2f4a42;
+  --grad: #101c2c;
+  --hl: #e3d3ae;          /* highlighter yellow: buttons and marked words */
+  --mark: #b89a63;        /* coral: small markers */
+  --band: #101c2c;        /* deep green bands */
+  --band-ink: #f5f2ea;
+  --night: #0b131f;       /* near-black band */
   --shadow-sm: none;
   --shadow: 0 1px 0 rgba(29, 28, 24, .04), 0 14px 30px -18px rgba(29, 28, 24, .25);
   --shadow-lg: 0 30px 60px -30px rgba(29, 28, 24, .35);
-  --serif: "EB Garamond", Georgia, "Times New Roman", serif;
-  font-family: "Figtree", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="dark"] body.landing {
-  --bg: #121410;
-  --bg-2: #191c16;
-  --card: #1a1d17;
-  --glass: rgba(26, 29, 23, .86);
-  --ink: #f5f2e1;
-  --muted: #b9b5a3;
-  --faint: #868272;
-  --line: #2a2e25;
-  --line-2: #363b30;
-  --accent: #7fd6b9;
-  --accent-2: #7fd6b9;
-  --accent-3: #7fd6b9;
-  --accent-soft: #1d2d27;
-  --accent-ink: #8fe0c4;
-  --grad: #7fd6b9;
-  --band: #0b3b32;
-  --night: #0b0c0a;
+  --bg: #0b131f;
+  --bg-2: #101c2c;
+  --card: #132234;
+  --glass: rgba(11, 19, 31, .88);
+  --ink: #f5f2ea;
+  --muted: #b5b9c0;
+  --faint: #858c97;
+  --line: #1f2d40;
+  --line-2: #2a3a50;
+  --accent: #c9ad78;
+  --accent-2: #c9ad78;
+  --accent-3: #c9ad78;
+  --accent-soft: #1b2c33;
+  --accent-ink: #d8c194;
+  --grad: #c9ad78;
+  --band: #132234;
+  --night: #070d16;
   --shadow: 0 14px 30px -18px rgba(0, 0, 0, .7);
   --shadow-lg: 0 30px 60px -30px rgba(0, 0, 0, .8);
 }
 body.landing .aurora { display: none; }
-body.landing ::selection { background: var(--hl); color: #1d1c18; }
+body.landing ::selection { background: var(--hl); color: #101c2c; }
 
 /* Type: big serif headings, an italic second voice, small caps labels */
 body.landing h1, body.landing h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; line-height: 1.02; }
@@ -72,12 +72,14 @@ body.landing .nav a.link:hover { background: var(--bg-2); }
 body.landing .icon-btn { background: transparent; border-color: var(--line-2); }
 
 /* Buttons: highlighter yellow with an ink border, or plain ink outline */
-body.landing .btn { background: var(--hl); color: #1d1c18; border: 2px solid #1d1c18; border-radius: 12px; font-weight: 600; box-shadow: none; transition: transform .15s, box-shadow .15s; }
-body.landing .btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 #1d1c18; }
-body.landing .btn-ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
-body.landing .btn-ghost:hover { box-shadow: 3px 3px 0 var(--ink); }
-body.landing .btn-white { background: var(--hl); color: #1d1c18; }
-[data-theme="dark"] body.landing .btn { border-color: var(--hl); }
+body.landing .btn { background: var(--band); color: var(--band-ink); border: 1px solid var(--band); border-radius: 999px; font-weight: 600; box-shadow: none; transition: transform .2s, box-shadow .2s, background-color .2s; }
+body.landing .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px rgba(16, 28, 44, .5); }
+body.landing .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
+body.landing .btn-ghost:hover { border-color: var(--ink); box-shadow: none; }
+body.landing .btn-white { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+[data-theme="dark"] body.landing .btn { background: var(--accent); color: #101c2c; border-color: var(--accent); }
+[data-theme="dark"] body.landing .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
+[data-theme="dark"] body.landing .btn-white { background: var(--accent); color: #101c2c; }
 
 /* Hero: centred, editorial, the product shot underneath */
 body.landing .hero3 { grid-template-columns: 1fr; text-align: center; gap: 44px; padding: 64px 0 24px; justify-items: center; }
@@ -203,7 +205,7 @@ html:has(body.landing), body.landing { overflow-x: clip; }
 body.landing #meet-buddy .mb-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; align-items: center; }
 body.landing .mb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 24px 32px; border-radius: 28px; background: var(--card); border: 1px solid var(--line); }
 body.landing .mb-char { position: static; width: 190px; height: 210px; pointer-events: none; filter: drop-shadow(0 14px 22px rgba(13,74,63,.2)); }
-body.landing .mb-bubble { max-width: 340px; padding: 14px 18px; border-radius: 18px; background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--band); font-size: 1rem; line-height: 1.5; min-height: 104px; }
+body.landing .mb-bubble { max-width: 340px; padding: 14px 18px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 1rem; line-height: 1.5; min-height: 104px; }
 body.landing .mb-bubble p { margin: 0; }
 body.landing .mb-lead { color: var(--muted); font-size: 1.08rem; line-height: 1.65; margin: 0 0 24px; }
 body.landing .mb-moments { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -219,3 +221,23 @@ body.landing .mb-char { width: 210px; height: 225px; }
 body.landing .ways .tool h3 { font-size: 1.35rem; }
 body.landing .ways-together { margin: 22px 0 0; color: var(--muted); font-size: .95rem; }
 body.landing .lect-list li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, var(--ink)); }
+
+
+/* Premium finish: more air between sections, quieter headings, fine-bordered cards */
+body.landing .section { padding-top: clamp(84px, 11vw, 136px); }
+body.landing h1 { font-weight: 400; letter-spacing: -.015em; }
+body.landing h2 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); letter-spacing: -.01em; line-height: 1.08; }
+body.landing h3 { font-weight: 600; }
+body.landing .kicker { color: var(--mark); letter-spacing: .2em; font-weight: 600; }
+body.landing .hero3 h1 .serif { background: none; color: var(--accent-ink); }
+[data-theme="dark"] body.landing .hero3 h1 .serif { background: none; color: var(--accent); }
+body.landing .tool, body.landing .try-card, body.landing .ft-card, body.landing .faq details, body.landing .lect-list li { border: 1px solid var(--line); box-shadow: none; }
+body.landing .tool:hover { border-color: var(--mark); transform: translateY(-2px); }
+body.landing .reveal { transition-duration: .7s; }
+
+/* The person behind it */
+body.landing .maker-story h2 { margin-bottom: 18px; }
+body.landing .maker-photo { width: 168px; height: 168px; border-radius: 24px; object-fit: cover; display: block; }
+body.landing .maker-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; color: var(--muted); font-size: .92rem; }
+body.landing .maker-facts b { color: var(--ink); font-weight: 600; }
+body.landing .foot-line { font-family: var(--serif); font-size: 1.35rem; color: var(--ink); margin: 0 0 6px; }
