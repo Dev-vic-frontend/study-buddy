@@ -1481,7 +1481,7 @@ test("voice tutor: speaks whole sentences as they stream, hears through echoes a
   assert.equal(t.readScore("<<score: 12/10>>").score, null, "an impossible score is ignored");
 });
 
-test("Amara's voice: Fish Audio when it's set up, the device voice otherwise", async () => {
+test("Nora's voice: Fish Audio when it's set up, the device voice otherwise", async () => {
   const { GET, POST } = await import("../api/transcribe.js");
   const status = await import("../api/status.js");
   delete process.env.FISH_API_KEY;

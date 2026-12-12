@@ -1,4 +1,4 @@
-// Amara's voice from Fish Audio (fish.audio): text in, MP3 out.
+// Nora's voice from Fish Audio (fish.audio): text in, MP3 out.
 // Needs FISH_API_KEY in Vercel. FISH_VOICE_ID picks the female voice and FISH_VOICE_ID_MALE the male one
 // (the id in a fish.audio voice link, https://fish.audio/m/<id>). Students choose which they hear.
 // Without FISH_VOICE_ID Fish Audio's default voice is the female one; without FISH_VOICE_ID_MALE the
@@ -13,9 +13,9 @@ export const fishVoices = () => ({ female: fishOn(), male: fishOn() && Boolean(p
 const voiceId = (gender) => (gender === "male" ? process.env.FISH_VOICE_ID_MALE : process.env.FISH_VOICE_ID)?.trim();
 export const MAX_SPEAK_CHARS = 600;
 
-/** The lines Amara says on the home page: anyone may hear these, so they can be cached. */
+/** The lines the mentor says on the home page (Kai says his own name): anyone may hear these, so they can be cached. */
 export const PUBLIC_LINES = [
-  "Good morning, welcome! I'm Amara, and I'll be studying with you. You have 12 flashcards to review today.",
+  "Good morning, welcome! I'm Nora, and I'll be studying with you. You have 12 flashcards to review today.",
   "90% on the quiz! That's real understanding. Come back in a few days to lock it in.",
   "Not your best score, and that's fine. Mistakes are how you learn. Try the flashcards on what you missed, then retake the quiz.",
   "Your 6-day streak ends at midnight. One short quiz keeps it going.",

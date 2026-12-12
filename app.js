@@ -22,7 +22,7 @@ import { CgpaPage } from "./cgpa.js";
 import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
 import * as sync from "./sync.js";
-import { buddy } from "./buddy.js";
+import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
 import * as mood from "./mood.js";
 import { TalkTutor } from "./talk.js";
@@ -236,7 +236,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   try { return JSON.parse(localStorage.getItem("sb-status")); } catch { return null; }
 }).then(async (s) => {
   if (!s) return;
-  useFish(s.voice === "fish" && (s.voices || true), auth.authFetch); // Amara's real voice when Fish Audio is set up
+  useFish(s.voice === "fish" && (s.voices || true), auth.authFetch); // Nora's real voice when Fish Audio is set up
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
   version = s.version || null;
@@ -1660,7 +1660,7 @@ $("tutor-mem").addEventListener("click", () => {
 });
 addEventListener("storage", (e) => { if (e.key === tutor.KEY) renderTutor(); });
 
-/* The voice tutor: a spoken conversation with Amara (ask, explain it back, mock oral exam). */
+/* The voice tutor: a spoken conversation with Nora (ask, explain it back, mock oral exam). */
 const talkTutor = new TalkTutor({
   doc: () => state && { title: state.title, text: state.text, terms: (state.set?.summary?.key_terms || []).map((t) => t.term).filter(Boolean) },
   send: (body, signal) => auth.authFetch("/api/chat", {
@@ -1684,6 +1684,14 @@ const talkTutor = new TalkTutor({
   },
 });
 $("tutor-talk").addEventListener("click", () => talkTutor.open());
+/** Nora or Kai on the Tutor tab's talk button and tip. */
+function nameMentor() {
+  $("tutor-talk").textContent = `🎙️ Talk with ${mentor().name}`;
+  const tip = document.querySelector(".voice-tip b");
+  if (tip) tip.textContent = `Talk with ${mentor().name}`;
+}
+nameMentor();
+addEventListener("sb-voice-gender", nameMentor);
 
 /* ---------------- chat ---------------- */
 const chat = {

@@ -1,9 +1,9 @@
-// The voice tutor: the student talks with Amara like sitting with a personal teacher.
+// The voice tutor: the student talks with Nora like sitting with a personal teacher.
 // Three ways to practise: ask and discuss, explain a concept back, and a mock oral exam.
 // The browser listens (speech recognition, or a recording sent to /api/transcribe where that isn't
 // available), the tutor's answer streams from /api/chat, and each sentence is spoken as soon as it arrives.
 // Tap (or press Space) to interrupt her at any time; with "Talk over her" on, just start speaking.
-import { NAME, art, buddy } from "./buddy.js";
+import { art, buddy, mentor } from "./buddy.js";
 import { fish, fetchVoice, getGender, playVoice, setGender } from "./amara-voice.js";
 import * as voice from "./voice.js";
 import { STYLES, readNotes } from "./tutor.js";
@@ -24,10 +24,11 @@ const el = (tag, props = {}, ...kids) => {
 };
 
 const MODES = {
-  talk: { icon: "💬", name: "Ask and discuss", line: `Ask questions out loud. ${NAME} explains, and you can cut in with a follow-up any time.` },
-  explain: { icon: "🧠", name: "Explain it back", line: `You teach ${NAME} a topic in your own words. She tells you what you got right and what's missing.` },
-  oral: { icon: "🎓", name: "Mock oral exam", line: "A calm examiner asks you questions, probes your answers, then gives you a score and feedback." },
+  talk: { icon: "💬", name: "Ask and discuss", line: () => `Ask questions out loud. ${mentor().name} explains, and you can cut in with a follow-up any time.` },
+  explain: { icon: "🧠", name: "Explain it back", line: () => `You teach ${mentor().name} a topic in your own words. ${cap(mentor().she)} tells you what you got right and what's missing.` },
+  oral: { icon: "🎓", name: "Mock oral exam", line: () => "A calm examiner asks you questions, probes your answers, then gives you a score and feedback." },
 };
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const PATIENCE = { talk: 1500, explain: 2600, oral: 2800 }; // how long a pause means "I've finished speaking"
 
 /* ---------- her voice: sentences are queued and spoken one by one as they stream in ---------- */
@@ -193,7 +194,7 @@ export class TalkTutor {
     d.setAttribute("aria-labelledby", "talk-title");
     d.innerHTML = `
       <div class="talk-top">
-        <h2 id="talk-title">Talk with ${NAME}</h2>
+        <h2 id="talk-title"></h2>
         <span class="talk-doc"></span>
         <button type="button" class="talk-x" aria-label="Close the voice tutor">&times;</button>
       </div>
@@ -221,7 +222,7 @@ export class TalkTutor {
           <form class="talk-type"><input type="text" maxlength="1500" placeholder="Or type here" aria-label="Type instead of speaking"><button type="submit" class="btn">Send</button></form>
           <div class="talk-opts">
             <label><input type="checkbox" class="opt-hands"> Hands-free</label>
-            <label class="opt-barge-l" title="Start speaking and she stops to listen. Works best with headphones."><input type="checkbox" class="opt-barge"> Talk over her</label>
+            <label class="opt-barge-l" title="Start speaking and your mentor stops to listen. Works best with headphones."><input type="checkbox" class="opt-barge"> <span class="opt-barge-t"></span></label>
             <label>Voice <select class="opt-gender"><option value="female">Female</option><option value="male">Male</option></select></label>
             <label>Speed <select class="opt-rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select></label>
             <button type="button" class="talk-end">End session</button>
@@ -268,9 +269,20 @@ export class TalkTutor {
     rate.addEventListener("change", () => setPref("sb-talk-rate", rate.value));
     const gender = q(".opt-gender");
     gender.value = getGender();
-    gender.addEventListener("change", () => setGender(gender.value)); // takes effect from her next sentence
-    addEventListener("sb-voice-gender", () => { gender.value = getGender(); });
+    gender.addEventListener("change", () => setGender(gender.value)); // the other mentor takes over from the next sentence
+    addEventListener("sb-voice-gender", () => { gender.value = getGender(); this.dress(); });
   }
+  /** Puts the current mentor's name, face and pronouns on the screen. */
+  dress() {
+    const m = mentor();
+    this.dlg.querySelector("#talk-title").textContent = `Talk with ${m.name}`;
+    this.dlg.querySelector(".opt-barge-t").textContent = `Talk over ${m.her}`;
+    const keep = [...this.ui.face.classList].filter((c) => c.startsWith("m-") || c === "speaking");
+    this.ui.face.className = ["talk-face", ...keep].join(" ");
+    this.ui.face.innerHTML = art();
+    if (this.phase && this.phase !== "off" && this.ui.status) this.setPhase(this.phase === "ended" ? "ended" : this.phase);
+  }
+
   get handsFree() { return pref("sb-talk-hands", "1") === "1"; }
   get bargeIn() { return canListen && pref("sb-talk-barge", "0") === "1"; }
 
@@ -282,6 +294,7 @@ export class TalkTutor {
     if (mode && MODES[mode]) this.mode = mode;
     const doc = this.ctx.doc();
     this.ui.doc.textContent = doc?.title ? `on ${doc.title}` : "";
+    this.dress();
     this.showPick();
     if (!this.dlg.open) this.dlg.showModal();
   }
@@ -294,7 +307,7 @@ export class TalkTutor {
     this.ui.modes.replaceChildren(...Object.entries(MODES).map(([id, m]) => {
       const b = el("button", { type: "button", className: "talk-mode" },
         el("span", { className: "tm-ico", textContent: m.icon, ariaHidden: "true" }),
-        el("b", { textContent: m.name }), el("span", { className: "tm-line", textContent: m.line }));
+        el("b", { textContent: m.name }), el("span", { className: "tm-line", textContent: m.line() }));
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", String(id === this.mode));
       b.addEventListener("click", () => { this.mode = id; this.showPick(); });
@@ -304,7 +317,7 @@ export class TalkTutor {
     this.renderVoice();
     this.ui.note.textContent = !canTalk
       ? "This browser can't speak or listen. Open Study Buddy in Chrome or Edge to talk with your tutor."
-      : canListen ? `Tip: ${NAME} listens until you pause. Tap the big button or press Space to interrupt her any time.`
+      : canListen ? `Tip: ${mentor().name} listens until you pause. Tap the big button or press Space to interrupt ${mentor().her} any time.`
         : "Your browser can't listen live, so you'll record each answer: tap to start, tap again when you're done.";
     this.dlg.querySelector(".talk-start").disabled = !canTalk;
   }
@@ -315,11 +328,11 @@ export class TalkTutor {
       const sel = el("select", { className: "talk-style" }, ...STYLES.map((s) => el("option", { value: s.id, textContent: `${s.name}: ${s.line}` })));
       sel.value = this.ctx.params().style;
       sel.addEventListener("change", () => this.ctx.setStyle(sel.value));
-      box.replaceChildren(el("label", { className: "talk-field" }, el("span", { textContent: "How should she teach you?" }), sel));
+      box.replaceChildren(el("label", { className: "talk-field" }, el("span", { textContent: `How should ${mentor().she} teach you?` }), sel));
     } else if (this.mode === "explain") {
       const doc = this.ctx.doc();
       const ideas = [...new Set([...this.ctx.weak().slice(0, 2), ...(doc?.terms || []).slice(0, 5)])].filter((t) => t.length <= 70).slice(0, 6);
-      const input = el("input", { type: "text", maxLength: 120, placeholder: `Leave empty and ${NAME} picks one`, value: this.topic });
+      const input = el("input", { type: "text", maxLength: 120, placeholder: `Leave empty and ${mentor().name} picks one`, value: this.topic });
       input.addEventListener("input", () => { this.topic = input.value.trim(); chips.querySelectorAll("button").forEach((c) => c.setAttribute("aria-pressed", String(c.textContent === this.topic))); });
       const chips = el("div", { className: "talk-chips" }, ...ideas.map((t) => {
         const c = el("button", { type: "button", textContent: t });
@@ -340,14 +353,14 @@ export class TalkTutor {
     }
   }
 
-  /** Female or male voice: the same choice as in Amara's messages. */
+  /** Female or male voice: the same choice as in Nora's messages. */
   renderVoice() {
     const box = this.dlg.querySelector(".talk-voice .talk-chips");
     box.replaceChildren(...[["female", "Female"], ["male", "Male"]].map(([g, label]) => {
       const c = el("button", { type: "button", textContent: label });
       c.setAttribute("role", "radio");
       c.setAttribute("aria-checked", String(getGender() === g));
-      c.addEventListener("click", () => { setGender(g); this.renderVoice(); });
+      c.addEventListener("click", () => { setGender(g); this.showPick(); }); // the mentor changes with the voice
       return c;
     }));
   }
@@ -387,7 +400,7 @@ export class TalkTutor {
 
   line(who, text) {
     const li = el("li", { className: `tl-${who}` });
-    if (who !== "sys") li.append(el("b", { textContent: who === "you" ? "You" : NAME }));
+    if (who !== "sys") li.append(el("b", { textContent: who === "you" ? "You" : mentor().name }));
     li.append(el("span", { textContent: text }));
     this.ui.log.append(li);
     this.ui.log.scrollTop = this.ui.log.scrollHeight;
@@ -584,8 +597,8 @@ export class TalkTutor {
     const labels = {
       idle: ["Tap to talk", "🎤", message || (this.mode === "oral" ? "Your turn. Tap the button and give your answer." : "Your turn. Tap the button and speak.")],
       listening: [canListen ? "I'm done" : "Stop recording", "■", canListen ? "Listening… I'll answer when you pause." : "Recording… tap the button when you're done."],
-      thinking: ["Stop", "■", message || `${NAME} is thinking…`],
-      speaking: ["Interrupt", "✋", this.bargeIn ? `${NAME} is speaking. Just start talking, or tap to interrupt.` : `${NAME} is speaking. Tap or press Space to interrupt.`],
+      thinking: ["Stop", "■", message || `${mentor().name} is thinking…`],
+      speaking: ["Interrupt", "✋", this.bargeIn ? `${mentor().name} is speaking. Just start talking, or tap to interrupt.` : `${mentor().name} is speaking. Tap or press Space to interrupt.`],
       ended: ["", "", message || ""],
     };
     const [label, ico, status] = labels[p];
@@ -615,7 +628,7 @@ export class TalkTutor {
     practise.addEventListener("click", () => { this.mode = "explain"; this.topic = ""; this.start(); });
     this.ui.result.replaceChildren(
       el("div", { className: "tr-score" }, el("b", { textContent: `${score.got}` }), el("span", { textContent: `/ ${score.of}` })),
-      el("p", { className: "tr-verdict", textContent: oralVerdict(score) }),
+      el("p", { className: "tr-verdict", textContent: oralVerdict(score, mentor().name) }),
       el("div", { className: "tr-acts" }, again, practise));
     this.ui.result.hidden = false;
   }

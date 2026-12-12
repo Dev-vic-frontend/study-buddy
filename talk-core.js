@@ -92,10 +92,10 @@ export function readScore(answer) {
 }
 
 /** Kind words for an oral exam result. */
-export function oralVerdict({ got, of }) {
+export function oralVerdict({ got, of }, name = "your mentor") {
   const p = got / of;
   if (p >= 0.8) return "Excellent. You'd do well in the real one.";
   if (p >= 0.6) return "Good. A little more revision and you're there.";
-  if (p >= 0.4) return "A fair start. Revise the points Amara mentioned and try again.";
+  if (p >= 0.4) return `A fair start. Revise the points ${name} mentioned and try again.`;
   return "This one was hard. Go over the topic with the tutor, then take the exam again.";
 }

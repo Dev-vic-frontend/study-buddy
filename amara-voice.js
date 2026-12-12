@@ -1,4 +1,4 @@
-// Amara's real voice, from Fish Audio through /api/transcribe ({ speak } or ?line=N). Used by her messages, the voice tutor and
+// Nora's real voice, from Fish Audio through /api/transcribe ({ speak } or ?line=N). Used by her messages, the voice tutor and
 // the home page. Students pick a female or male voice. Whenever Fish Audio isn't available (not set up,
 // signed out, no internet, limit reached), callers fall back to the device's own voice of the same kind.
 
@@ -41,7 +41,7 @@ export function pickDeviceVoice(gender = getGender()) {
   return all.slice().sort((a, b) => score(b) - score(a))[0];
 }
 
-/** Fetches Amara saying `text` (or a home-page line: { line: 0..4 }). Resolves to an object URL for an <audio>. */
+/** Fetches Nora saying `text` (or a home-page line: { line: 0..4 }). Resolves to an object URL for an <audio>. */
 export async function fetchVoice(text, { signal, line } = {}) {
   if (!fish.on) throw new Error("off");
   const gender = getGender();

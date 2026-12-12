@@ -1,4 +1,4 @@
-// Amara's voice, served by /api/transcribe (the free Vercel plan allows only 12 server functions):
+// Nora's voice, served by /api/transcribe (the free Vercel plan allows only 12 server functions):
 //   POST /api/transcribe { speak: text, gender: "female" | "male" } -> audio/mpeg
 //        (signed-in students, while they have questions left today)
 //   GET  /api/transcribe?line=0..4&v=female|male -> audio/mpeg for the home page's lines (anyone; cached)
@@ -14,7 +14,7 @@ async function audio(text, cache, gender) {
   } catch (error) {
     console.error("speak error", error);
     const status = error instanceof VoiceError && [402, 429].includes(error.status) ? error.status : 502;
-    return fail(status === 429 ? "Amara's voice is busy. Using the device voice." : "Amara's voice isn't available right now.", status);
+    return fail(status === 429 ? "Nora's voice is busy. Using the device voice." : "Nora's voice isn't available right now.", status);
   }
 }
 
@@ -22,8 +22,9 @@ export async function speakLine(request) {
   const q = new URL(request.url).searchParams;
   const gender = GENDERS.includes(q.get("v")) ? q.get("v") : "female";
   if (!fishVoices()[gender]) return fail("That voice isn't set up.", 501);
-  const line = PUBLIC_LINES[Number(q.get("line"))];
+  let line = PUBLIC_LINES[Number(q.get("line"))];
   if (!line) return fail("Unknown line.", 404);
+  if (gender === "male") line = line.replace("I'm Nora", "I'm Kai"); // Kai, the male mentor, introduces himself
   return audio(line, "public, max-age=86400, s-maxage=31536000, immutable", gender);
 }
 

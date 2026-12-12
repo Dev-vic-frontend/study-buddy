@@ -1,5 +1,5 @@
 // POST /api/transcribe  { title, audio: base64 WAV, mimeType }  ->  { text }
-// Also Amara's voice (Fish Audio): POST { speak: text } and GET ?line=N -> audio/mpeg (see _speak.js).
+// Also Nora's voice (Fish Audio): POST { speak: text } and GET ?line=N -> audio/mpeg (see _speak.js).
 // Turns a student's voice note into words, which the browser then sends to /api/chat.
 // Needs sign-in and a question left today; the question itself is counted by /api/chat.
 import { fail, isDemo, json, apiErrorMessage } from "./_lib.js";

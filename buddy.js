@@ -1,56 +1,95 @@
-// Amara: Study Buddy's study mentor (the code calls her "buddy"). A friendly young
-// student mentor who lives in the corner of the app and speaks her messages aloud.
+// Nora (or Kai, for students who choose the male voice): Study Buddy's study mentor (the code calls
+// the mentor "buddy"). A friendly professional who lives in the corner of the app and speaks aloud.
 // She welcomes students, cheers finished work, picks them up after a low score,
 // gives gentle reminders and marks milestones. Calm by design: one short message at
 // a time, and one tap turns off her voice or her messages.
 
 import { fish, fetchVoice, getGender, pickDeviceVoice, playVoice, setGender } from "./amara-voice.js";
 
-export const NAME = "Amara";
+export const NAME = "Nora"; // the default mentor; use mentor().name for the one the student has
 const VOICE = "sb-buddy-voice"; // "off" turns her voice off
 const QUIET = "sb-buddy-quiet";
 const SEEN = "sb-buddy-seen"; // { day, welcomed, reminded, streakNudge }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const today = () => new Date().toLocaleDateString("en-CA");
 
-/** Amara as SVG markup. Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind,
-    plus "speaking" while her voice plays. id is kept for callers; the drawing needs no gradients. */
-export function art() {
-  const skin = "#9a6233", shade = "#7d4b24", hair = "#1f1410", ink = "#0d4a3f", lip = "#5a2a1a", eye = "#2b1a10";
+/** The two mentors. Students who choose the male voice get Kai; everyone else gets Nora. */
+export const MENTORS = {
+  female: { name: "Nora", she: "she", her: "her", hers: "her" },
+  male: { name: "Kai", she: "he", her: "him", hers: "his" },
+};
+/** The mentor the student has now: { name, she, her, hers }. */
+export const mentor = () => MENTORS[getGender()];
+
+/** The mentor as SVG markup (who: "female" for Nora, "male" for Kai; the student's choice if left out).
+    Drawn as a person, not a mascot: natural proportions, eyelids, two-tone lips, a blazer.
+    Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind, plus "speaking" while the voice
+    plays. Both drawings share the same moving parts, so every mood works for both. */
+export function art(who = getGender()) {
+  const male = who === "male";
+  const skin = male ? "#8a5530" : "#9a6233", shade = male ? "#6f411f" : "#7d4b24", line = "#4e2c14";
+  const hair = "#1c120d", ink = "#0d4a3f", lip = male ? "#5b2d1c" : "#6a2b22", eye = "#2a160c";
+  const eyes = `
+      <g class="bd-eyes">
+        <path d="M53.5 62.8c1.6-2.6 3.6-3.6 5.6-3.6s4 1 5.4 3.6c-1.4 2.2-3.4 3.1-5.4 3.1s-4-.9-5.6-3.1z" fill="#f7f1e6"/>
+        <path d="M75.5 62.8c1.4-2.6 3.4-3.6 5.4-3.6s4 1 5.6 3.6c-1.6 2.2-3.6 3.1-5.6 3.1s-4-.9-5.4-3.1z" fill="#f7f1e6"/>
+        <circle cx="59.2" cy="62.6" r="2.6" fill="#4a2a17"/><circle cx="80.8" cy="62.6" r="2.6" fill="#4a2a17"/>
+        <circle cx="59.2" cy="62.6" r="1.25" fill="#120a06"/><circle cx="80.8" cy="62.6" r="1.25" fill="#120a06"/>
+        <circle cx="60.1" cy="61.7" r=".6" fill="#fff"/><circle cx="81.7" cy="61.7" r=".6" fill="#fff"/>
+        <path d="M53 62.5c1.8-3.2 4-4.3 6.1-4.3s4.3 1.1 5.9 4.1M75 62.3c1.6-3 3.8-4.1 5.9-4.1s4.3 1.1 6.1 4.3" stroke="${eye}" stroke-width="${male ? 1.5 : 1.8}" stroke-linecap="round" fill="none"/>
+        ${male ? "" : `<path d="M53.2 62.3l-1.7-1.3M86.8 62.3l1.7-1.3" stroke="${eye}" stroke-width="1.2" stroke-linecap="round"/>`}
+        <path d="M54.5 64.6c2.6 1.5 6.4 1.6 9 .2M75.5 64.8c2.6 1.4 6.4 1.3 9-.2" stroke="${shade}" stroke-width=".9" fill="none" opacity=".7"/>
+      </g>
+      <g class="bd-happy-eyes"><path d="M53.5 63.5c3.5-4 7.5-4 11 0M75.5 63.5c3.5-4 7.5-4 11 0" stroke="${eye}" stroke-width="2" stroke-linecap="round" fill="none"/></g>`;
+  const w = male ? 1.25 : 1; // his brows are a little heavier
+  const brows = `
+      <g class="bd-brows" fill="${hair}"><path d="M52 54.5c3-2.8 8-3.6 13-2.2l-.4 ${1.6 * w}c-4.4-.9-8.6-.3-12 ${1.6 * w}z"/><path d="M88 54.5c-3-2.8-8-3.6-13-2.2l.4 ${1.6 * w}c4.4-.9 8.6-.3 12 ${1.6 * w}z"/></g>
+      <g class="bd-brows-care" fill="${hair}"><path d="M52 55c3.6-.6 8.4-2.2 12.8-4.6l.5 ${1.5 * w}c-4.2 2.6-8.8 4-12.9 4.6z"/><path d="M88 55c-3.6-.6-8.4-2.2-12.8-4.6l-.5 ${1.5 * w}c4.2 2.6 8.8 4 12.9 4.6z"/></g>`;
+  const face = `
+      <path d="M44 61c-3.4-.6-5 2-4.2 5.4.8 3.4 3 5.4 5.4 5" fill="${skin}" stroke="${line}" stroke-width="1" stroke-opacity=".5"/>
+      <path d="M96 61c3.4-.6 5 2 4.2 5.4-.8 3.4-3 5.4-5.4 5" fill="${skin}" stroke="${line}" stroke-width="1" stroke-opacity=".5"/>
+      <path d="M42.6 64.5c.8-.9 2-.9 2.6.6M97.4 64.5c-.8-.9-2-.9-2.6.6" stroke="${shade}" stroke-width="1" fill="none"/>
+      <path d="M70 33c18 0 27 13 27 30 0 20-12 33-27 33S43 83 43 63c0-17 9-30 27-30z" fill="${skin}" stroke="${line}" stroke-width="1.1" stroke-opacity=".55"/>
+      <path d="M86 38c7 5 11 14 11 25 0 20-12 33-27 33 11-6 18-18 18-33 0-10-1-18-2-25z" fill="${shade}" opacity=".22"/>
+      <path d="M69.4 64c-.4 3.8-1.4 6.4-2.8 8.2" stroke="${shade}" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".55"/>
+      <path d="M65.3 73.4c1.3 1.5 2.8 2 4.7 2s3.4-.5 4.7-2" stroke="${shade}" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      <ellipse cx="67.2" cy="73.1" rx="1.1" ry=".7" fill="${line}" opacity=".6"/><ellipse cx="72.8" cy="73.1" rx="1.1" ry=".7" fill="${line}" opacity=".6"/>`;
+  const head = male ? `${face}
+      <path d="M44 58c-1.6-16 9.4-27.4 26-27.4S97.6 42 96 58c-1.4-5.6-4.4-9.2-8-10.8-5.4 1.4-11.4 2-18 2s-12.6-.6-18-2c-3.6 1.6-6.6 5.2-8 10.8z" fill="${hair}"/>
+      <path d="M44.6 57.5c.6-3.4 1.8-6.2 3.6-8.3l.6 9.6M95.4 57.5c-.6-3.4-1.8-6.2-3.6-8.3l-.6 9.6" fill="${hair}" opacity=".45"/>
+      <path d="M51 41c5-3 12-4.4 19-4.4s14 1.4 19 4.4" stroke="#3b2a22" stroke-width="1" stroke-dasharray="1.5 2.2" fill="none" opacity=".7"/>
+      <path d="M45.5 70c1 13 11 25.5 24.5 25.5S93.5 83 94.5 70c-2 8-7.6 14-13.6 16.2-3-2-7-3-10.9-3s-7.9 1-10.9 3C53.1 84 47.5 78 45.5 70z" fill="${hair}" opacity=".2"/>
+      <path d="M63.5 78.4c2.2-1 4.4-1.4 6.5-1.4s4.3.4 6.5 1.4" stroke="${hair}" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".5"/>
+      ${brows}${eyes}` : `
+      <ellipse cx="70" cy="24" rx="17" ry="12" fill="${hair}"/>
+      <path d="M40.5 62c-3-22 11.5-35 29.5-35s32.5 13 29.5 35c.8 5-.4 9.6-3 12.4L91 62H49l-5.5 12.4c-2.6-2.8-3.8-7.4-3-12.4z" fill="${hair}"/>
+      ${face}
+      <circle cx="43.4" cy="71.4" r="1.7" fill="#e8c35a" stroke="#a8811f" stroke-width=".6"/><circle cx="96.6" cy="71.4" r="1.7" fill="#e8c35a" stroke="#a8811f" stroke-width=".6"/>
+      <path d="M43.5 60c-1.4-17 10-29.4 27-29.4S98 42 96.6 59c-3-8.4-9.4-13.6-17.6-15.6-6 3.4-14.6 5.4-22.6 5.4-6 2-10.6 5.6-12.9 11.2z" fill="${hair}"/>
+      <path d="M57 44c5-1 11-3 16-6.2M62 19c4-2 9-2.2 13 0M56 24c2-3 5-5 8-6" stroke="#3b2a22" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8"/>
+      ${brows}${eyes}`;
+  const shirt = male ? `
+    <path d="M59 104.5l11 10 11-10 3.4 9.2-8.6 6-5.8-4.4-5.8 4.4-8.6-6z" fill="#fbf8ea" stroke="#08332b" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M70 114.5v35" stroke="#d9d3c0" stroke-width="1"/>` : `
+    <path d="M58 105.5c3 6 7 9.4 12 9.4s9-3.4 12-9.4c-3.6-1.2-7.6-1.8-12-1.8s-8.4.6-12 1.8z" fill="#fbf8ea" stroke="#d9d3c0" stroke-width="1"/>
+    <path d="M62.5 110.5c2.2 2 4.8 3 7.5 3s5.3-1 7.5-3" stroke="#e8c35a" stroke-width="1.2" fill="none"/>`;
   return `<svg class="bd-art" viewBox="0 0 140 150" aria-hidden="true" focusable="false">
   <ellipse class="bd-shadow" cx="70" cy="147" rx="42" ry="3.5"/>
   <g class="bd-body">
-    <path d="M20 150c0-30 19-45 50-45s50 15 50 45z" fill="${ink}"/>
-    <path d="M56 106.5 70 129l14-22.5c-4-2-9-2.8-14-2.8s-10 .8-14 2.8z" fill="#fbf8ea"/>
-    <path d="M56 106.5 70 129l14-22.5" stroke="#08332b" stroke-width="2" fill="none" stroke-linejoin="round"/>
-    <circle cx="70" cy="137" r="1.6" fill="#ffd75e"/><circle cx="70" cy="145" r="1.6" fill="#ffd75e"/>
-    <path d="M61 87v16c3 4.5 15 4.5 18 0V87z" fill="${shade}"/>
-    <g class="bd-head">
-      <circle cx="70" cy="19" r="13" fill="${hair}"/>
-      <path d="M38 60c-4-24 13-38 32-38s36 14 32 38c3 8 2 16-3 21H41c-5-5-6-13-3-21z" fill="${hair}"/>
-      <ellipse cx="43.5" cy="65" rx="5" ry="7" fill="${shade}"/><ellipse cx="96.5" cy="65" rx="5" ry="7" fill="${shade}"/>
-      <circle cx="43.5" cy="74" r="2.3" fill="#ffd75e" stroke="${shade}" stroke-width=".8"/><circle cx="96.5" cy="74" r="2.3" fill="#ffd75e" stroke="${shade}" stroke-width=".8"/>
-      <path d="M70 33c18 0 27 13 27 30 0 20-12 33-27 33S43 83 43 63c0-17 9-30 27-30z" fill="${skin}"/>
-      <path d="M86 38c7 5 11 14 11 25 0 20-12 33-27 33 11-6 18-18 18-33 0-10-1-18-2-25z" fill="${shade}" opacity=".28"/>
-      <path d="M44 57c0-18 12-27 26-27s26 9 26 27c-4-10-12-15-26-15s-22 5-26 15z" fill="${hair}"/>
-      <path d="M45.5 48c7-10 42-10 49 0l-1.6 4c-8-9-37.8-9-45.8 0z" fill="#ffd75e" stroke="#c99a1a" stroke-width=".8"/>
-      <g class="bd-brows"><path d="M52.5 53.5c4-2.6 8.5-2.8 12.5-1M75 52.5c4-1.8 8.5-1.6 12.5 1" stroke="${hair}" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>
-      <g class="bd-brows-care"><path d="M52.5 54c4-.8 8.5-2.6 12.5-4.2M75 49.8c4 1.6 8.5 3.4 12.5 4.2" stroke="${hair}" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>
-      <g class="bd-eyes">
-        <ellipse cx="59" cy="62.5" rx="5.6" ry="3.9" fill="#fff"/><ellipse cx="81" cy="62.5" rx="5.6" ry="3.9" fill="#fff"/>
-        <circle cx="59.6" cy="62.5" r="2.9" fill="${eye}"/><circle cx="81.6" cy="62.5" r="2.9" fill="${eye}"/>
-        <circle cx="60.6" cy="61.4" r=".95" fill="#fff"/><circle cx="82.6" cy="61.4" r=".95" fill="#fff"/>
-      </g>
-      <g class="bd-happy-eyes"><path d="M53.5 63.5c3.5-4.5 7.5-4.5 11 0M75.5 63.5c3.5-4.5 7.5-4.5 11 0" stroke="${eye}" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>
-      <g fill="#fff" fill-opacity=".1" stroke="#1d1c18" stroke-width="1.9"><circle cx="59" cy="62.5" r="9"/><circle cx="81" cy="62.5" r="9"/></g>
-      <path d="M68 61.5c1.3-1.6 2.7-1.6 4 0M50 61l-6-1.5M90 61l6-1.5" stroke="#1d1c18" stroke-width="1.9" stroke-linecap="round" fill="none"/>
-      <path d="M70.5 65c-2 6.5-2.6 8.5-.6 9.6 1.6.9 3.3.5 4.4-.4" stroke="${shade}" stroke-width="1.9" stroke-linecap="round" fill="none"/>
-      <circle cx="51" cy="76" r="5" fill="#ff7048" opacity=".16"/><circle cx="89" cy="76" r="5" fill="#ff7048" opacity=".16"/>
-      <path class="bd-mouth bd-m-smile" d="M62 81c5 5 11 5 16 0" stroke="${lip}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-      <g class="bd-mouth bd-m-open"><path d="M61 79.5c4 9.5 14 9.5 18 0z" fill="${lip}"/><path d="M62.6 80h14.8c-.8 2.4-3.6 3-7.4 3s-6.6-.6-7.4-3z" fill="#fff"/></g>
-      <path class="bd-mouth bd-m-soft" d="M64 82c4 2.4 8 2.4 12 0" stroke="${lip}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-      <ellipse class="bd-mouth bd-m-o" cx="70" cy="82.5" rx="3" ry="3.6" fill="${lip}"/>
-      <ellipse class="bd-mouth bd-m-talk" cx="70" cy="82" rx="5" ry="3.2" fill="${lip}"/>
+    <path d="M18 150c0-29 20-44 52-44s52 15 52 44z" fill="${ink}"/>
+    <path d="M57 106 70 128 83 106c-4-1.6-8.5-2.4-13-2.4s-9 .8-13 2.4z" fill="#fbf8ea"/>
+    <path d="M61 87v17c3 4.5 15 4.5 18 0V87z" fill="${shade}"/>
+    <path d="M61 92c3 3 15 3 18 0v-2c-3 3-15 3-18 0z" fill="${line}" opacity=".25"/>
+    ${shirt}
+    <path d="M57 106l-9 6.5 9.5 5.5-4 4.5L70 129z" fill="#0a3b32" stroke="#08332b" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M83 106l9 6.5-9.5 5.5 4 4.5L70 129z" fill="#0a3b32" stroke="#08332b" stroke-width="1" stroke-linejoin="round"/>
+    <circle cx="66" cy="139" r="1.5" fill="#c9a43a"/><circle cx="66" cy="146" r="1.5" fill="#c9a43a"/>
+    <g class="bd-head">${head}
+      <g class="bd-mouth bd-m-smile"><path d="M62 79.6c2.8 1.3 5 1.1 8 1.7 3-.6 5.2-.4 8-1.7-1.8 3.6-4.6 5.5-8 5.5s-6.2-1.9-8-5.5z" fill="${lip}"/><path d="M62.6 80.2c2.4 1.7 4.8 2.5 7.4 2.5s5-.8 7.4-2.5" stroke="#2e120a" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M59.8 77.8c-.9 1.5-.9 3 .2 4.4M80.2 77.8c.9 1.5.9 3-.2 4.4" stroke="${shade}" stroke-width="1" stroke-linecap="round" fill="none" opacity=".55"/></g>
+      <g class="bd-mouth bd-m-open"><path d="M61.5 79.8c4 9 13 9 17 0z" fill="#3a140c"/><path d="M62.8 80.2h14.4c-.8 2.2-3.6 2.8-7.2 2.8s-6.4-.6-7.2-2.8z" fill="#fff"/><path d="M61.5 79.8c4 9 13 9 17 0" stroke="${lip}" stroke-width="1.6" fill="none"/></g>
+      <g class="bd-mouth bd-m-soft"><path d="M64 81.6c2 .6 4 .2 6 .7 2-.5 4-.1 6-.7-1.6 1.8-3.6 2.6-6 2.6s-4.4-.8-6-2.6z" fill="${lip}"/><path d="M64.4 82c1.9.7 3.8 1 5.6 1s3.7-.3 5.6-1" stroke="#2e120a" stroke-width=".9" fill="none"/></g>
+      <ellipse class="bd-mouth bd-m-o" cx="70" cy="82.5" rx="2.8" ry="3.3" fill="#3a140c" stroke="${lip}" stroke-width="1.2"/>
+      <ellipse class="bd-mouth bd-m-talk" cx="70" cy="82" rx="4.8" ry="3" fill="#3a140c" stroke="${lip}" stroke-width="1.3"/>
     </g>
     <g class="bd-book"><path d="M24 128l30-6 5 24-30 6z" fill="${ink}" stroke="#08332b" stroke-width="1.6" stroke-linejoin="round"/><path d="M29 129l23-4.6" stroke="#ffd75e" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="49" cy="131" rx="7" ry="5.5" fill="${skin}" stroke="${shade}" stroke-width="1"/></g>
     <g class="bd-arm bd-hand-wave"><path d="M108 132 116 92" stroke="${ink}" stroke-width="13" stroke-linecap="round"/><path d="M110 76c0-6 3-9 7-9s7 3 7 9v8c0 5-3 8-7 8s-7-3-7-8z" fill="${skin}" stroke="${shade}" stroke-width="1.2"/><path d="M110.5 84c-3-1-5-3-5-6" stroke="${shade}" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>
@@ -77,7 +116,7 @@ function mark(key) {
 class Buddy {
   constructor() { this.root = null; this.timer = 0; this.moodTimer = 0; this.fallback = null; }
 
-  /** Puts Amara in the corner. fallback(text) shows a plain toast when messages are muted. */
+  /** Puts Nora in the corner. fallback(text) shows a plain toast when messages are muted. */
   mount({ fallback } = {}) {
     if (this.root) return;
     this.fallback = fallback;
@@ -86,12 +125,12 @@ class Buddy {
     root.innerHTML = `
       <div class="bd-bubble" role="status" aria-live="polite" hidden>
         <button type="button" class="bd-x" aria-label="Close message">&times;</button>
-        <b class="bd-name">${NAME}</b>
+        <b class="bd-name">${mentor().name}</b>
         <p class="bd-text"></p>
         <div class="bd-acts"></div>
         <div class="bd-foot"><button type="button" class="bd-listen">Listen</button><button type="button" class="bd-voice"></button><button type="button" class="bd-gender"></button><button type="button" class="bd-quiet"></button></div>
       </div>
-      <button type="button" class="bd-btn" aria-label="${NAME}, your study mentor. Tap for a tip.">${art()}</button>`;
+      <button type="button" class="bd-btn" aria-label="${mentor().name}, your study mentor. Tap for a tip.">${art()}</button>`;
     document.body.append(root);
     this.root = root;
     this.bubble = root.querySelector(".bd-bubble");
@@ -110,28 +149,39 @@ class Buddy {
       if (this.voiceOn) this.speak("My voice is back on.", true); else this.stopVoice();
     });
     root.querySelector(".bd-gender").addEventListener("click", () => {
-      setGender(getGender() === "male" ? "female" : "male");
-      this.footer();
-      this.speak(getGender() === "male" ? "Okay, I'll speak with a male voice now." : "Okay, I'll speak with a female voice now.", true);
+      setGender(getGender() === "male" ? "female" : "male"); // swaps the mentor too (see swap())
+      const hi = getGender() === "male" ? "Hi, I'm Kai. I'll be your study mentor from now on." : "Hi, I'm Nora. I'll be your study mentor from now on.";
+      this.show(hi, "wave", 6000, []);
     });
     root.querySelector(".bd-quiet").addEventListener("click", () => {
       this.setQuiet(!this.quiet);
       if (this.quiet) this.stopVoice();
       this.say(this.quiet ? "Okay, I'll stay quiet. Tap me any time you want a tip." : "I'm back. I'll keep my messages short.", { mood: "wave", force: true, ms: 4000 });
     });
-    addEventListener("sb-voice-gender", () => this.footer()); // chosen elsewhere (the voice tutor)
+    addEventListener("sb-voice-gender", () => this.swap()); // the student chose the other voice
     this.blink();
     if (this.early) { const [t, o] = this.early; this.early = null; setTimeout(() => this.say(t, o), 1400); }
+  }
+
+  /** The other mentor takes over: new face, name and voice, same place and settings. */
+  swap() {
+    if (!this.root) return;
+    this.stopVoice();
+    const btn = this.root.querySelector(".bd-btn");
+    btn.innerHTML = art();
+    btn.setAttribute("aria-label", `${mentor().name}, your study mentor. Tap for a tip.`);
+    this.root.querySelector(".bd-name").textContent = mentor().name;
+    this.footer();
   }
 
   get voiceOn() { try { return localStorage.getItem(VOICE) !== "off"; } catch { return true; } }
   setVoice(on) { try { on ? localStorage.removeItem(VOICE) : localStorage.setItem(VOICE, "off"); } catch { /* ignore */ } }
   footer() {
-    this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : `Mute ${NAME}`;
+    this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : `Mute ${mentor().name}`;
     this.root.querySelector(".bd-voice").textContent = this.voiceOn ? "Voice off" : "Voice on";
     const g = this.root.querySelector(".bd-gender");
-    g.textContent = getGender() === "male" ? "Use female voice" : "Use male voice";
-    g.title = "Choose the voice you hear: female or male";
+    g.textContent = getGender() === "male" ? "Switch to Nora (female voice)" : "Switch to Kai (male voice)";
+    g.title = "Choose your mentor: Nora speaks with a female voice, Kai with a male voice";
     this.root.querySelector(".bd-listen").hidden = !fish.on && !("speechSynthesis" in window);
   }
 
@@ -270,7 +320,7 @@ class Buddy {
       mark("welcomed");
       const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
       let text;
-      if (!info.hasSet) text = `${hi}! I'm Amara, your study mentor. Upload your notes and I'll help you turn them into something you can actually revise.`;
+      if (!info.hasSet) text = `${hi}! I'm ${mentor().name}, your study mentor. Upload your notes and I'll help you turn them into something you can actually revise.`;
       else if (info.examIn != null && info.examIn >= 0 && info.examIn <= 7) text = `${hi}. Your exam is ${info.examIn === 0 ? "today. You've prepared for this. Read your 1-page sheet once more and go well" : info.examIn === 1 ? "tomorrow. A light review today, then a good night's sleep" : `in ${info.examIn} days. A practice exam today will show you exactly what to revise`}.`;
       else if (info.due > 0) text = `${hi}. You have ${info.due} flashcard${info.due === 1 ? "" : "s"} to review today. Ten minutes now saves an hour of cramming later.`;
       else if (info.streak > 1) text = `${hi}. Day ${info.streak + (info.studiedToday ? 0 : 1)} of your streak is waiting. Pick up where you left off.`;
@@ -300,7 +350,7 @@ class Buddy {
     const h = new Date().getHours();
     const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     const next = info.due > 0 ? ` You have ${info.due} flashcard${info.due === 1 ? "" : "s"} to review today.` : info.hasSet ? " Let's pick up where you left off." : " Upload your notes and let's get started.";
-    this.say(`${hi}, welcome! I'm ${NAME}, and I'll be studying with you.${next}`, { mood: "wave", ms: 9000 });
+    this.say(`${hi}, welcome! I'm ${mentor().name}, and I'll be studying with you.${next}`, { mood: "wave", ms: 9000 });
   }
 
   /** The first study of the day. */

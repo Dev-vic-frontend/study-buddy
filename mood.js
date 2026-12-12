@@ -1,5 +1,5 @@
 // Daily check-in: "How are you feeling about studying today?" The answer shapes today's
-// session: how long it is, what to do first, how Amara talks and how the tutor teaches.
+// session: how long it is, what to do first, how Nora talks and how the tutor teaches.
 // Saved on this device only (localStorage "sb-mood"); it's personal and isn't synced.
 
 export const KEY = "sb-mood";

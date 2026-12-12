@@ -2292,7 +2292,7 @@ span.rm-badge.ok { cursor: default; }
 @media (max-width: 600px) { .checkin { padding: 16px; } .ci-mood { flex: 1 1 calc(50% - 8px); text-align: center; padding: 9px 10px; } }
 @media print { .checkin { display: none !important; } }
 
-/* ---------- voice tutor: talk with Amara ---------- */
+/* ---------- voice tutor: talk with Nora ---------- */
 .tutor-head { flex-wrap: wrap; }
 .tutor-talk { margin-left: auto; padding: 6px 13px; border: 1.5px solid #0d4a3f; border-radius: 999px; background: #ffd75e; color: #1d1c18; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; transition: transform .15s; }
 .tutor-talk:hover { transform: translateY(-1px); }
