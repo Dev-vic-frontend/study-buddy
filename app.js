@@ -238,7 +238,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   auth.configure(s.auth);
   const link = s.auth ? auth.takeLinkSession() : null;
   if (link === "recovery") openAuth("newpw");
-  else if (link === "signin") toast("You're signed in. Happy studying!", "👋");
+  else if (link === "signin") buddy.signedIn(buddyInfo());
   else if (link?.error) openAuth("signin", link.error);
   else if (s.auth) await checkSignIn();
   renderAccount();
@@ -361,7 +361,7 @@ async function renderGoogleButton() {
         try {
           await auth.signInWithGoogleToken(credential, nonce.raw);
           dlg.close();
-          toast("You're signed in. Happy studying!", "👋");
+          buddy.signedIn(buddyInfo());
         } catch (ex) {
           $("auth-error").textContent = ex.message;
           $("auth-error").hidden = false;
@@ -393,7 +393,7 @@ $("auth-form").addEventListener("submit", async (e) => {
     if (mode === "signin") {
       await auth.signIn(email, pw);
       dlg.close();
-      toast("You're signed in. Happy studying!", "👋");
+      buddy.signedIn(buddyInfo());
     } else if (mode === "signup") {
       if (await auth.signUp(email, pw)) {
         dlg.close();

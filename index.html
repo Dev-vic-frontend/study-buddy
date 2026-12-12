@@ -227,20 +227,20 @@
     <div class="mb-grid">
       <div class="mb-stage reveal">
         <div class="mb-char buddy m-wave" data-buddy-art></div>
-        <div class="mb-bubble" aria-live="polite"><b class="bd-name">Buddy</b><p id="mb-text">Good morning. You have 12 flashcards to review today. Ten minutes now saves an hour of cramming later.</p></div>
+        <div class="mb-bubble" aria-live="polite"><b class="bd-name">Amara</b><p id="mb-text">Good morning, welcome! I'm Amara, and I'll be studying with you. You have 12 flashcards to review today.</p></div>
       </div>
       <div class="mb-copy">
-        <span class="kicker">Meet Buddy</span>
-        <h2>A study partner that <em class="serif">keeps you going.</em></h2>
-        <p class="mb-lead">Buddy lives in the corner of the app. It doesn't play games or nag. It shows up at the moments that matter, says something useful, then gets out of your way.</p>
-        <div class="mb-moments" role="tablist" aria-label="See how Buddy reacts">
-          <button type="button" role="tab" aria-selected="true" data-mood="wave" data-text="Good morning. You have 12 flashcards to review today. Ten minutes now saves an hour of cramming later.">Says hello</button>
+        <span class="kicker">Meet Amara</span>
+        <h2>A study mentor who <em class="serif">keeps you going.</em></h2>
+        <p class="mb-lead">Amara lives in the corner of the app, and she talks. She welcomes you when you sign in, and speaks up at the moments that matter: a finished quiz, a tough score, a streak about to break. Then she gets out of your way.</p>
+        <div class="mb-moments" role="tablist" aria-label="See how Amara reacts">
+          <button type="button" role="tab" aria-selected="true" data-mood="wave" data-text="Good morning, welcome! I'm Amara, and I'll be studying with you. You have 12 flashcards to review today.">Welcomes you</button>
           <button type="button" role="tab" aria-selected="false" data-mood="cheer" data-text="90% on the quiz! That's real understanding. Come back in a few days to lock it in.">Cheers you on</button>
           <button type="button" role="tab" aria-selected="false" data-mood="care" data-text="Not your best score, and that's fine. Mistakes are how you learn. Try the flashcards on what you missed, then retake the quiz.">Picks you up</button>
           <button type="button" role="tab" aria-selected="false" data-mood="remind" data-text="Your 6-day streak ends at midnight. One short quiz keeps it going.">Reminds you</button>
           <button type="button" role="tab" aria-selected="false" data-mood="cheer" data-text="A full week, every day! Consistency beats cramming every time.">Marks milestones</button>
         </div>
-        <p class="mb-note">Prefer it quiet? One tap mutes Buddy's messages.</p>
+        <p class="mb-note"><button type="button" class="btn btn-sm mb-hear" id="mb-hear">Hear Amara</button> Prefer quiet? One tap turns off her voice or her messages.</p>
       </div>
     </div>
   </section>
@@ -545,22 +545,37 @@
 })();
 </script>
 <script type="module">
-// "Meet Buddy": the mascot, and its reactions you can tap through.
-import { art } from "./buddy.js";
+// "Meet Amara": the mentor, her reactions you can tap through, and her voice.
+import { art, buddy } from "./buddy.js";
 const stage = document.querySelector("[data-buddy-art]");
 if (stage) {
-  stage.innerHTML = art("bdh");
+  stage.innerHTML = art();
   const tabs = [...document.querySelectorAll(".mb-moments button")];
   let at = 0, auto = true;
-  const pick = (i) => {
+  const text = () => document.getElementById("mb-text").textContent;
+  const talk = () => {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text());
+    const v = buddy.pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 0.98; u.pitch = 1.05;
+    u.onstart = () => stage.classList.add("speaking");
+    u.onend = u.onerror = () => stage.classList.remove("speaking");
+    speechSynthesis.speak(u);
+  };
+  const pick = (i, speak) => {
     at = i;
     tabs.forEach((t, k) => t.setAttribute("aria-selected", String(k === i)));
     stage.className = "mb-char buddy m-" + tabs[i].dataset.mood;
     document.getElementById("mb-text").textContent = tabs[i].dataset.text;
+    if (speak) talk();
   };
-  tabs.forEach((t, i) => t.addEventListener("click", () => { auto = false; pick(i); }));
+  tabs.forEach((t, i) => t.addEventListener("click", () => { auto = false; pick(i, true); }));
+  document.getElementById("mb-hear").addEventListener("click", () => { auto = false; talk(); });
   setInterval(() => { if (auto && !document.hidden) pick((at + 1) % tabs.length); }, 5000);
   setInterval(() => { stage.classList.add("blink"); setTimeout(() => stage.classList.remove("blink"), 160); }, 3800);
+  if (!("speechSynthesis" in window)) document.getElementById("mb-hear").hidden = true;
 }
 </script>
 <script type="module">

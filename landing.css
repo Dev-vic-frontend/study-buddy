@@ -211,3 +211,6 @@ body.landing .mb-moments button { padding: 9px 16px; border-radius: 999px; borde
 body.landing .mb-moments button[aria-selected="true"] { background: var(--band); border-color: var(--band); color: var(--band-ink); }
 body.landing .mb-note { margin: 18px 0 0; color: var(--muted); font-size: .9rem; }
 @media (max-width: 860px) { body.landing #meet-buddy .mb-grid { grid-template-columns: 1fr; gap: 32px; } body.landing .mb-stage { order: 2; } }
+
+body.landing .mb-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+body.landing .mb-char { width: 210px; height: 225px; }

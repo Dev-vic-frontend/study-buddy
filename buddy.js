@@ -1,55 +1,62 @@
-// Buddy: Study Buddy's study partner. A small hovering robot with a glass screen
-// face and the Study Buddy book on its chest, living in the corner of the app. It says
-// hello, cheers finished work, picks students up after a low score, gives gentle
-// reminders and marks milestones. Calm by design: one short message at a time, one tap mutes it.
+// Amara: Study Buddy's study mentor (the code calls her "buddy"). A friendly young
+// student mentor who lives in the corner of the app and speaks her messages aloud.
+// She welcomes students, cheers finished work, picks them up after a low score,
+// gives gentle reminders and marks milestones. Calm by design: one short message at
+// a time, and one tap turns off her voice or her messages.
 
+export const NAME = "Amara";
+const VOICE = "sb-buddy-voice"; // "off" turns her voice off
 const QUIET = "sb-buddy-quiet";
 const SEEN = "sb-buddy-seen"; // { day, welcomed, reminded, streakNudge }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const today = () => new Date().toLocaleDateString("en-CA");
 
-/** The robot as SVG markup. Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind.
-    id: a short prefix that keeps its gradients separate when Buddy appears twice on a page. */
-export function art(id = "bd") {
-  const ink = "#0d4a3f", glow = "#8ff5d2";
-  return `<svg class="bd-art" viewBox="0 0 120 140" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="${id}-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f3efe2"/><stop offset="1" stop-color="#d9d2bb"/></linearGradient>
-    <linearGradient id="${id}-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".10"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
-    <linearGradient id="${id}-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14594c"/><stop offset="1" stop-color="#041f1a"/></linearGradient>
-    <radialGradient id="${id}-pod" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#2a8a76"/><stop offset="1" stop-color="${ink}"/></radialGradient>
-    <radialGradient id="${id}-bulb" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff6c9"/><stop offset=".5" stop-color="#ffd75e"/><stop offset="1" stop-color="#e0a800"/></radialGradient>
-    <filter id="${id}-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
-  <ellipse class="bd-shadow" cx="60" cy="134" rx="24" ry="3.6"/>
-  <ellipse class="bd-jet" cx="60" cy="129" rx="15" ry="2.6" fill="${glow}"/>
+/** Amara as SVG markup. Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind,
+    plus "speaking" while her voice plays. id is kept for callers; the drawing needs no gradients. */
+export function art() {
+  const skin = "#9a6233", shade = "#7d4b24", hair = "#1f1410", ink = "#0d4a3f", lip = "#5a2a1a", eye = "#2b1a10";
+  return `<svg class="bd-art" viewBox="0 0 140 150" aria-hidden="true" focusable="false">
+  <ellipse class="bd-shadow" cx="70" cy="147" rx="42" ry="3.5"/>
   <g class="bd-body">
-    <g class="bd-arm bd-arm-l"><path d="M33 93 22 110" stroke="${ink}" stroke-width="11" stroke-linecap="round"/><path d="M33 93 22 110" stroke="url(#${id}-shell)" stroke-width="6.5" stroke-linecap="round"/><circle cx="21" cy="111.5" r="6.5" fill="url(#${id}-pod)"/></g>
-    <g class="bd-arm bd-arm-r"><path d="M87 93 98 110" stroke="${ink}" stroke-width="11" stroke-linecap="round"/><path d="M87 93 98 110" stroke="url(#${id}-shell)" stroke-width="6.5" stroke-linecap="round"/><circle cx="99" cy="111.5" r="6.5" fill="url(#${id}-pod)"/></g>
-    <rect x="31" y="84" width="58" height="42" rx="19" fill="url(#${id}-shell)" stroke="${ink}" stroke-width="2.4"/>
-    <rect x="31" y="84" width="58" height="42" rx="19" fill="url(#${id}-side)"/>
-    <path d="M40 90c6-3 14-4 22-3" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9" fill="none"/>
-    <g transform="translate(49 94) scale(.34)"><rect width="64" height="64" rx="15" fill="${ink}"/><path d="M30 22.6C25.5 19.5 19.8 18.1 14 18.5v25.2c5.8-.4 11.5 1 16 4.1z" fill="#fbf8ea"/><path d="M34 22.6c4.5-3.1 10.2-4.5 16-4.1v25.2c-5.8-.4-11.5 1-16 4.1z" fill="#fbf8ea"/><path d="M40 20.3l7-1.5V32l-3.5-2.6L40 32z" fill="#ffd75e"/></g>
-    <rect x="51" y="78" width="18" height="9" rx="3" fill="#cfc8b0" stroke="${ink}" stroke-width="2"/>
-    <g class="bd-ribbon"><rect x="57.5" y="11" width="5" height="12" rx="2" fill="#cfc8b0" stroke="${ink}" stroke-width="2"/><circle class="bd-bulb" cx="60" cy="8.5" r="5.5" fill="url(#${id}-bulb)" stroke="${ink}" stroke-width="2"/></g>
-    <circle cx="19" cy="50" r="8" fill="url(#${id}-pod)" stroke="${ink}" stroke-width="2"/><circle cx="101" cy="50" r="8" fill="url(#${id}-pod)" stroke="${ink}" stroke-width="2"/>
-    <rect x="21" y="20" width="78" height="60" rx="25" fill="url(#${id}-shell)" stroke="${ink}" stroke-width="2.4"/>
-    <rect x="21" y="20" width="78" height="60" rx="25" fill="url(#${id}-side)"/>
-    <ellipse cx="42" cy="26.5" rx="13" ry="3.6" fill="#fff" opacity=".95" transform="rotate(-8 42 26.5)"/>
-    <rect x="30" y="31" width="60" height="39" rx="16" fill="url(#${id}-glass)" stroke="${ink}" stroke-width="2"/>
-    <path d="M35 39c2-4 6-5.5 12-5.5h14l-3 4H48c-6 0-9 1.5-13 5.5z" fill="#fff" opacity=".13"/>
-    <g class="bd-face" filter="url(#${id}-glow)">
-      <path class="bd-brows" d="M41.5 39.5l9.5-2.5M78.5 39.5L69 37" stroke="${glow}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-      <g class="bd-eyes"><rect x="41.5" y="41" width="9.5" height="14" rx="4.75" fill="${glow}"/><rect x="69" y="41" width="9.5" height="14" rx="4.75" fill="${glow}"/></g>
-      <g class="bd-happy-eyes"><path d="M41.5 50c3-6.5 6.5-6.5 9.5 0M69 50c3-6.5 6.5-6.5 9.5 0" stroke="${glow}" stroke-width="3" stroke-linecap="round" fill="none"/></g>
-      <path class="bd-mouth bd-m-smile" d="M52 60c5 4.5 11 4.5 16 0" stroke="${glow}" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <path class="bd-mouth bd-m-open" d="M51 58.5c5 9 13 9 18 0z" fill="${glow}"/>
-      <path class="bd-mouth bd-m-soft" d="M54 61.5c4 2 8 2 12 0" stroke="${glow}" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <rect class="bd-mouth bd-m-o" x="57" y="58" width="6" height="6.5" rx="3" fill="${glow}"/>
+    <path d="M20 150c0-30 19-45 50-45s50 15 50 45z" fill="${ink}"/>
+    <path d="M56 106.5 70 129l14-22.5c-4-2-9-2.8-14-2.8s-10 .8-14 2.8z" fill="#fbf8ea"/>
+    <path d="M56 106.5 70 129l14-22.5" stroke="#08332b" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <circle cx="70" cy="137" r="1.6" fill="#ffd75e"/><circle cx="70" cy="145" r="1.6" fill="#ffd75e"/>
+    <path d="M61 87v16c3 4.5 15 4.5 18 0V87z" fill="${shade}"/>
+    <g class="bd-head">
+      <circle cx="70" cy="19" r="13" fill="${hair}"/>
+      <path d="M38 60c-4-24 13-38 32-38s36 14 32 38c3 8 2 16-3 21H41c-5-5-6-13-3-21z" fill="${hair}"/>
+      <ellipse cx="43.5" cy="65" rx="5" ry="7" fill="${shade}"/><ellipse cx="96.5" cy="65" rx="5" ry="7" fill="${shade}"/>
+      <circle cx="43.5" cy="74" r="2.3" fill="#ffd75e" stroke="${shade}" stroke-width=".8"/><circle cx="96.5" cy="74" r="2.3" fill="#ffd75e" stroke="${shade}" stroke-width=".8"/>
+      <path d="M70 33c18 0 27 13 27 30 0 20-12 33-27 33S43 83 43 63c0-17 9-30 27-30z" fill="${skin}"/>
+      <path d="M86 38c7 5 11 14 11 25 0 20-12 33-27 33 11-6 18-18 18-33 0-10-1-18-2-25z" fill="${shade}" opacity=".28"/>
+      <path d="M44 57c0-18 12-27 26-27s26 9 26 27c-4-10-12-15-26-15s-22 5-26 15z" fill="${hair}"/>
+      <path d="M45.5 48c7-10 42-10 49 0l-1.6 4c-8-9-37.8-9-45.8 0z" fill="#ffd75e" stroke="#c99a1a" stroke-width=".8"/>
+      <g class="bd-brows"><path d="M52.5 53.5c4-2.6 8.5-2.8 12.5-1M75 52.5c4-1.8 8.5-1.6 12.5 1" stroke="${hair}" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>
+      <g class="bd-brows-care"><path d="M52.5 54c4-.8 8.5-2.6 12.5-4.2M75 49.8c4 1.6 8.5 3.4 12.5 4.2" stroke="${hair}" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>
+      <g class="bd-eyes">
+        <ellipse cx="59" cy="62.5" rx="5.6" ry="3.9" fill="#fff"/><ellipse cx="81" cy="62.5" rx="5.6" ry="3.9" fill="#fff"/>
+        <circle cx="59.6" cy="62.5" r="2.9" fill="${eye}"/><circle cx="81.6" cy="62.5" r="2.9" fill="${eye}"/>
+        <circle cx="60.6" cy="61.4" r=".95" fill="#fff"/><circle cx="82.6" cy="61.4" r=".95" fill="#fff"/>
+      </g>
+      <g class="bd-happy-eyes"><path d="M53.5 63.5c3.5-4.5 7.5-4.5 11 0M75.5 63.5c3.5-4.5 7.5-4.5 11 0" stroke="${eye}" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>
+      <g fill="#fff" fill-opacity=".1" stroke="#1d1c18" stroke-width="1.9"><circle cx="59" cy="62.5" r="9"/><circle cx="81" cy="62.5" r="9"/></g>
+      <path d="M68 61.5c1.3-1.6 2.7-1.6 4 0M50 61l-6-1.5M90 61l6-1.5" stroke="#1d1c18" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+      <path d="M70.5 65c-2 6.5-2.6 8.5-.6 9.6 1.6.9 3.3.5 4.4-.4" stroke="${shade}" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+      <circle cx="51" cy="76" r="5" fill="#ff7048" opacity=".16"/><circle cx="89" cy="76" r="5" fill="#ff7048" opacity=".16"/>
+      <path class="bd-mouth bd-m-smile" d="M62 81c5 5 11 5 16 0" stroke="${lip}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <g class="bd-mouth bd-m-open"><path d="M61 79.5c4 9.5 14 9.5 18 0z" fill="${lip}"/><path d="M62.6 80h14.8c-.8 2.4-3.6 3-7.4 3s-6.6-.6-7.4-3z" fill="#fff"/></g>
+      <path class="bd-mouth bd-m-soft" d="M64 82c4 2.4 8 2.4 12 0" stroke="${lip}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <ellipse class="bd-mouth bd-m-o" cx="70" cy="82.5" rx="3" ry="3.6" fill="${lip}"/>
+      <ellipse class="bd-mouth bd-m-talk" cx="70" cy="82" rx="5" ry="3.2" fill="${lip}"/>
     </g>
-    <g class="bd-spark"><path d="M12 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M106 22l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="98" cy="8" r="2.4"/></g>
-    <g class="bd-heart"><path d="M102 14c-2.5-4-9-2.5-8 2.5.6 3 4.4 5.6 8 8.2 3.6-2.6 7.4-5.2 8-8.2 1-5-5.5-6.5-8-2.5z" fill="#ff7048" stroke="${ink}" stroke-width="1.6"/></g>
-    <g class="bd-clock"><circle cx="103" cy="14" r="9" fill="#fffdf3" stroke="${ink}" stroke-width="2.4"/><path d="M103 9v5l3 2.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>
+    <g class="bd-book"><path d="M24 128l30-6 5 24-30 6z" fill="${ink}" stroke="#08332b" stroke-width="1.6" stroke-linejoin="round"/><path d="M29 129l23-4.6" stroke="#ffd75e" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="49" cy="131" rx="7" ry="5.5" fill="${skin}" stroke="${shade}" stroke-width="1"/></g>
+    <g class="bd-arm bd-hand-wave"><path d="M108 132 116 92" stroke="${ink}" stroke-width="13" stroke-linecap="round"/><path d="M110 76c0-6 3-9 7-9s7 3 7 9v8c0 5-3 8-7 8s-7-3-7-8z" fill="${skin}" stroke="${shade}" stroke-width="1.2"/><path d="M110.5 84c-3-1-5-3-5-6" stroke="${shade}" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>
+    <g class="bd-arm bd-hand-heart"><path d="M112 136 92 127" stroke="${ink}" stroke-width="13" stroke-linecap="round"/><ellipse cx="85" cy="124" rx="8.5" ry="6.5" fill="${skin}" stroke="${shade}" stroke-width="1.2"/></g>
+    <g class="bd-arm bd-hand-point"><path d="M108 134 114 98" stroke="${ink}" stroke-width="13" stroke-linecap="round"/><circle cx="114.5" cy="91" r="6.5" fill="${skin}" stroke="${shade}" stroke-width="1.2"/><rect x="112.2" y="74" width="4.6" height="15" rx="2.3" fill="${skin}" stroke="${shade}" stroke-width="1.2"/></g>
+    <g class="bd-spark"><path d="M16 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M122 30l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="112" cy="12" r="2.4"/></g>
+    <g class="bd-heart"><path d="M118 16c-2.5-4-9-2.5-8 2.5.6 3 4.4 5.6 8 8.2 3.6-2.6 7.4-5.2 8-8.2 1-5-5.5-6.5-8-2.5z" fill="#ff7048" stroke="${ink}" stroke-width="1.4"/></g>
+    <g class="bd-clock"><circle cx="20" cy="22" r="9" fill="#fffdf3" stroke="${ink}" stroke-width="2.4"/><path d="M20 17v5l3 2.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>
   </g>
 </svg>`;
 }
@@ -68,7 +75,7 @@ function mark(key) {
 class Buddy {
   constructor() { this.root = null; this.timer = 0; this.moodTimer = 0; this.fallback = null; }
 
-  /** Puts Buddy in the corner. fallback(text) shows a plain toast when messages are muted. */
+  /** Puts Amara in the corner. fallback(text) shows a plain toast when messages are muted. */
   mount({ fallback } = {}) {
     if (this.root) return;
     this.fallback = fallback;
@@ -77,12 +84,12 @@ class Buddy {
     root.innerHTML = `
       <div class="bd-bubble" role="status" aria-live="polite" hidden>
         <button type="button" class="bd-x" aria-label="Close message">&times;</button>
-        <b class="bd-name">Buddy</b>
+        <b class="bd-name">${NAME}</b>
         <p class="bd-text"></p>
         <div class="bd-acts"></div>
-        <button type="button" class="bd-quiet"></button>
+        <div class="bd-foot"><button type="button" class="bd-listen">Listen</button><button type="button" class="bd-voice"></button><button type="button" class="bd-quiet"></button></div>
       </div>
-      <button type="button" class="bd-btn" aria-label="Buddy, your study partner. Tap for a tip.">${art("bda")}</button>`;
+      <button type="button" class="bd-btn" aria-label="${NAME}, your study mentor. Tap for a tip.">${art()}</button>`;
     document.body.append(root);
     this.root = root;
     this.bubble = root.querySelector(".bd-bubble");
@@ -94,11 +101,72 @@ class Buddy {
       if (!this.bubble.hidden) return this.hide();
       this.onTap?.();
     });
+    root.querySelector(".bd-listen").addEventListener("click", () => this.speak(this.root.querySelector(".bd-text").textContent, true));
+    root.querySelector(".bd-voice").addEventListener("click", () => {
+      this.setVoice(!this.voiceOn);
+      this.footer();
+      if (this.voiceOn) this.speak("My voice is back on.", true); else this.stopVoice();
+    });
     root.querySelector(".bd-quiet").addEventListener("click", () => {
       this.setQuiet(!this.quiet);
+      if (this.quiet) this.stopVoice();
       this.say(this.quiet ? "Okay, I'll stay quiet. Tap me any time you want a tip." : "I'm back. I'll keep my messages short.", { mood: "wave", force: true, ms: 4000 });
     });
     this.blink();
+    if (this.early) { const [t, o] = this.early; this.early = null; setTimeout(() => this.say(t, o), 1400); }
+  }
+
+  get voiceOn() { try { return localStorage.getItem(VOICE) !== "off"; } catch { return true; } }
+  setVoice(on) { try { on ? localStorage.removeItem(VOICE) : localStorage.setItem(VOICE, "off"); } catch { /* ignore */ } }
+  footer() {
+    this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : `Mute ${NAME}`;
+    this.root.querySelector(".bd-voice").textContent = this.voiceOn ? "Voice off" : "Voice on";
+    this.root.querySelector(".bd-listen").hidden = !("speechSynthesis" in window);
+  }
+
+  /* ---------- her voice ---------- */
+  pickVoice() {
+    const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    if (!all.length) return null;
+    const score = (v) => (/en-NG/i.test(v.lang) ? 8 : 0) + (/ezinne|natural|online/i.test(v.name) ? 3 : 0)
+      + (/female|ezinne|libby|sonia|jenny|aria|ava|samantha|zira|hazel|susan|serena|karen|moira|tessa|google uk english female/i.test(v.name) ? 4 : 0)
+      + (/^en-(GB|NG)/i.test(v.lang) ? 1 : 0) - (/male\b|david|mark|guy|ryan|george|daniel|fred|abeo/i.test(v.name) && !/female/i.test(v.name) ? 5 : 0);
+    return all.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+  /** Speaks text in her voice. asked: the student pressed Listen, so speak even if her voice is off. */
+  speak(text, asked = false) {
+    if (!("speechSynthesis" in window) || !text) return;
+    if (!asked && (!this.voiceOn || this.quiet)) return;
+    if (!asked && speechSynthesis.speaking && !this.utter) return; // the app is reading a summary aloud; don't talk over it
+    // Browsers only allow sound after the student has tapped or typed on the page. Until then, wait for that.
+    if (!asked && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      this.pending = text;
+      if (!this.waiting) {
+        this.waiting = true;
+        const go = () => {
+          ["pointerdown", "keydown"].forEach((e) => removeEventListener(e, go, true));
+          this.waiting = false;
+          const t = this.pending; this.pending = null;
+          if (t && !this.bubble.hidden && this.root.querySelector(".bd-text").textContent === t) setTimeout(() => this.speak(t), 50);
+        };
+        ["pointerdown", "keydown"].forEach((e) => addEventListener(e, go, true));
+      }
+      return;
+    }
+    this.stopVoice();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = this.pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+    u.rate = 0.98; u.pitch = 1.05;
+    u.onstart = () => this.root.classList.add("speaking");
+    u.onend = u.onerror = () => { if (this.utter === u) { this.utter = null; this.root.classList.remove("speaking"); } };
+    this.utter = u;
+    speechSynthesis.speak(u);
+  }
+  stopVoice() {
+    if (this.utter && "speechSynthesis" in window) speechSynthesis.cancel();
+    this.utter = null;
+    this.root?.classList.remove("speaking");
   }
 
   get quiet() { try { return localStorage.getItem(QUIET) === "1"; } catch { return false; } }
@@ -107,13 +175,14 @@ class Buddy {
   mood(name, ms = 2600) {
     if (!this.root) return;
     clearTimeout(this.moodTimer);
-    this.root.className = `buddy m-${name}${this.bubble.hidden ? "" : " talking"}`;
+    [...this.root.classList].filter((c) => c.startsWith("m-")).forEach((c) => this.root.classList.remove(c));
+    this.root.classList.add(`m-${name}`); // keeps "speaking", "talking" and "blink"
     if (name !== "idle") this.moodTimer = setTimeout(() => this.mood("idle"), ms);
   }
 
   /** Shows one short message. force: show it even when messages are muted (the student asked). */
   say(text, { mood = "wave", ms = 7000, actions = [], force = false } = {}) {
-    if (!this.root) return;
+    if (!this.root) { this.early = [text, { mood, ms, actions, force }]; return; } // shown once she's on the page
     if (this.quiet && !force) { this.mood(mood); this.fallback?.(text); return; }
     // Two moments at once (a streak and a quiz score): give the first a few seconds before the next.
     const wait = (this.busyUntil || 0) - Date.now();
@@ -137,11 +206,12 @@ class Buddy {
       return b;
     }));
     acts.hidden = !actions.length;
-    this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : "Mute Buddy";
+    this.footer();
     this.bubble.hidden = false;
     this.root.classList.add("talking");
     this.mood(mood, Math.min(ms, 3200));
     if (actions.length) ms = Math.max(ms, 15000); // time to read it and tap the button
+    this.speak(text);
     this.ms = ms;
     if (ms) this.timer = setTimeout(() => this.hide(), ms);
   }
@@ -149,6 +219,7 @@ class Buddy {
   hide() {
     if (!this.root) return;
     clearTimeout(this.timer);
+    this.stopVoice();
     this.bubble.hidden = true;
     this.root.classList.remove("talking");
   }
@@ -172,7 +243,7 @@ class Buddy {
       mark("welcomed");
       const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
       let text;
-      if (!info.hasSet) text = `${hi}! I'm Buddy, your study partner. Upload your notes and I'll help you turn them into something you can actually revise.`;
+      if (!info.hasSet) text = `${hi}! I'm Amara, your study mentor. Upload your notes and I'll help you turn them into something you can actually revise.`;
       else if (info.examIn != null && info.examIn >= 0 && info.examIn <= 7) text = `${hi}. Your exam is ${info.examIn === 0 ? "today. You've prepared for this. Read your 1-page sheet once more and go well" : info.examIn === 1 ? "tomorrow. A light review today, then a good night's sleep" : `in ${info.examIn} days. A practice exam today will show you exactly what to revise`}.`;
       else if (info.due > 0) text = `${hi}. You have ${info.due} flashcard${info.due === 1 ? "" : "s"} to review today. Ten minutes now saves an hour of cramming later.`;
       else if (info.streak > 1) text = `${hi}. Day ${info.streak + (info.studiedToday ? 0 : 1)} of your streak is waiting. Pick up where you left off.`;
@@ -186,6 +257,15 @@ class Buddy {
       this.say(`Your ${info.streak}-day streak ends at midnight. One short quiz keeps it going.`, { mood: "remind", ms: 9000,
         actions: info.hasSet ? [{ label: "Quick quiz", run: () => this.onAction?.("quiz") }] : [] });
     }
+  }
+
+  /** Right after a student signs in. */
+  signedIn(info) {
+    mark("welcomed");
+    const h = new Date().getHours();
+    const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    const next = info.due > 0 ? ` You have ${info.due} flashcard${info.due === 1 ? "" : "s"} to review today.` : info.hasSet ? " Let's pick up where you left off." : " Upload your notes and let's get started.";
+    this.say(`${hi}, welcome! I'm ${NAME}, and I'll be studying with you.${next}`, { mood: "wave", ms: 9000 });
   }
 
   /** The first study of the day. */
