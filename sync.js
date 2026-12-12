@@ -16,7 +16,10 @@ const AT = "sb-sync-at"; // { key: time it last changed }
 const OWNER = "sb-sync-owner"; // the account this phone's data belongs to
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// The database stores object keys in its own order, so compare with the keys sorted.
+const canon = (v) => (Array.isArray(v) ? v.map(canon)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v ?? null);
+export const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
 /* ---------- merging (used the first time a phone joins an account) ---------- */
 

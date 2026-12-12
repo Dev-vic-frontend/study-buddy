@@ -1317,7 +1317,9 @@ test("scholarships: the list is well formed, status and filters, essay feedback"
 });
 
 test("progress sync: merging two phones, newest change wins, another person's data is never mixed in", async () => {
-  const { mergeKey, plan, KEYS } = await import("../sync.js");
+  const { mergeKey, plan, KEYS, same } = await import("../sync.js");
+  assert.ok(same({ b: 1, a: { d: [1, { y: 2, x: 1 }], c: 3 } }, { a: { c: 3, d: [1, { x: 1, y: 2 }] }, b: 1 })); // key order doesn't matter
+  assert.ok(!same({ a: [1, 2] }, { a: [2, 1] }));
   assert.deepEqual(KEYS, ["sb-prep", "sb-scholar", "sb-cgpa", "sb-streak"]);
 
   // Exam prep: history from both phones, no repeats, newest first; settings from the newer copy
