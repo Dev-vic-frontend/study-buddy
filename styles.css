@@ -2094,3 +2094,19 @@ span.rm-badge.ok { cursor: default; }
 .sc-tips li { display: flex; gap: 12px; padding: 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
 .sc-tip-i { font-size: 1.5rem; }
 .sc-tips p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+
+/* Maker note: who built Study Buddy and why */
+.maker-pill { display: flex; align-items: center; gap: 10px; width: fit-content; margin-top: 18px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .92rem; text-decoration: none; }
+.maker-pill u { color: var(--accent-ink); font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.maker-pill:hover { border-color: var(--accent); }
+.maker-av { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 800; font-size: .78rem; letter-spacing: .02em; }
+.maker-av.big { width: 76px; height: 76px; font-size: 1.5rem; margin-bottom: 12px; }
+.maker { display: grid; grid-template-columns: 220px 1fr; gap: 36px; padding: 36px; border-radius: 26px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow-sm); }
+.maker-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+.maker-side b { color: var(--ink); font-size: 1.05rem; }
+.maker-links { margin-top: 8px; }
+.maker-links a { color: var(--accent-ink); font-weight: 700; }
+.maker-note h2 { margin-bottom: 14px; }
+.maker-note p { max-width: 62ch; color: var(--ink); margin: 0 0 14px; }
+.maker-sign { font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--accent-ink) !important; margin-top: 4px !important; }
+@media (max-width: 760px) { .maker { grid-template-columns: 1fr; gap: 20px; padding: 22px; } }
