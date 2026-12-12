@@ -11,6 +11,7 @@ import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoStudySet } from "./_demo.js";
 import { MAP_INSTRUCTIONS, MAP_SCHEMA, cleanMap } from "./_map.js";
+import { CHECK_SCHEMA, TEACH_SCHEMA, checkTeach, cleanCheck, cleanTeach, teachPrompt } from "./_teach.js";
 
 export const MAX_PASSAGE = 1500;
 
@@ -192,9 +193,32 @@ export function demoSummary(mode, title, text, passage) {
   };
 }
 
+/** Guided lessons (api/_teach.js): one stage of teaching, or the check of an answer. */
+async function teachPOST(request, b) {
+  const docError = checkDocument(b) || checkTeach(b);
+  if (docError) return fail(docError);
+  if (b.text.length > MAX_DOC_CHARS) return fail("This document is too long.");
+  if (isDemo()) return json({ demo: true }); // the app teaches from the study set itself
+  if (provider() !== "gemini") return fail("Guided lessons need the Gemini AI key to be set up.", 501);
+  const quota = await guard(request, "chat");
+  if (quota.error) return json(quota.error.body, quota.error.status);
+  const teach = b.mode === "teach";
+  const { instructions, ask, approach } = teachPrompt(b);
+  try {
+    const out = await geminiStudySet(instructions, teach ? TEACH_SCHEMA : CHECK_SCHEMA, b.title, b.text, teach ? cleanTeach : cleanCheck, ask, 60_000);
+    await quota.record();
+    return json(teach ? { lesson: out } : { check: { ...out, ...(out.reteach ? { approach_key: approach } : {}) } });
+  } catch (error) {
+    if (error instanceof GeminiError && error.status === 422) return fail("The AI declined to teach this part.", 422);
+    console.error(`${b.mode}: failed:`, error);
+    return fail("The AI is busy right now. Please try again in a minute. This wasn't counted.", 503);
+  }
+}
+
 /** Called by api/explain.js when the request has a `mode`. */
 export async function summaryPOST(request, b) {
-  if (!b || !["sheet", "detailed", "explain", "local", "map"].includes(b.mode)) return fail("Invalid request.");
+  if (!b || !["sheet", "detailed", "explain", "local", "map", "teach", "teachcheck"].includes(b.mode)) return fail("Invalid request.");
+  if (b.mode === "teach" || b.mode === "teachcheck") return teachPOST(request, b);
   if (b.language != null && b.language !== "english" && !LANGUAGES[b.language]) return fail("Unknown language.");
   if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language: Pidgin, Yoruba, Igbo or Hausa.");
   const docError = checkDocument(b);

@@ -1701,3 +1701,51 @@ test("learning maps: a map from the study set, the AI's map cleaned, and the lay
   assert.equal(clean.branches[2].icon, "📌");
   assert.equal(cleanMap({ title: "x", branches: [branch("a"), branch("b")] }), null, "too small to be a map");
 });
+
+test("guided lessons: checks requests, cleans answers, changes the approach and teaches offline", async () => {
+  const { cleanTeach, cleanCheck, checkTeach, nextApproach, teachPrompt, APPROACHES } = await import("../api/_teach.js");
+  const { offlineCheck, offlineReteach } = await import("../teach.js");
+  const { POST } = await import("../api/explain.js");
+  const topic = { title: "The heart", explanation: "The heart pumps blood.", points: ["Four chambers"] };
+  const base = { title: "Biology", text: "The heart pumps blood around the body. ".repeat(20), topic };
+
+  assert.equal(checkTeach({ mode: "teach", topic }), "");
+  assert.match(checkTeach({ mode: "teach", topic: {} }), /topic/);
+  const ok = { mode: "teachcheck", topic, question: "Why?", expected: "Because.", answer: "idk", attempt: 1, approaches: [] };
+  assert.equal(checkTeach(ok), "");
+  assert.equal(checkTeach({ ...ok, attempt: 0 }), "Invalid request.");
+  assert.equal(checkTeach({ ...ok, approaches: ["hack"] }), "Invalid request.");
+
+  // a new way to explain each time, never one already tried (until all have been)
+  assert.equal(nextApproach([]), "analogy");
+  assert.equal(nextApproach(["analogy"]), "steps");
+  assert.ok(!["analogy", "steps"].includes(nextApproach(["analogy", "steps"])));
+  assert.ok(nextApproach(Object.keys(APPROACHES)) in APPROACHES);
+  const p = teachPrompt({ ...ok, approaches: ["analogy"] });
+  assert.equal(p.approach, "steps");
+  assert.match(p.ask, /<answer>idk<\/answer>/);
+
+  assert.equal(cleanTeach({ explanation: "x", question: "q" }), null, "needs what a good answer contains");
+  assert.ok(cleanTeach({ explanation: "x", example: "e", question: "q", expected: "k" }));
+  assert.deepEqual(cleanCheck({ verdict: "understood", feedback: "Yes", misconception: "", reteach: { approach: "a", explanation: "b", example: "" }, question: "q", expected: "e" }),
+    { verdict: "understood", feedback: "Yes", misconception: "", reteach: null, question: "", expected: "" });
+  assert.equal(cleanCheck({ verdict: "not_yet", feedback: "No", misconception: "", reteach: {}, question: "", expected: "" }), null, "not understood needs a new explanation and question");
+  assert.equal(cleanCheck({ verdict: "maybe", feedback: "?" }), null);
+
+  // demo mode: the server says so, and the app teaches from the study set
+  const res = await POST(new Request("http://x/api/explain", { method: "POST", body: JSON.stringify({ ...base, mode: "teach" }) }));
+  assert.deepEqual(await res.json(), { demo: true });
+  const bad = await POST(new Request("http://x/api/explain", { method: "POST", body: JSON.stringify({ ...base, mode: "teachcheck", question: "Why?" }) }));
+  assert.equal(bad.status, 400);
+
+  const q = { question: "Q", options: ["a", "b", "c", "d"], answer_index: 2, explanation: "Because c." };
+  assert.equal(offlineCheck(q, 2).verdict, "understood");
+  const wrong = offlineCheck(q, 0);
+  assert.equal(wrong.verdict, "not_yet");
+  assert.match(wrong.misconception, /You picked "a"\. Because c\./);
+  const branch = { explanation: "E", points: ["p1"], children: [{ title: "Valves", explanation: "stop backflow" }], animation: null };
+  assert.equal(offlineReteach(branch, 1).approach, "The key facts, one at a time");
+  assert.equal(offlineReteach(branch, 2).list[0], "Valves: stop backflow");
+  assert.equal(offlineReteach(branch, 3).text, "E");
+  assert.equal(offlineReteach(branch, 4).approach, "The key facts, one at a time", "then round again");
+});

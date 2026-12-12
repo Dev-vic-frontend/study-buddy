@@ -958,6 +958,12 @@ var learnMap = new LearnMap($("p-map"), { // var: selectTab() may run before thi
   onUsed: () => renderAccount(),
   ask: (question) => { selectTab("tab-chat"); ask.value = question; ask.dispatchEvent(new Event("input")); ask.focus(); },
   onExplored: () => studied(),
+  onUnderstood: (b, tries) => {
+    xpUi.earn("lesson", { note: `Understood in a guided lesson: ${b.title}`.slice(0, 80) });
+    remember((d) => win(d, b.title));
+    if (tries > 1) toast("Explaining it again until it clicks: that's how it sticks.", "🎓");
+  },
+  onMissed: (b) => remember((d) => tutor.addMiss(d, b.title)),
   onQuizDone: (b, right, total) => { if (right === total) xpUi.earn("mapTopic", { note: `Mastered a map topic: ${b.title}`.slice(0, 80) }); },
 });
 const video = new VideoLesson($("video"), { onFinish: () => { studied(); xpUi.earn("lesson", { note: "Watched the video lesson" }); } });

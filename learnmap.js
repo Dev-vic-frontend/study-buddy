@@ -2,6 +2,7 @@
 // middle with its big ideas around it (e.g. the circulatory system: the heart, blood vessels, circulation,
 // diseases). Tapping one opens its explanation, an animation of how it works, and a short quiz.
 // A map is made straight away from the study set itself; the AI can then draw a richer one (api/_map.js).
+import { GuidedLesson } from "./teach.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -113,7 +114,8 @@ export class LearnMap {
     if (!st?.set) return;
     if (!st.map) { st.map = mapFromSet(st.set, st.title); st.mapProgress = { explored: {}, quiz: {} }; this.o.save(); }
     st.mapProgress ||= { explored: {}, quiz: {} };
-    if (this.forSet !== st.map) { this.forSet = st.map; this.sel = null; }
+    if (this.forSet !== st.map) { this.forSet = st.map; this.sel = null; this.lessons = {}; }
+    st.mapProgress.taught ||= {};
     this.map = st.map;
     this.prog = st.mapProgress;
     this.render();
@@ -122,6 +124,10 @@ export class LearnMap {
   render() {
     const m = this.map;
     const done = m.branches.filter((_, i) => this.prog.explored[i]).length;
+    const taught = m.branches.filter((_, i) => this.prog.taught[i]).length;
+    const guided = el("button", { type: "button", className: "btn btn-sm", textContent: taught ? `🎓 Continue the guided lesson (${taught}/${m.branches.length})` : "🎓 Start a guided lesson" });
+    guided.addEventListener("click", () => this.teachNext(-1));
+    if (taught === m.branches.length) guided.textContent = "🎓 Guided lesson finished. Go again";
     const ai = m.source !== "ai" ? el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "✨ Make a richer map with AI" }) : "";
     if (ai) ai.addEventListener("click", () => this.makeWithAI(ai));
     this.canvas = el("div", { className: "lm-canvas" });
@@ -129,8 +135,8 @@ export class LearnMap {
     this.root.replaceChildren(
       el("div", { className: "lm-head" },
         el("div", {}, el("h2", { textContent: "🗺️ Learning map" }),
-          el("p", { className: "lm-sub", textContent: `Tap a topic to explore it: an explanation, an animation and a quick quiz. ${done} of ${m.branches.length} explored.` })),
-        ai),
+          el("p", { className: "lm-sub", textContent: `Tap a topic to explore it, or take the guided lesson: I teach each topic and we only move on when you've got it. ${done} of ${m.branches.length} explored.` })),
+        el("div", { className: "lm-head-btns" }, guided, ai)),
       el("div", { className: "lm-bar", role: "progressbar", ariaLabel: "Topics explored", ariaValueMin: "0", ariaValueMax: String(m.branches.length), ariaValueNow: String(done) },
         el("i", { style: `width:${Math.round((done / m.branches.length) * 100)}%` })),
       el("div", { className: "lm-wrap" }, this.canvas, this.panel));
@@ -148,7 +154,8 @@ export class LearnMap {
       const n = el("button", { type: "button", className: `lm-node${this.sel === i ? " on" : ""}${this.prog.explored[i] ? " seen" : ""}`, ariaLabel: `${b.title}. ${b.summary}${this.prog.explored[i] ? ". Explored" : ""}`, title: b.summary },
         el("span", { className: "lm-ico", textContent: b.icon, ariaHidden: "true" }),
         el("span", { className: "lm-t" }, el("b", { textContent: b.title }), wide ? "" : el("small", { textContent: b.summary })),
-        this.prog.quiz[i] != null && this.prog.quiz[i] === b.quiz.length && b.quiz.length ? el("span", { className: "lm-star", textContent: "★", title: "Quiz aced" }) : this.prog.explored[i] ? el("span", { className: "lm-tick", textContent: "✓" }) : "");
+        this.prog.taught[i] ? el("span", { className: "lm-star lm-cap", textContent: "🎓", title: "Understood in the guided lesson" })
+          : this.prog.quiz[i] != null && this.prog.quiz[i] === b.quiz.length && b.quiz.length ? el("span", { className: "lm-star", textContent: "★", title: "Quiz aced" }) : this.prog.explored[i] ? el("span", { className: "lm-tick", textContent: "✓" }) : "");
       n.addEventListener("click", () => this.open(i));
       return n;
     };
@@ -168,12 +175,12 @@ export class LearnMap {
     const b = this.map.branches[i];
     const first = this.sel !== i;
     this.sel = i;
+    if (first) this.view = "learn";
     if (!this.prog.explored[i]) { this.prog.explored[i] = true; this.o.save(); this.o.onExplored?.(b); this.render(); return this.reveal(); }
     this.drawMap();
-    if (first) this.view = "learn";
     const close = el("button", { type: "button", className: "bt-x lm-x", ariaLabel: "Close this topic", textContent: "✕" });
     close.addEventListener("click", () => { this.sel = null; this.stopAnim(); this.render(); });
-    const T = [["learn", "📖 Explain"], ...(b.animation ? [["anim", "🎞️ Animation"]] : []), ...(b.quiz.length ? [["quiz", `✅ Quiz (${b.quiz.length})`]] : [])];
+    const T = [["learn", "📖 Explain"], ["teach", this.prog.taught[i] ? "🎓 Teach me ✓" : "🎓 Teach me"], ...(b.animation ? [["anim", "🎞️ Animation"]] : []), ...(b.quiz.length ? [["quiz", `✅ Quiz (${b.quiz.length})`]] : [])];
     if (!T.some(([k]) => k === this.view)) this.view = "learn";
     const tabs = el("div", { className: "bh-tabs", role: "tablist" }, ...T.map(([k, label]) => {
       const t = el("button", { type: "button", role: "tab", className: "bh-tab", textContent: label, ariaSelected: String(k === this.view) });
@@ -195,6 +202,7 @@ export class LearnMap {
     if (this.view === "learn") this.learn(b, body);
     if (this.view === "anim") this.anim(b, body);
     if (this.view === "quiz") this.quiz(b, i, body);
+    if (this.view === "teach") { body.append(this.lesson(i).root); nav.hidden = !this.prog.taught[i] && !this.lessons[i]?.done; }
     this.o.renderMath?.(this.panel);
     if (focus) this.reveal();
   }
@@ -213,12 +221,49 @@ export class LearnMap {
       b.points.length ? el("div", { className: "lm-points" }, el("b", { textContent: "Remember" }), el("ul", {}, ...b.points.map((p) => el("li", { textContent: p })))) : "",
       b.children.length ? el("div", { className: "lm-kids" }, el("b", { textContent: "Explore its parts" }),
         ...b.children.map((c) => el("details", { className: "lm-kid" }, el("summary", { textContent: c.title }), el("p", { textContent: c.explanation || "—" })))) : "",
-      el("div", { className: "lm-actions" }, b.animation ? this.goBtn("🎞️ See it animated", "anim") : "", b.quiz.length ? this.goBtn("✅ Quiz me on this", "quiz") : "", ask));
+      el("div", { className: "lm-actions" }, this.goBtn("🎓 Teach me step by step", "teach"), b.animation ? this.goBtn("🎞️ See it animated", "anim") : "", b.quiz.length ? this.goBtn("✅ Quiz me on this", "quiz") : "", ask));
   }
   goBtn(text, view) {
     const g = el("button", { type: "button", className: "btn btn-sm", textContent: text });
     g.addEventListener("click", () => { this.view = view; this.open(this.sel); });
     return g;
+  }
+
+  /** The guided lesson for branch i (kept while the map is open, so switching tabs doesn't lose it). */
+  lesson(i) {
+    const b = this.map.branches[i];
+    this.lessons ||= {};
+    return (this.lessons[i] ||= new GuidedLesson({
+      ...this.o, branch: b,
+      onUnderstood: (tries) => {
+        const first = !this.prog.taught[i];
+        this.prog.taught[i] = true;
+        this.prog.explored[i] = true;
+        this.o.save();
+        this.drawMap();
+        if (first) this.o.onUnderstood?.(b, tries);
+      },
+      onMissed: () => this.o.onMissed?.(b),
+      onLater: () => { this.o.toast(`"${b.title}" is saved for later. Come back to it any time.`, "📌"); this.teachNext(i); },
+      onNext: () => this.teachNext(i),
+    }));
+  }
+
+  /** Opens the guided lesson on the next topic after i that isn't understood yet (or the map when all are). */
+  teachNext(i) {
+    const n = this.map.branches.length;
+    let k = [...Array(n).keys()].map((x) => (i + 1 + x) % n).find((x) => !this.prog.taught[x]);
+    if (k == null) {
+      if (i >= 0) { this.sel = null; this.render(); return this.o.toast("You've understood every topic on this map. Brilliant!", "🎉"); }
+      this.prog.taught = {}; // "go again"
+      this.o.save();
+      this.lessons = {};
+      k = 0;
+    }
+    this.view = "teach";
+    this.sel = k;
+    this.render();
+    this.reveal();
   }
 
   stopAnim() { clearInterval(this.animTimer); this.animTimer = null; }

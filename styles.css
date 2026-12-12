@@ -2649,3 +2649,42 @@ span.rm-badge.ok { cursor: default; }
   .lm-cycle { height: 310px; } .lm-cycle .lm-step { width: 104px; }
 }
 @media (prefers-reduced-motion: reduce) { .lm-line, .lm-cycle-arrow, .lm-node { animation: none; } .lm-cmp { transition: none; } }
+
+/* ---------- guided lessons ---------- */
+.lm-head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.lm-cap { font-size: .95rem; }
+.gl { display: grid; gap: 12px; }
+.gl-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: gl; }
+.gl-steps li { flex: 1; counter-increment: gl; font-size: .74rem; font-weight: 700; color: var(--faint); text-align: center; padding-top: 8px; border-top: 4px solid var(--line); transition: all .3s; }
+.gl-steps li::before { content: counter(gl) ". "; }
+.gl-steps li.on { color: var(--accent); border-color: var(--accent); }
+.gl-steps li.done { color: var(--good); border-color: var(--good); }
+.gl-steps li.done::before { content: "✓ "; }
+.gl-log { display: grid; gap: 10px; }
+.gl-card { padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); display: grid; gap: 6px; animation: glIn .35s ease-out; }
+.gl-card p { margin: 0; line-height: 1.6; }
+.gl-card ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.gl-tag { display: flex; gap: 8px; align-items: center; font-weight: 800; font-size: .92rem; }
+.gl-intro { background: var(--accent-soft); border-color: transparent; }
+.gl-learn { border-left: 5px solid var(--accent); }
+.gl-example { border-left: 5px solid #0ea5e9; }
+.gl-question { border-left: 5px solid #f59e0b; }
+.gl-q { font-weight: 700; }
+.gl-reteach { border-left: 5px solid #8b5cf6; background: color-mix(in srgb, #8b5cf6 7%, var(--card)); }
+.gl-eg { color: var(--muted); }
+.gl-verdict.good, .gl-done { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); background: color-mix(in srgb, var(--good) 9%, var(--card)); }
+.gl-verdict.part { border-color: #f2a900; background: color-mix(in srgb, #f2a900 9%, var(--card)); }
+.gl-verdict.bad { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.gl-mix { border-color: #f97316; background: color-mix(in srgb, #f97316 8%, var(--card)); }
+.gl-error { border-color: var(--bad, #e11d48); }
+.gl-mine { justify-self: end; max-width: 85%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--grad); color: #fff; line-height: 1.5; animation: glIn .3s ease-out; }
+.gl-answer { display: grid; gap: 8px; }
+.gl-input { width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+.gl-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.gl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-note { margin: 0; font-size: .85rem; color: var(--muted); }
+.gl-wait { color: var(--muted); }
+.gl-dots { display: flex; gap: 5px; } .gl-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: glDot 1s infinite; } .gl-dots i:nth-child(2) { animation-delay: .15s; } .gl-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes glDot { 50% { opacity: .25; transform: translateY(-3px); } }
+@keyframes glIn { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .gl-card, .gl-mine { animation: none; } }
