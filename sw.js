@@ -5,7 +5,7 @@
 // offline or when the network is too slow. Pictures and fonts: use the saved copy at once and
 // refresh it in the background. The AI (/api) and the account database always need the internet.
 
-const VERSION = "2026-12-12h";
+const VERSION = "2026-12-12i";
 const CACHE = `sb-${VERSION}`;
 const SLOW_MS = 4000; // a weak network: show the saved copy instead of waiting longer
 

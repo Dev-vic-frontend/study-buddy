@@ -431,7 +431,7 @@
     <div><h4>Product</h4><a href="app.html">Open the app</a><a href="#features">Features</a><a href="#how">How it works</a></div>
     <div><h4>Help</h4><a href="#guide">How to use it</a><a href="#faq">FAQ</a><a href="privacy.html">Privacy and terms</a><a href="https://github.com/Dev-vic-frontend/study-buddy">Source code</a></div>
   </div>
-  <div class="wrap foot-bottom"><span>© 2026 Study Buddy · Made by <a href="#maker">Victor Okafor</a></span><span>Photos from <a href="https://unsplash.com/?utm_source=study_buddy&utm_medium=referral">Unsplash</a></span></div>
+  <div class="wrap foot-bottom"><span>© <span data-year>2026</span> Study Buddy · Made by <a href="#maker">Victor Okafor</a></span><span>Photos from <a href="https://unsplash.com/?utm_source=study_buddy&utm_medium=referral">Unsplash</a></span></div>
 </footer>
 
 <script>
@@ -481,6 +481,7 @@
   zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
 })();
 </script>
+<script>document.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });</script>
 <script>
 // Guide: one part of the app at a time (tabs, with arrow keys and "Next").
 (function () {

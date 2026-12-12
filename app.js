@@ -256,6 +256,19 @@ addEventListener("offline", () => { if (!$("view-upload").hidden) renderLibrary(
 
 const needsSignIn = () => auth.enabled() && !auth.user();
 
+/** "Good afternoon · Saturday, 12 December 2026": always the visitor's own date and time. */
+function showToday() {
+  const now = new Date();
+  const h = now.getHours();
+  const greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const el = $("today");
+  if (el) { el.textContent = `${greet} · ${date}`; el.title = "Today"; }
+}
+showToday();
+setInterval(showToday, 60_000); // keeps it right past midnight if the app stays open
+document.addEventListener("visibilitychange", () => { if (!document.hidden) showToday(); });
+
 async function renderAccount() {
   const btn = $("account-btn");
   btn.hidden = !auth.enabled();
