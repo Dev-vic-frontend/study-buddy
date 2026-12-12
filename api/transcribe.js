@@ -1,14 +1,18 @@
 // POST /api/transcribe  { title, audio: base64 WAV, mimeType }  ->  { text }
+// Also Amara's voice (Fish Audio): POST { speak: text } and GET ?line=N -> audio/mpeg (see _speak.js).
 // Turns a student's voice note into words, which the browser then sends to /api/chat.
 // Needs sign-in and a question left today; the question itself is counted by /api/chat.
 import { fail, isDemo, json, apiErrorMessage } from "./_lib.js";
 import { geminiTranscribe } from "./_gemini.js";
 import { guard } from "./_quota.js";
+import { speakLine, speakText } from "./_speak.js";
 
 export const config = { maxDuration: 60 };
 
 const MAX_AUDIO = 3_000_000; // base64 characters (~2.2 MB of audio: a bit over a minute of 16 kHz WAV)
 const TYPES = new Set(["audio/wav", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/aac"]);
+
+export const GET = speakLine;
 
 export async function POST(request) {
   let body;
@@ -17,6 +21,7 @@ export async function POST(request) {
   } catch {
     return fail("Invalid request.");
   }
+  if (body && "speak" in body) return speakText(request, body);
   const { audio, mimeType = "audio/wav", title } = body || {};
   if (typeof audio !== "string" || audio.length < 200 || !/^[A-Za-z0-9+/=]+$/.test(audio)) return fail("That voice note is empty. Please record it again.");
   if (audio.length > MAX_AUDIO) return fail("That voice note is too long. Keep it under a minute.", 413);

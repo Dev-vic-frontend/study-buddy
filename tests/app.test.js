@@ -1480,3 +1480,41 @@ test("voice tutor: speaks whole sentences as they stream, hears through echoes a
   assert.deepEqual(t.readScore("Well done overall.\n<<score: 7/10>>"), { text: "Well done overall.", score: { got: 7, of: 10 } });
   assert.equal(t.readScore("<<score: 12/10>>").score, null, "an impossible score is ignored");
 });
+
+test("Amara's voice: Fish Audio when it's set up, the device voice otherwise", async () => {
+  const { GET, POST } = await import("../api/transcribe.js");
+  const status = await import("../api/status.js");
+  delete process.env.FISH_API_KEY;
+  assert.equal((await POST(post({ speak: "Hello" }))).status, 501, "not set up: the browser uses its own voice");
+  assert.equal((await status.GET().json()).voice, "device");
+  process.env.FISH_API_KEY = "test-key";
+  process.env.FISH_VOICE_ID = "voice123";
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  let reply = () => new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+  globalThis.fetch = async (url, opts) => { calls.push({ url, opts }); return reply(); };
+  try {
+    assert.equal((await status.GET().json()).voice, "fish");
+    const res = await POST(post({ speak: "**Well done!** 🎉 You got `7` right." }));
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "audio/mpeg");
+    assert.equal((await res.arrayBuffer()).byteLength, 3);
+    const sent = JSON.parse(calls[0].opts.body);
+    assert.equal(calls[0].url, "https://api.fish.audio/v1/tts");
+    assert.equal(calls[0].opts.headers.Authorization, "Bearer test-key");
+    assert.equal(calls[0].opts.headers.model, "s3-pro-free", "the free model unless FISH_MODEL says otherwise");
+    assert.deepEqual([sent.text, sent.reference_id, sent.format], ["Well done! You got 7 right.", "voice123", "mp3"]);
+    const line = await GET(new Request("http://x/api/transcribe?line=1"));
+    assert.equal(line.status, 200);
+    assert.match(line.headers.get("cache-control"), /public/, "home-page lines are cached for everyone");
+    assert.match(JSON.parse(calls[1].opts.body).text, /^90% on the quiz/);
+    assert.equal((await GET(new Request("http://x/api/transcribe?line=9"))).status, 404, "only the home page's own lines are public");
+    assert.equal((await POST(post({ speak: "🎉 **" }))).status, 400);
+    reply = () => new Response('{"message":"no credit"}', { status: 402 });
+    assert.equal((await POST(post({ speak: "Hello" }))).status, 402, "out of credit: the browser falls back");
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
+    delete process.env.FISH_VOICE_ID;
+  }
+});

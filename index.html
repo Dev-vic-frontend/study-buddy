@@ -547,15 +547,31 @@
 <script type="module">
 // "Meet Amara": the mentor, her reactions you can tap through, and her voice.
 import { art, buddy } from "./buddy.js";
+import { playVoice } from "./amara-voice.js";
 const stage = document.querySelector("[data-buddy-art]");
 if (stage) {
   stage.innerHTML = art();
   const tabs = [...document.querySelectorAll(".mb-moments button")];
   let at = 0, auto = true;
   const text = () => document.getElementById("mb-text").textContent;
-  const talk = () => {
+  // Her real voice (Fish Audio, cached) when it's set up; otherwise the device's own voice.
+  let fishOk = true, clip = null, ask = 0;
+  const talk = async () => {
+    const mine = ++ask;
+    clip?.stop(); clip = null;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (fishOk) {
+      try {
+        const r = await fetch(`/api/transcribe?line=${at}`);
+        if (!r.ok) { if ([404, 501, 402].includes(r.status)) fishOk = false; throw new Error(); }
+        const url = URL.createObjectURL(await r.blob());
+        if (mine !== ask) return URL.revokeObjectURL(url);
+        stage.classList.remove("speaking");
+        clip = playVoice(url, { onStart: () => stage.classList.add("speaking") });
+        if (await clip.done || mine !== ask) { if (mine === ask) stage.classList.remove("speaking"); return; }
+      } catch { if (mine !== ask) return; }
+    }
     if (!("speechSynthesis" in window)) return;
-    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text());
     const v = buddy.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }

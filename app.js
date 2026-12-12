@@ -26,6 +26,7 @@ import { buddy } from "./buddy.js";
 import * as tutor from "./tutor.js";
 import * as mood from "./mood.js";
 import { TalkTutor } from "./talk.js";
+import { useFish } from "./amara-voice.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -235,6 +236,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   try { return JSON.parse(localStorage.getItem("sb-status")); } catch { return null; }
 }).then(async (s) => {
   if (!s) return;
+  useFish(s.voice === "fish", auth.authFetch); // Amara's real voice when Fish Audio is set up
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
   version = s.version || null;

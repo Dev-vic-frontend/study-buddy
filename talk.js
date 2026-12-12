@@ -4,6 +4,7 @@
 // available), the tutor's answer streams from /api/chat, and each sentence is spoken as soon as it arrives.
 // Tap (or press Space) to interrupt her at any time; with "Talk over her" on, just start speaking.
 import { NAME, art, buddy } from "./buddy.js";
+import { fish, fetchVoice, playVoice } from "./amara-voice.js";
 import * as voice from "./voice.js";
 import { STYLES, readNotes } from "./tutor.js";
 import { isEcho, joinHeard, oralProgress, oralVerdict, readScore, takeSentences } from "./talk-core.js";
@@ -12,7 +13,7 @@ const W = window;
 const SR = W.SpeechRecognition || W.webkitSpeechRecognition;
 const synth = W.speechSynthesis;
 export const canListen = !!SR;
-export const canTalk = !!synth && (canListen || voice.canRecord);
+export const canTalk = (canListen || voice.canRecord) && (!!synth || typeof Audio !== "undefined");
 
 const pref = (k, fallback) => { try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; } };
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
@@ -30,14 +31,25 @@ const MODES = {
 const PATIENCE = { talk: 1500, explain: 2600, oral: 2800 }; // how long a pause means "I've finished speaking"
 
 /* ---------- her voice: sentences are queued and spoken one by one as they stream in ---------- */
+// With Fish Audio on, each sentence's audio is fetched as soon as it arrives, so the next one is
+// usually ready by the time the current one ends. Any sentence that can't be fetched uses the device voice.
 class Speaker {
   constructor(onState) { this.onState = onState; this.gen = 0; this.reset(); }
   reset() { this.stop(); this.spoken = ""; }
   get rate() { return Number(pref("sb-talk-rate", "1")) || 1; }
-  push(text) { this.q.push(text); if (!this.busy) this.next(); }
+  push(text) {
+    this.q.push({ text });
+    this.prefetch();
+    if (!this.busy) this.next();
+  }
+  /** Starts fetching the next two sentences' audio (Fish Audio allows only a few requests at once). */
+  prefetch() {
+    if (!fish.on) return;
+    for (const it of this.q.slice(0, 2)) if (!it.url) it.url = fetchVoice(it.text, { signal: this.ctrl.signal }).catch(() => null);
+  }
   /** No more sentences are coming: "done" fires once the queue has been spoken. */
   close() { this.closed = true; if (!this.busy) this.next(); }
-  next() {
+  async next() {
     const gen = this.gen;
     if (!this.q.length) {
       this.busy = false;
@@ -45,9 +57,25 @@ class Speaker {
       return;
     }
     this.busy = true;
-    const text = this.q.shift();
+    const item = this.q.shift();
+    if (fish.on && !item.url) item.url = fetchVoice(item.text, { signal: this.ctrl.signal }).catch(() => null);
+    this.prefetch();
+    const { text, url } = item;
+    const real = url && await url;
+    if (gen !== this.gen) { if (real) URL.revokeObjectURL(real); return; }
     this.spoken += (this.spoken ? " " : "") + text;
     this.onState("sentence", text);
+    if (real) {
+      this.clip = playVoice(real, { rate: this.rate });
+      const ok = await this.clip.done;
+      if (gen !== this.gen) return;
+      this.clip = null;
+      if (ok) return this.next();
+    }
+    this.device(text, gen);
+  }
+  /** One sentence in the device's own voice. */
+  device(text, gen) {
     const words = voice.toSpeech(text);
     if (!words || !synth) return this.next();
     const u = new SpeechSynthesisUtterance(words);
@@ -63,9 +91,14 @@ class Speaker {
   }
   stop() {
     this.gen++;
+    this.ctrl?.abort();
+    this.ctrl = new AbortController();
+    for (const it of this.q || []) it.url?.then((u) => u && URL.revokeObjectURL(u));
     this.q = [];
     this.busy = false;
     this.closed = false;
+    this.clip?.stop();
+    this.clip = null;
     if (synth?.speaking || synth?.pending) synth.cancel();
   }
 }
@@ -352,7 +385,7 @@ export class TalkTutor {
     this.answer = "";
     this.bubble = null;
     this.speaker.reset();
-    let raw = "", from = 0, shown = "";
+    let raw = "", from = 0, shown = "", pend = "";
     const show = (end) => {
       const { text } = readScore(readNotes(raw).text);
       shown = text;
@@ -361,7 +394,12 @@ export class TalkTutor {
       if (this.bubble) { this.bubble.textContent = text; this.ui.log.scrollTop = this.ui.log.scrollHeight; }
       const { parts, next } = takeSentences(text, from, end);
       from = next;
-      for (const p of parts) this.speaker.push(p);
+      // Short sentences ("Question 1.") are joined to the next, so her voice flows and fewer requests are made.
+      for (const p of parts) {
+        pend = pend ? `${pend} ${p}` : p;
+        if (pend.length >= 60) { this.speaker.push(pend); pend = ""; }
+      }
+      if (end && pend) { this.speaker.push(pend); pend = ""; }
     };
     try {
       const body = { ...this.ctx.params(), talk: this.mode, messages: this.msgs.slice(-40) };

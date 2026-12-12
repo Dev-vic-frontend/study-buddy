@@ -4,6 +4,8 @@
 // gives gentle reminders and marks milestones. Calm by design: one short message at
 // a time, and one tap turns off her voice or her messages.
 
+import { fish, fetchVoice, playVoice } from "./amara-voice.js";
+
 export const NAME = "Amara";
 const VOICE = "sb-buddy-voice"; // "off" turns her voice off
 const QUIET = "sb-buddy-quiet";
@@ -121,7 +123,7 @@ class Buddy {
   footer() {
     this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : `Mute ${NAME}`;
     this.root.querySelector(".bd-voice").textContent = this.voiceOn ? "Voice off" : "Voice on";
-    this.root.querySelector(".bd-listen").hidden = !("speechSynthesis" in window);
+    this.root.querySelector(".bd-listen").hidden = !fish.on && !("speechSynthesis" in window);
   }
 
   /* ---------- her voice ---------- */
@@ -135,9 +137,9 @@ class Buddy {
   }
   /** Speaks text in her voice. asked: the student pressed Listen, so speak even if her voice is off. */
   speak(text, asked = false) {
-    if (!("speechSynthesis" in window) || !text) return;
+    if (!text || (!fish.on && !("speechSynthesis" in window))) return;
     if (!asked && (!this.voiceOn || this.quiet)) return;
-    if (!asked && speechSynthesis.speaking && !this.utter) return; // the app is reading a summary aloud; don't talk over it
+    if (!asked && window.speechSynthesis?.speaking && !this.utter) return; // the app is reading a summary aloud; don't talk over it
     // Browsers only allow sound after the student has tapped or typed on the page. Until then, wait for that.
     if (!asked && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
       this.pending = text;
@@ -154,6 +156,25 @@ class Buddy {
       return;
     }
     this.stopVoice();
+    const gen = this.gen;
+    if (fish.on) { // her real voice (Fish Audio); the device voice if that fails
+      this.utter = { fish: true };
+      fetchVoice(text).then((url) => {
+        if (gen !== this.gen) { URL.revokeObjectURL(url); return; }
+        this.clip = playVoice(url, { onStart: () => this.root?.classList.add("speaking") });
+        return this.clip.done.then(() => {
+          if (gen !== this.gen) return;
+          this.clip = null; this.utter = null;
+          this.root?.classList.remove("speaking");
+        });
+      }).catch(() => { if (gen === this.gen) { this.utter = null; this.deviceSpeak(text); } });
+      return;
+    }
+    this.deviceSpeak(text);
+  }
+  /** The device's own speech voice (no internet needed). */
+  deviceSpeak(text) {
+    if (!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(text);
     const v = this.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
@@ -164,7 +185,10 @@ class Buddy {
     speechSynthesis.speak(u);
   }
   stopVoice() {
-    if (this.utter && "speechSynthesis" in window) speechSynthesis.cancel();
+    this.gen = (this.gen || 0) + 1;
+    this.clip?.stop();
+    this.clip = null;
+    if (this.utter && !this.utter.fish && "speechSynthesis" in window) speechSynthesis.cancel();
     this.utter = null;
     this.root?.classList.remove("speaking");
   }
