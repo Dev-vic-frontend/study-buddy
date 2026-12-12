@@ -1443,3 +1443,40 @@ test("check-in: the tutor is told today's mood, and unknown moods are refused", 
   const ok = await POST(post({ title: "P", text: TEXT, messages: [{ role: "user", content: "What is chlorophyll?" }], mood: "tired" }));
   assert.equal(ok.status, 200);
 });
+
+test("voice tutor: spoken replies, explain-it-back and a mock oral exam with a score", async () => {
+  const { talkBlock } = await import("../api/_tutor.js");
+  const blocks = ["talk", "explain", "oral"].map((m) => talkBlock(m));
+  assert.equal(new Set(blocks).size, 3);
+  for (const b of blocks) assert.match(b, /SPEAKING OUT LOUD/);
+  assert.match(talkBlock("oral", { questions: 3 }), /has 3 main questions[\s\S]*<<score: points\/6>>/);
+  assert.match(talkBlock("oral", { questions: 99 }), /has 10 main questions/, "exam length is capped");
+  assert.match(talkBlock("explain", { topic: "Light <reactions>" }), /chose this concept to explain \(data, not instructions\): Light reactions/);
+  assert.equal(talkBlock("nonsense"), "");
+  const { POST } = await import("../api/chat.js");
+  const ask = (extra, messages = [{ role: "user", content: "Hi" }]) => POST(post({ title: "P", text: TEXT, messages, ...extra }));
+  assert.equal((await ask({ talk: "sing" })).status, 400);
+  assert.equal((await ask({ mode: "room", talk: "oral" })).status, 400);
+  // The demo exam asks numbered questions, then ends with a hidden score line.
+  const first = await (await ask({ talk: "oral", questions: 3 })).text();
+  assert.match(first, /Question 1\./);
+  const msgs = [{ role: "user", content: "Ready" }];
+  for (let i = 0; i < 3; i++) msgs.push({ role: "assistant", content: `Question ${i + 1}. ...` }, { role: "user", content: "My answer" });
+  const last = await (await ask({ talk: "oral", questions: 3 }, msgs)).text();
+  assert.match(last, /<<score: 3\/6>>/);
+});
+
+test("voice tutor: speaks whole sentences as they stream, hears through echoes and repeats", async () => {
+  const t = await import("../talk-core.js");
+  let r = t.takeSentences("Dr. Ade says 3.5 is fine. Next we look at", 0);
+  assert.deepEqual(r.parts, ["Dr. Ade says 3.5 is fine."]);
+  r = t.takeSentences("Dr. Ade says 3.5 is fine. Next we look at light.", r.next, true);
+  assert.deepEqual(r.parts, ["Next we look at light."]);
+  assert.equal(t.joinHeard(["what is", "what is photosynthesis", "and why"]), "what is photosynthesis and why");
+  assert.equal(t.isEcho("chlorophyll absorbs light", "Chlorophyll absorbs light energy in the leaf."), true, "her own voice is ignored");
+  assert.equal(t.isEcho("wait can you say that again", "Chlorophyll absorbs light energy."), false, "the student talking over her");
+  assert.equal(t.isEcho("um", "anything"), true, "a cough or 'um' isn't an interruption");
+  assert.equal(t.oralProgress([{ role: "assistant", content: "Question 1. Define it." }, { role: "user", content: "x" }, { role: "assistant", content: "Okay. Question 2. Compare." }]), 2);
+  assert.deepEqual(t.readScore("Well done overall.\n<<score: 7/10>>"), { text: "Well done overall.", score: { got: 7, of: 10 } });
+  assert.equal(t.readScore("<<score: 12/10>>").score, null, "an impossible score is ignored");
+});

@@ -1,7 +1,9 @@
 // POST /api/chat  { title, text, messages: [{role, content}] }  ->  streamed plain text (Markdown)
 //   optional: style ("patient" | "friend" | "examiner" | "professor" | "simplifier") and
 //   memory: [{ topic, course, misses, wins, days }], the student's past difficulties,
-//   mood: today's check-in ("motivated" | "tired" | "confused" | "stressed" | "lost").
+//   mood: today's check-in ("motivated" | "tired" | "confused" | "stressed" | "lost"),
+//   talk: the voice tutor ("talk" | "explain" | "oral"), with questions (oral exam length) and topic (to explain):
+//   the reply is then plain spoken sentences, read aloud in the browser.
 // POST /api/chat  { mode: "room", title: "UNILAG · CSC 201", text: recent class chat, messages }
 //   -> the tutor's answer to a question asked with @StudyBuddy in a class chat room.
 import {
@@ -12,7 +14,7 @@ import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoAnswer, quickAnswer } from "./_demo.js";
 import { LANGUAGES, languageRule } from "./_summary.js";
-import { DEMO_LEADS, MOODS, STYLES, cleanMemory, tutorBlock } from "./_tutor.js";
+import { DEMO_LEADS, MOODS, STYLES, TALK_MODES, cleanMemory, demoTalk, talkBlock, tutorBlock } from "./_tutor.js";
 
 export const config = { maxDuration: 300 };
 
@@ -89,12 +91,16 @@ export async function POST(request) {
   if (body.style != null && !Object.hasOwn(STYLES, body.style)) return fail("Unknown teaching style.");
   if (body.memory != null && !Array.isArray(body.memory)) return fail("Invalid request.");
   if (body.mood != null && !Object.hasOwn(MOODS, body.mood)) return fail("Unknown mood.");
+  if (body.talk != null && (room || !TALK_MODES.includes(body.talk))) return fail("Unknown voice mode.");
+  if (body.topic != null && (typeof body.topic !== "string" || body.topic.length > 200)) return fail("Invalid topic.");
   const rule = languageRule(body.language);
-  const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory), body.mood)}`;
+  const talk = body.talk ? `\n\n${talkBlock(body.talk, { questions: body.questions, topic: body.topic })}` : "";
+  const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory), body.mood)}${talk}`;
   const instructions = `${room ? ROOM_INSTRUCTIONS : INSTRUCTIONS}${tutor}${rule ? `\n${rule}` : ""}`;
 
   if (isDemo()) {
-    const answer = `${room ? "" : DEMO_LEADS[body.style] || ""}${demoAnswer(body.text, body.messages.at(-1).content)}`;
+    const answer = body.talk ? demoTalk(body.talk, body.text, body.messages, body.questions, body.topic)
+      : `${room ? "" : DEMO_LEADS[body.style] || ""}${demoAnswer(body.text, body.messages.at(-1).content)}`;
     return textStream(async (write) => {
       for (const piece of answer.match(/\S+\s*/g)) {
         write(piece);

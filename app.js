@@ -25,6 +25,7 @@ import * as sync from "./sync.js";
 import { buddy } from "./buddy.js";
 import * as tutor from "./tutor.js";
 import * as mood from "./mood.js";
+import { TalkTutor } from "./talk.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -1656,6 +1657,31 @@ $("tutor-mem").addEventListener("click", () => {
   if (!p.hidden) renderMemory();
 });
 addEventListener("storage", (e) => { if (e.key === tutor.KEY) renderTutor(); });
+
+/* The voice tutor: a spoken conversation with Amara (ask, explain it back, mock oral exam). */
+const talkTutor = new TalkTutor({
+  doc: () => state && { title: state.title, text: state.text, terms: (state.set?.summary?.key_terms || []).map((t) => t.term).filter(Boolean) },
+  send: (body, signal) => auth.authFetch("/api/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" }, signal,
+    body: JSON.stringify({ title: state.title, text: state.text, ...body }),
+  }),
+  params: () => ({ style: tutorMem().style, memory: tutor.forPrompt(tutorMem()), ...(mood.todayMood() ? { mood: mood.todayMood() } : {}), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
+  setStyle: (id) => setStyle(id),
+  weak: () => tutor.forPrompt(tutorMem()).map((x) => x.topic),
+  authError: (body) => handleAuthError(body),
+  onNote: (n) => remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : tutor.addWin(d, n.topic)))?.topic || "",
+  async transcribe(blob) {
+    const audio = await voice.toWavBase64(blob).catch(() => { throw new Error("That recording couldn't be read. Please try again."); });
+    const res = await auth.authFetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav" }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (handleAuthError(body)) throw new Error("Please sign in to talk with your tutor. It's free.");
+      throw new Error(body.error || "Something went wrong.");
+    }
+    return body.text || "";
+  },
+});
+$("tutor-talk").addEventListener("click", () => talkTutor.open());
 
 /* ---------------- chat ---------------- */
 const chat = {
