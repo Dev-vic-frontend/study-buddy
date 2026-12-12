@@ -1,42 +1,55 @@
-// Buddy: Study Buddy's study partner. An open book with reading glasses and a
-// bookmark-ribbon tail that lives in the corner of the app. It says hello, cheers
-// finished work, picks students up after a low score, gives gentle reminders and
-// marks milestones. Calm by design: one short message at a time, and one tap mutes it.
+// Buddy: Study Buddy's study partner. A small hovering robot with a glass screen
+// face and the Study Buddy book on its chest, living in the corner of the app. It says
+// hello, cheers finished work, picks students up after a low score, gives gentle
+// reminders and marks milestones. Calm by design: one short message at a time, one tap mutes it.
 
 const QUIET = "sb-buddy-quiet";
 const SEEN = "sb-buddy-seen"; // { day, welcomed, reminded, streakNudge }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const today = () => new Date().toLocaleDateString("en-CA");
 
-/** The character as SVG markup. Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind. */
-export function art() {
-  const ink = "#0d4a3f";
-  return `<svg class="bd-art" viewBox="0 0 120 132" aria-hidden="true" focusable="false">
-  <ellipse class="bd-shadow" cx="60" cy="125" rx="30" ry="4.5"/>
+/** The robot as SVG markup. Moods are CSS classes on a parent: m-wave, m-cheer, m-care, m-remind.
+    id: a short prefix that keeps its gradients separate when Buddy appears twice on a page. */
+export function art(id = "bd") {
+  const ink = "#0d4a3f", glow = "#8ff5d2";
+  return `<svg class="bd-art" viewBox="0 0 120 140" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="${id}-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f3efe2"/><stop offset="1" stop-color="#d9d2bb"/></linearGradient>
+    <linearGradient id="${id}-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".10"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
+    <linearGradient id="${id}-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14594c"/><stop offset="1" stop-color="#041f1a"/></linearGradient>
+    <radialGradient id="${id}-pod" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#2a8a76"/><stop offset="1" stop-color="${ink}"/></radialGradient>
+    <radialGradient id="${id}-bulb" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff6c9"/><stop offset=".5" stop-color="#ffd75e"/><stop offset="1" stop-color="#e0a800"/></radialGradient>
+    <filter id="${id}-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <ellipse class="bd-shadow" cx="60" cy="134" rx="24" ry="3.6"/>
+  <ellipse class="bd-jet" cx="60" cy="129" rx="15" ry="2.6" fill="${glow}"/>
   <g class="bd-body">
-    <g class="bd-ribbon"><path d="M67 97h10v24l-5-5-5 5z" fill="#ffd75e" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/></g>
-    <path d="M60 30C47 21 30 18 12 20v76c18-2 35 1 48 10 13-9 30-12 48-10V20c-18-2-35 1-48 10z" fill="${ink}"/>
-    <path d="M58 31C46 24 31 22 17 23v67c14-1 29 2 41 9z" fill="#fffdf3" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M62 31c12-7 27-9 41-8v67c-14-1-29 2-41 9z" fill="#fffdf3" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M24 84c9-.6 18 .8 27 4.5M69 88.5c9-3.7 18-5.1 27-4.5" stroke="#e4dfc8" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <g class="bd-arm bd-arm-l"><path d="M15 64c-8-1-11-7-10-13" stroke="${ink}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="5" cy="50" r="4.2" fill="${ink}"/></g>
-    <g class="bd-arm bd-arm-r"><path d="M105 64c8-1 11-7 10-13" stroke="${ink}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="115" cy="50" r="4.2" fill="${ink}"/></g>
-    <g class="bd-face">
-      <path class="bd-brows" d="M32 41c4-3 9-4 14-3M74 38c5-1 10 0 14 3" stroke="${ink}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <circle cx="39" cy="55" r="10.5" fill="#fff" stroke="${ink}" stroke-width="2.4"/>
-      <circle cx="81" cy="55" r="10.5" fill="#fff" stroke="${ink}" stroke-width="2.4"/>
-      <path d="M49.5 53.5c7-4 14-4 21 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <g class="bd-eyes"><ellipse cx="40" cy="56" rx="3.3" ry="4.3" fill="#1d1c18"/><ellipse cx="80" cy="56" rx="3.3" ry="4.3" fill="#1d1c18"/><circle cx="41.3" cy="54.3" r="1.2" fill="#fff"/><circle cx="81.3" cy="54.3" r="1.2" fill="#fff"/></g>
-      <g class="bd-happy-eyes"><path d="M35 57c3-4 7-4 10 0M75 57c3-4 7-4 10 0" stroke="#1d1c18" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>
-      <circle cx="28" cy="71" r="5" fill="#ff7048" opacity=".3"/><circle cx="92" cy="71" r="5" fill="#ff7048" opacity=".3"/>
-      <path class="bd-mouth bd-m-smile" d="M52 71c5 5.5 11 5.5 16 0" stroke="#1d1c18" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <path class="bd-mouth bd-m-open" d="M50 69.5c6 11 14 11 20 0z" fill="#1d1c18" stroke="#1d1c18" stroke-width="2" stroke-linejoin="round"/>
-      <path class="bd-mouth bd-m-soft" d="M54 73c4 2.2 8 2.2 12 0" stroke="#1d1c18" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <ellipse class="bd-mouth bd-m-o" cx="60" cy="73" rx="3.6" ry="4.2" fill="#1d1c18"/>
+    <g class="bd-arm bd-arm-l"><path d="M33 93 22 110" stroke="${ink}" stroke-width="11" stroke-linecap="round"/><path d="M33 93 22 110" stroke="url(#${id}-shell)" stroke-width="6.5" stroke-linecap="round"/><circle cx="21" cy="111.5" r="6.5" fill="url(#${id}-pod)"/></g>
+    <g class="bd-arm bd-arm-r"><path d="M87 93 98 110" stroke="${ink}" stroke-width="11" stroke-linecap="round"/><path d="M87 93 98 110" stroke="url(#${id}-shell)" stroke-width="6.5" stroke-linecap="round"/><circle cx="99" cy="111.5" r="6.5" fill="url(#${id}-pod)"/></g>
+    <rect x="31" y="84" width="58" height="42" rx="19" fill="url(#${id}-shell)" stroke="${ink}" stroke-width="2.4"/>
+    <rect x="31" y="84" width="58" height="42" rx="19" fill="url(#${id}-side)"/>
+    <path d="M40 90c6-3 14-4 22-3" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9" fill="none"/>
+    <g transform="translate(49 94) scale(.34)"><rect width="64" height="64" rx="15" fill="${ink}"/><path d="M30 22.6C25.5 19.5 19.8 18.1 14 18.5v25.2c5.8-.4 11.5 1 16 4.1z" fill="#fbf8ea"/><path d="M34 22.6c4.5-3.1 10.2-4.5 16-4.1v25.2c-5.8-.4-11.5 1-16 4.1z" fill="#fbf8ea"/><path d="M40 20.3l7-1.5V32l-3.5-2.6L40 32z" fill="#ffd75e"/></g>
+    <rect x="51" y="78" width="18" height="9" rx="3" fill="#cfc8b0" stroke="${ink}" stroke-width="2"/>
+    <g class="bd-ribbon"><rect x="57.5" y="11" width="5" height="12" rx="2" fill="#cfc8b0" stroke="${ink}" stroke-width="2"/><circle class="bd-bulb" cx="60" cy="8.5" r="5.5" fill="url(#${id}-bulb)" stroke="${ink}" stroke-width="2"/></g>
+    <circle cx="19" cy="50" r="8" fill="url(#${id}-pod)" stroke="${ink}" stroke-width="2"/><circle cx="101" cy="50" r="8" fill="url(#${id}-pod)" stroke="${ink}" stroke-width="2"/>
+    <rect x="21" y="20" width="78" height="60" rx="25" fill="url(#${id}-shell)" stroke="${ink}" stroke-width="2.4"/>
+    <rect x="21" y="20" width="78" height="60" rx="25" fill="url(#${id}-side)"/>
+    <ellipse cx="42" cy="26.5" rx="13" ry="3.6" fill="#fff" opacity=".95" transform="rotate(-8 42 26.5)"/>
+    <rect x="30" y="31" width="60" height="39" rx="16" fill="url(#${id}-glass)" stroke="${ink}" stroke-width="2"/>
+    <path d="M35 39c2-4 6-5.5 12-5.5h14l-3 4H48c-6 0-9 1.5-13 5.5z" fill="#fff" opacity=".13"/>
+    <g class="bd-face" filter="url(#${id}-glow)">
+      <path class="bd-brows" d="M41.5 39.5l9.5-2.5M78.5 39.5L69 37" stroke="${glow}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <g class="bd-eyes"><rect x="41.5" y="41" width="9.5" height="14" rx="4.75" fill="${glow}"/><rect x="69" y="41" width="9.5" height="14" rx="4.75" fill="${glow}"/></g>
+      <g class="bd-happy-eyes"><path d="M41.5 50c3-6.5 6.5-6.5 9.5 0M69 50c3-6.5 6.5-6.5 9.5 0" stroke="${glow}" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+      <path class="bd-mouth bd-m-smile" d="M52 60c5 4.5 11 4.5 16 0" stroke="${glow}" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <path class="bd-mouth bd-m-open" d="M51 58.5c5 9 13 9 18 0z" fill="${glow}"/>
+      <path class="bd-mouth bd-m-soft" d="M54 61.5c4 2 8 2 12 0" stroke="${glow}" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <rect class="bd-mouth bd-m-o" x="57" y="58" width="6" height="6.5" rx="3" fill="${glow}"/>
     </g>
-    <g class="bd-spark"><path d="M14 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M104 6l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="96" cy="26" r="2.4"/></g>
-    <g class="bd-heart"><path d="M100 18c-2.5-4-9-2.5-8 2.5.6 3 4.4 5.6 8 8.2 3.6-2.6 7.4-5.2 8-8.2 1-5-5.5-6.5-8-2.5z" fill="#ff7048"/></g>
-    <g class="bd-clock"><circle cx="102" cy="16" r="9" fill="#fffdf3" stroke="${ink}" stroke-width="2.4"/><path d="M102 11v5l3 2.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>
+    <g class="bd-spark"><path d="M12 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M106 22l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="98" cy="8" r="2.4"/></g>
+    <g class="bd-heart"><path d="M102 14c-2.5-4-9-2.5-8 2.5.6 3 4.4 5.6 8 8.2 3.6-2.6 7.4-5.2 8-8.2 1-5-5.5-6.5-8-2.5z" fill="#ff7048" stroke="${ink}" stroke-width="1.6"/></g>
+    <g class="bd-clock"><circle cx="103" cy="14" r="9" fill="#fffdf3" stroke="${ink}" stroke-width="2.4"/><path d="M103 9v5l3 2.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>
   </g>
 </svg>`;
 }
@@ -69,7 +82,7 @@ class Buddy {
         <div class="bd-acts"></div>
         <button type="button" class="bd-quiet"></button>
       </div>
-      <button type="button" class="bd-btn" aria-label="Buddy, your study partner. Tap for a tip.">${art()}</button>`;
+      <button type="button" class="bd-btn" aria-label="Buddy, your study partner. Tap for a tip.">${art("bda")}</button>`;
     document.body.append(root);
     this.root = root;
     this.bubble = root.querySelector(".bd-bubble");

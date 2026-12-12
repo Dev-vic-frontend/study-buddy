@@ -549,7 +549,7 @@
 import { art } from "./buddy.js";
 const stage = document.querySelector("[data-buddy-art]");
 if (stage) {
-  stage.innerHTML = art();
+  stage.innerHTML = art("bdh");
   const tabs = [...document.querySelectorAll(".mb-moments button")];
   let at = 0, auto = true;
   const pick = (i) => {
