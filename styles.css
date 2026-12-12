@@ -2395,3 +2395,4 @@ span.rm-badge.ok { cursor: default; }
 }
 @media print { .talk { display: none !important; } }
 [data-theme="dark"] .talk-live:not([data-phase="listening"]):not([data-phase="speaking"]):not([data-phase="thinking"]) .talk-mic { background: #2a5a4f; border-color: #ffd75e; }
+.talk-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -6px 0 16px; }

@@ -4,7 +4,7 @@
 // gives gentle reminders and marks milestones. Calm by design: one short message at
 // a time, and one tap turns off her voice or her messages.
 
-import { fish, fetchVoice, playVoice } from "./amara-voice.js";
+import { fish, fetchVoice, getGender, pickDeviceVoice, playVoice, setGender } from "./amara-voice.js";
 
 export const NAME = "Amara";
 const VOICE = "sb-buddy-voice"; // "off" turns her voice off
@@ -89,7 +89,7 @@ class Buddy {
         <b class="bd-name">${NAME}</b>
         <p class="bd-text"></p>
         <div class="bd-acts"></div>
-        <div class="bd-foot"><button type="button" class="bd-listen">Listen</button><button type="button" class="bd-voice"></button><button type="button" class="bd-quiet"></button></div>
+        <div class="bd-foot"><button type="button" class="bd-listen">Listen</button><button type="button" class="bd-voice"></button><button type="button" class="bd-gender"></button><button type="button" class="bd-quiet"></button></div>
       </div>
       <button type="button" class="bd-btn" aria-label="${NAME}, your study mentor. Tap for a tip.">${art()}</button>`;
     document.body.append(root);
@@ -109,11 +109,17 @@ class Buddy {
       this.footer();
       if (this.voiceOn) this.speak("My voice is back on.", true); else this.stopVoice();
     });
+    root.querySelector(".bd-gender").addEventListener("click", () => {
+      setGender(getGender() === "male" ? "female" : "male");
+      this.footer();
+      this.speak(getGender() === "male" ? "Okay, I'll speak with a male voice now." : "Okay, I'll speak with a female voice now.", true);
+    });
     root.querySelector(".bd-quiet").addEventListener("click", () => {
       this.setQuiet(!this.quiet);
       if (this.quiet) this.stopVoice();
       this.say(this.quiet ? "Okay, I'll stay quiet. Tap me any time you want a tip." : "I'm back. I'll keep my messages short.", { mood: "wave", force: true, ms: 4000 });
     });
+    addEventListener("sb-voice-gender", () => this.footer()); // chosen elsewhere (the voice tutor)
     this.blink();
     if (this.early) { const [t, o] = this.early; this.early = null; setTimeout(() => this.say(t, o), 1400); }
   }
@@ -123,18 +129,15 @@ class Buddy {
   footer() {
     this.root.querySelector(".bd-quiet").textContent = this.quiet ? "Turn my messages back on" : `Mute ${NAME}`;
     this.root.querySelector(".bd-voice").textContent = this.voiceOn ? "Voice off" : "Voice on";
+    const g = this.root.querySelector(".bd-gender");
+    g.textContent = getGender() === "male" ? "Use female voice" : "Use male voice";
+    g.title = "Choose the voice you hear: female or male";
     this.root.querySelector(".bd-listen").hidden = !fish.on && !("speechSynthesis" in window);
   }
 
   /* ---------- her voice ---------- */
-  pickVoice() {
-    const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-    if (!all.length) return null;
-    const score = (v) => (/en-NG/i.test(v.lang) ? 8 : 0) + (/ezinne|natural|online/i.test(v.name) ? 3 : 0)
-      + (/female|ezinne|libby|sonia|jenny|aria|ava|samantha|zira|hazel|susan|serena|karen|moira|tessa|google uk english female/i.test(v.name) ? 4 : 0)
-      + (/^en-(GB|NG)/i.test(v.lang) ? 1 : 0) - (/male\b|david|mark|guy|ryan|george|daniel|fred|abeo/i.test(v.name) && !/female/i.test(v.name) ? 5 : 0);
-    return all.slice().sort((a, b) => score(b) - score(a))[0];
-  }
+  /** The device voice to use when Fish Audio isn't available: female or male, as the student chose. */
+  pickVoice() { return pickDeviceVoice(getGender()); }
   /** Speaks text in her voice. asked: the student pressed Listen, so speak even if her voice is off. */
   speak(text, asked = false) {
     if (!text || (!fish.on && !("speechSynthesis" in window))) return;
@@ -178,7 +181,7 @@ class Buddy {
     const u = new SpeechSynthesisUtterance(text);
     const v = this.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.rate = 0.98; u.pitch = 1.05;
+    u.rate = 0.98; u.pitch = getGender() === "male" ? 1 : 1.05;
     u.onstart = () => this.root.classList.add("speaking");
     u.onend = u.onerror = () => { if (this.utter === u) { this.utter = null; this.root.classList.remove("speaking"); } };
     this.utter = u;

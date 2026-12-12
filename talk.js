@@ -4,7 +4,7 @@
 // available), the tutor's answer streams from /api/chat, and each sentence is spoken as soon as it arrives.
 // Tap (or press Space) to interrupt her at any time; with "Talk over her" on, just start speaking.
 import { NAME, art, buddy } from "./buddy.js";
-import { fish, fetchVoice, playVoice } from "./amara-voice.js";
+import { fish, fetchVoice, getGender, playVoice, setGender } from "./amara-voice.js";
 import * as voice from "./voice.js";
 import { STYLES, readNotes } from "./tutor.js";
 import { isEcho, joinHeard, oralProgress, oralVerdict, readScore, takeSentences } from "./talk-core.js";
@@ -81,7 +81,7 @@ class Speaker {
     const u = new SpeechSynthesisUtterance(words);
     const v = buddy.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.rate = 0.98 * this.rate; u.pitch = 1.05;
+    u.rate = 0.98 * this.rate; u.pitch = getGender() === "male" ? 1 : 1.05;
     let moved = false, timer = 0;
     const go = () => { if (moved || gen !== this.gen) return; moved = true; clearTimeout(timer); this.next(); };
     u.onend = u.onerror = go;
@@ -201,6 +201,7 @@ export class TalkTutor {
         <p class="talk-lead">Speak, listen and think out loud, like sitting with your own teacher. How do you want to practise?</p>
         <div class="talk-modes" role="radiogroup" aria-label="Way to practise"></div>
         <div class="talk-setup"></div>
+        <div class="talk-voice"><span class="talk-field-l">Voice</span><div class="talk-chips" role="radiogroup" aria-label="Voice"></div></div>
         <button type="button" class="btn talk-start">Start talking</button>
         <p class="talk-note"></p>
       </section>
@@ -221,6 +222,7 @@ export class TalkTutor {
           <div class="talk-opts">
             <label><input type="checkbox" class="opt-hands"> Hands-free</label>
             <label class="opt-barge-l" title="Start speaking and she stops to listen. Works best with headphones."><input type="checkbox" class="opt-barge"> Talk over her</label>
+            <label>Voice <select class="opt-gender"><option value="female">Female</option><option value="male">Male</option></select></label>
             <label>Speed <select class="opt-rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select></label>
             <button type="button" class="talk-end">End session</button>
           </div>
@@ -264,6 +266,10 @@ export class TalkTutor {
     hands.addEventListener("change", () => setPref("sb-talk-hands", hands.checked ? "1" : "0"));
     barge.addEventListener("change", () => setPref("sb-talk-barge", barge.checked ? "1" : "0"));
     rate.addEventListener("change", () => setPref("sb-talk-rate", rate.value));
+    const gender = q(".opt-gender");
+    gender.value = getGender();
+    gender.addEventListener("change", () => setGender(gender.value)); // takes effect from her next sentence
+    addEventListener("sb-voice-gender", () => { gender.value = getGender(); });
   }
   get handsFree() { return pref("sb-talk-hands", "1") === "1"; }
   get bargeIn() { return canListen && pref("sb-talk-barge", "0") === "1"; }
@@ -295,6 +301,7 @@ export class TalkTutor {
       return b;
     }));
     this.renderSetup();
+    this.renderVoice();
     this.ui.note.textContent = !canTalk
       ? "This browser can't speak or listen. Open Study Buddy in Chrome or Edge to talk with your tutor."
       : canListen ? `Tip: ${NAME} listens until you pause. Tap the big button or press Space to interrupt her any time.`
@@ -331,6 +338,18 @@ export class TalkTutor {
       }));
       box.replaceChildren(el("span", { className: "talk-field-l", textContent: "How long?" }), chips);
     }
+  }
+
+  /** Female or male voice: the same choice as in Amara's messages. */
+  renderVoice() {
+    const box = this.dlg.querySelector(".talk-voice .talk-chips");
+    box.replaceChildren(...[["female", "Female"], ["male", "Male"]].map(([g, label]) => {
+      const c = el("button", { type: "button", textContent: label });
+      c.setAttribute("role", "radio");
+      c.setAttribute("aria-checked", String(getGender() === g));
+      c.addEventListener("click", () => { setGender(g); this.renderVoice(); });
+      return c;
+    }));
   }
 
   /* ---------- a session ---------- */

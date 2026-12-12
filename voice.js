@@ -1,6 +1,7 @@
 // Voice notes for the Ask tab: record a question (the AI writes down what was said and answers
 // in writing), and an optional "Listen" button that reads an answer aloud with the device's own voice.
 import { mathToWords } from "./math.js";
+import { getGender } from "./amara-voice.js";
 
 const W = typeof window !== "undefined" ? window : {};
 const synth = "speechSynthesis" in W ? W.speechSynthesis : null;
@@ -17,8 +18,9 @@ function pickVoice() {
   if (saved) return saved;
   let pool = all.filter((v) => v.lang?.toLowerCase().startsWith("en"));
   if (!pool.length) pool = all;
+  const sign = getGender() === "male" ? 1 : -1; // the voice the student chose: female or male
   const score = (v) =>
-    (MALE.test(v.name) ? 6 : 0) - (FEMALE.test(v.name) ? 6 : 0) + (/natural|neural|online/i.test(v.name) ? 3 : 0) +
+    sign * ((MALE.test(v.name) && !/female/i.test(v.name) ? 6 : 0) - (FEMALE.test(v.name) ? 6 : 0)) + (/natural|neural|online/i.test(v.name) ? 3 : 0) +
     (/^en-(GB|US|NG)/i.test(v.lang) ? 1 : 0) + (v.default ? 0.5 : 0);
   return [...pool].sort((a, b) => score(b) - score(a))[0];
 }

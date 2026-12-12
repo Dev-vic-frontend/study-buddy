@@ -236,7 +236,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   try { return JSON.parse(localStorage.getItem("sb-status")); } catch { return null; }
 }).then(async (s) => {
   if (!s) return;
-  useFish(s.voice === "fish", auth.authFetch); // Amara's real voice when Fish Audio is set up
+  useFish(s.voice === "fish" && (s.voices || true), auth.authFetch); // Amara's real voice when Fish Audio is set up
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
   version = s.version || null;

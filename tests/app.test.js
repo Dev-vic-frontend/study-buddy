@@ -1518,3 +1518,35 @@ test("Amara's voice: Fish Audio when it's set up, the device voice otherwise", a
     delete process.env.FISH_VOICE_ID;
   }
 });
+
+test("voice choice: students pick a female or male voice, from Fish Audio or the device", async () => {
+  const { POST } = await import("../api/transcribe.js");
+  const status = await import("../api/status.js");
+  process.env.FISH_API_KEY = "test-key";
+  process.env.FISH_VOICE_ID = "her-voice";
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); return new Response(new Uint8Array([1]), { status: 200 }); };
+  try {
+    assert.deepEqual((await status.GET().json()).voices, { female: true, male: false });
+    assert.equal((await POST(post({ speak: "Hi", gender: "male" }))).status, 501, "no male voice set up yet: the device's male voice is used");
+    assert.equal((await POST(post({ speak: "Hi", gender: "robot" }))).status, 400);
+    process.env.FISH_VOICE_ID_MALE = "his-voice";
+    assert.equal((await POST(post({ speak: "Hi", gender: "male" }))).status, 200);
+    assert.equal((await POST(post({ speak: "Hi" }))).status, 200);
+    assert.deepEqual(sent.map((b) => b.reference_id), ["his-voice", "her-voice"]);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY; delete process.env.FISH_VOICE_ID; delete process.env.FISH_VOICE_ID_MALE;
+  }
+  const { pickDeviceVoice } = await import("../amara-voice.js");
+  const list = [{ name: "Microsoft David", lang: "en-US" }, { name: "Microsoft Zira", lang: "en-US" }, { name: "Google UK English Female", lang: "en-GB" }, { name: "Google UK English Male", lang: "en-GB" }];
+  globalThis.speechSynthesis = { getVoices: () => list };
+  try {
+    assert.match(pickDeviceVoice("female").name, /Female|Zira/);
+    assert.match(pickDeviceVoice("male").name, /Male|David/);
+    assert.doesNotMatch(pickDeviceVoice("male").name, /Female/);
+  } finally {
+    delete globalThis.speechSynthesis;
+  }
+});

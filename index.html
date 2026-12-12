@@ -547,7 +547,7 @@
 <script type="module">
 // "Meet Amara": the mentor, her reactions you can tap through, and her voice.
 import { art, buddy } from "./buddy.js";
-import { playVoice } from "./amara-voice.js";
+import { getGender, playVoice } from "./amara-voice.js";
 const stage = document.querySelector("[data-buddy-art]");
 if (stage) {
   stage.innerHTML = art();
@@ -562,8 +562,8 @@ if (stage) {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     if (fishOk) {
       try {
-        const r = await fetch(`/api/transcribe?line=${at}`);
-        if (!r.ok) { if ([404, 501, 402].includes(r.status)) fishOk = false; throw new Error(); }
+        const r = await fetch(`/api/transcribe?line=${at}&v=${getGender()}`);
+        if (!r.ok) { if ([404, 402].includes(r.status)) fishOk = false; throw new Error(); }
         const url = URL.createObjectURL(await r.blob());
         if (mine !== ask) return URL.revokeObjectURL(url);
         stage.classList.remove("speaking");
@@ -575,7 +575,7 @@ if (stage) {
     const u = new SpeechSynthesisUtterance(text());
     const v = buddy.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 0.98; u.pitch = 1.05;
+    u.rate = 0.98; u.pitch = getGender() === "male" ? 1 : 1.05;
     u.onstart = () => stage.classList.add("speaking");
     u.onend = u.onerror = () => stage.classList.remove("speaking");
     speechSynthesis.speak(u);
