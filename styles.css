@@ -2396,3 +2396,16 @@ span.rm-badge.ok { cursor: default; }
 @media print { .talk { display: none !important; } }
 [data-theme="dark"] .talk-live:not([data-phase="listening"]):not([data-phase="speaking"]):not([data-phase="thinking"]) .talk-mic { background: #2a5a4f; border-color: #ffd75e; }
 .talk-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -6px 0 16px; }
+
+/* mentors as photos: a glowing ring and sound bars while they talk */
+.bd-photo .bd-ring { opacity: 0; transition: opacity .2s; }
+.bd-photo .bd-wave { opacity: 0; transition: opacity .2s; }
+.speaking .bd-photo .bd-ring { opacity: 1; transform-box: view-box; transform-origin: 70px 74px; animation: bdHalo 1.1s ease-in-out infinite; }
+.speaking .bd-photo .bd-wave { opacity: 1; }
+.bd-photo .bd-bar { transform-box: fill-box; transform-origin: center; transform: scaleY(.35); }
+.speaking .bd-photo .bd-bar { animation: bdBar .5s ease-in-out infinite alternate; }
+@keyframes bdHalo { 0%, 100% { transform: scale(1); opacity: .95; } 50% { transform: scale(1.025); opacity: .55; } }
+@keyframes bdBar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.talk-face.m-listen .bd-photo .bd-head { transform: rotate(-3deg); }
+.talk-face { background: none; }
+@media (prefers-reduced-motion: reduce) { .speaking .bd-photo .bd-ring, .speaking .bd-photo .bd-bar { animation: none; } .speaking .bd-photo .bd-bar { transform: scaleY(.8); } }
