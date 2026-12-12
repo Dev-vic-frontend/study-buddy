@@ -1,4 +1,6 @@
 // POST /api/chat  { title, text, messages: [{role, content}] }  ->  streamed plain text (Markdown)
+//   optional: style ("patient" | "friend" | "examiner" | "professor" | "simplifier") and
+//   memory: [{ topic, course, misses, wins, days }], the student's past difficulties.
 // POST /api/chat  { mode: "room", title: "UNILAG · CSC 201", text: recent class chat, messages }
 //   -> the tutor's answer to a question asked with @StudyBuddy in a class chat room.
 import {
@@ -9,6 +11,7 @@ import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { demoAnswer, quickAnswer } from "./_demo.js";
 import { LANGUAGES, languageRule } from "./_summary.js";
+import { DEMO_LEADS, STYLES, cleanMemory, tutorBlock } from "./_tutor.js";
 
 export const config = { maxDuration: 300 };
 
@@ -82,11 +85,14 @@ export async function POST(request) {
   if (problem) return fail(problem);
   if (room) body.text = `Recent messages in the class chat (oldest first):\n${body.text.trim() || "(no messages yet)"}`;
   if (body.language != null && body.language !== "english" && !LANGUAGES[body.language]) return fail("Unknown language.");
+  if (body.style != null && !Object.hasOwn(STYLES, body.style)) return fail("Unknown teaching style.");
+  if (body.memory != null && !Array.isArray(body.memory)) return fail("Invalid request.");
   const rule = languageRule(body.language);
-  const instructions = `${room ? ROOM_INSTRUCTIONS : INSTRUCTIONS}${rule ? `\n${rule}` : ""}`;
+  const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory))}`;
+  const instructions = `${room ? ROOM_INSTRUCTIONS : INSTRUCTIONS}${tutor}${rule ? `\n${rule}` : ""}`;
 
   if (isDemo()) {
-    const answer = demoAnswer(body.text, body.messages.at(-1).content);
+    const answer = `${room ? "" : DEMO_LEADS[body.style] || ""}${demoAnswer(body.text, body.messages.at(-1).content)}`;
     return textStream(async (write) => {
       for (const piece of answer.match(/\S+\s*/g)) {
         write(piece);

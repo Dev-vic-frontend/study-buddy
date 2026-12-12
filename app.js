@@ -7,7 +7,7 @@ import { VideoLesson } from "./video.js";
 import * as voice from "./voice.js";
 import * as scan from "./scan.js";
 import * as srs from "./srs.js";
-import { ExamMode } from "./exam.js";
+import { ExamMode, scoreOf } from "./exam.js";
 import * as pdf from "./pdf.js";
 import * as plans from "./plan.js";
 import { PastPapers } from "./past.js";
@@ -23,6 +23,7 @@ import { RoomsPage, normCode } from "./rooms.js";
 import { shareChallenge, ChallengePage } from "./challenge.js";
 import * as sync from "./sync.js";
 import { buddy } from "./buddy.js";
+import * as tutor from "./tutor.js";
 
 const MAX_CHARS = 400_000; // matches the server limit (~100k tokens)
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -1502,6 +1503,7 @@ const quiz = {
     }
     if (pct >= 80) confetti();
     buddy.result(pct, { kind: "quiz", wrong: this.qs.filter((q, k) => this.picks[k] !== q.answer_index).length });
+    remember((d) => this.qs.forEach((q, k) => (this.picks[k] === q.answer_index ? tutor.addWin(d, quizTopic(q)) : tutor.addMiss(d, quizTopic(q), state.title))));
     const msg = pct >= 80 ? "Excellent! You really know this." : pct >= 50 ? "Good effort! Review the ones you missed." : "Keep going! Try the flashcards, then retake the quiz.";
     const wrong = this.qs.filter((q, k) => this.picks[k] !== q.answer_index);
     const retake = el("button", { className: wrong.length ? "btn btn-ghost" : "btn", type: "button", textContent: "Retake full quiz" });
@@ -1558,6 +1560,11 @@ const exam = new ExamMode($("exam"), {
     if (state.best == null || attempt.score > state.best) state.best = attempt.score;
     planTick("exam");
     buddy.result(attempt.score, { kind: "exam" });
+    remember((d) => {
+      const lost = new Map();
+      attempt.qs.forEach((q, i) => { if (q.topic) lost.set(q.topic, Math.max(lost.get(q.topic) || 0, 1 - scoreOf(q, attempt.answers[i], attempt.marks?.[i]))); });
+      for (const [t, l] of lost) if (l >= 0.5) tutor.addMiss(d, t, state.title); else if (l === 0) tutor.addWin(d, t);
+    });
     save();
     renderProgress();
     renderAccount();
@@ -1567,6 +1574,87 @@ document.addEventListener("keydown", (e) => {
   if (!$("p-exam").hidden && !$("view-study").hidden) exam.key(e);
 });
 
+/* ---------------- the personal tutor: teaching style and memory ---------------- */
+function tutorMem() { return tutor.load(); }
+/** Changes the tutor's memory and saves it (which also syncs it). Returns what fn returned. */
+function remember(fn) {
+  const d = tutor.load();
+  const out = fn(d);
+  tutor.save(d);
+  renderTutor();
+  return out;
+}
+function quizTopic(q) {
+  const t = q.question.replace(/\s+/g, " ").trim();
+  return t.length <= 110 ? t : `${t.slice(0, 106).replace(/\s+\S*$/, "")}…`;
+}
+function renderTutor() {
+  const d = tutorMem();
+  const style = tutor.STYLES.find((x) => x.id === d.style);
+  $("tutor-styles").replaceChildren(...tutor.STYLES.map((x) => {
+    const b = el("button", { type: "button", role: "radio", className: "tutor-style", textContent: x.name, title: x.line });
+    b.setAttribute("aria-checked", String(x.id === d.style));
+    b.addEventListener("click", () => setStyle(x.id));
+    return b;
+  }));
+  $("tutor-line").textContent = style.line;
+  $("chat-hello").textContent = style.hello;
+  const active = tutor.forPrompt(d);
+  $("tutor-mem").textContent = active.length ? `What I remember (${active.length})` : "What I remember";
+  const tips = [...style.suggest];
+  if (active.length) tips[2] = active[0].topic.length > 60 ? "Help me with what I got wrong last time" : `Help me with ${active[0].topic}`;
+  $("suggest").replaceChildren(...tips.map((t) => el("button", { type: "button", textContent: t })));
+  if (!$("tutor-mem-panel").hidden) renderMemory();
+}
+function setStyle(id) {
+  if (id === tutorMem().style) return;
+  remember((d) => { d.style = id; });
+  const name = tutor.STYLES.find((x) => x.id === id).name;
+  if (state.chat.length) {
+    $("msgs").append(el("p", { className: "tutor-switch", textContent: `Now teaching as: ${name}` }));
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  }
+}
+function renderMemory() {
+  const d = tutorMem();
+  const now = Date.now();
+  const ago = (t) => { const n = Math.floor((now - t) / 86400000); return n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`; };
+  const row = (it) => {
+    const forget = el("button", { type: "button", className: "tm-forget", textContent: "Forget" });
+    forget.setAttribute("aria-label", `Forget ${it.topic}`);
+    forget.addEventListener("click", () => remember((m) => tutor.forget(m, it.topic)));
+    const practise = el("button", { type: "button", className: "tm-go", textContent: "Practise" });
+    practise.addEventListener("click", () => {
+      $("tutor-mem-panel").hidden = true;
+      $("tutor-mem").setAttribute("aria-expanded", "false");
+      chat.send(`Help me with this. I found it hard before: ${it.topic}`);
+    });
+    return el("li", {},
+      el("div", { className: "tm-topic" }, el("b", { textContent: it.topic }),
+        el("span", { textContent: `${it.course ? it.course + " · " : ""}found hard ${it.misses}×${it.wins ? `, right ${it.wins}×` : ""} · ${ago(it.last)}` })),
+      tutor.overcome(it) ? el("span", { className: "tm-done", textContent: "Got it now" }) : practise, forget);
+  };
+  const working = d.items.filter((x) => !tutor.overcome(x)), done = d.items.filter(tutor.overcome);
+  const kids = [el("p", { className: "tm-lead", textContent: d.items.length
+    ? "I learn from your quizzes, exams and our chats. I go slower on these topics and bring them back now and then."
+    : "Nothing yet. When you miss quiz or exam questions, or tell me something is confusing, I'll remember it here and adapt how I teach you." })];
+  if (working.length) kids.push(el("h4", { textContent: "Still working on" }), el("ul", { className: "tm-list" }, ...working.map(row)));
+  if (done.length) kids.push(el("h4", { textContent: "You've overcome" }), el("ul", { className: "tm-list" }, ...done.map(row)));
+  if (d.items.length) {
+    const all = el("button", { type: "button", className: "tm-forget tm-all", textContent: "Forget everything" });
+    all.addEventListener("click", () => { if (confirm("Forget everything the tutor remembers about you?")) remember((m) => { m.items = []; }); });
+    kids.push(all);
+  }
+  $("tutor-mem-panel").replaceChildren(...kids);
+}
+$("tutor-mem").addEventListener("click", () => {
+  const p = $("tutor-mem-panel");
+  p.hidden = !p.hidden;
+  $("tutor-mem").setAttribute("aria-expanded", String(!p.hidden));
+  if (!p.hidden) renderMemory();
+});
+addEventListener("storage", (e) => { if (e.key === tutor.KEY) renderTutor(); });
+
 /* ---------------- chat ---------------- */
 const chat = {
   busy: false,
@@ -1574,6 +1662,7 @@ const chat = {
     $("msgs").replaceChildren($("chat-empty"));
     $("chat-empty").hidden = state.chat.length > 0;
     $("suggest").hidden = state.chat.length > 0;
+    renderTutor();
     for (const m of state.chat) {
       const b = m.voice ? this.voiceBubble(null, m.seconds, m.content) : this.bubble(m.role, m.content);
       if (m.role !== "user") this.listenButton(b, m.content);
@@ -1645,7 +1734,7 @@ const chat = {
       const res = await auth.authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
+        body: JSON.stringify({ title: state.title, text: state.text, messages: state.chat.slice(-40), style: tutorMem().style, memory: tutor.forPrompt(tutorMem()), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -1658,9 +1747,13 @@ const chat = {
         const { value, done } = await reader.read();
         if (done) break;
         answer += decoder.decode(value, { stream: true });
-        bot.innerHTML = renderMarkdown(answer);
+        bot.innerHTML = renderMarkdown(tutor.readNotes(answer).text);
         $("msgs").scrollTop = $("msgs").scrollHeight;
       }
+      const read = tutor.readNotes(answer);
+      answer = read.text;
+      bot.innerHTML = renderMarkdown(answer);
+      this.notes = read.notes;
     } catch (err) {
       answer = `⚠️ ${err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message}`;
       bot.innerHTML = renderMarkdown(answer);
@@ -1675,6 +1768,11 @@ const chat = {
     bot.classList.remove("typing");
     state.chat.push({ role: "assistant", content: answer || "…" });
     this.listenButton(bot, answer);
+    for (const n of this.notes || []) {
+      const it = remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : tutor.addWin(d, n.topic)));
+      if (it) bot.append(el("p", { className: "tutor-noted", textContent: n.kind === "difficulty" ? `Noted for next time: ${it.topic}` : `Nice, you've got ${it.topic} now.` }));
+    }
+    this.notes = null;
     save();
     renderAccount();
     this.busy = false;

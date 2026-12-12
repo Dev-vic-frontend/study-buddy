@@ -222,7 +222,7 @@
       <button class="tab" role="tab" id="tab-exam" aria-controls="p-exam" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📝</span><span>Exam</span></button>
       <button class="tab" role="tab" id="tab-past" aria-label="Past questions" aria-controls="p-past" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📄</span><span>Past Qs</span></button>
       <button class="tab" role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📅</span><span>Plan</span></button>
-      <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">💬</span><span>Ask</span></button>
+      <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">💬</span><span>Tutor</span></button>
     </div>
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
@@ -278,10 +278,19 @@
 
     <div class="panel" id="p-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
       <div class="card chat">
+        <div class="tutor-bar">
+          <div class="tutor-head">
+            <span class="tutor-label" id="tutor-label">How should I teach you?</span>
+            <button type="button" class="tutor-mem" id="tutor-mem" aria-expanded="false" aria-controls="tutor-mem-panel">What I remember</button>
+          </div>
+          <div class="tutor-styles" id="tutor-styles" role="radiogroup" aria-labelledby="tutor-label"></div>
+          <p class="tutor-line" id="tutor-line"></p>
+          <div class="tutor-mem-panel" id="tutor-mem-panel" hidden></div>
+        </div>
         <div class="msgs" id="msgs" aria-live="polite">
           <div class="empty-chat" id="chat-empty">
             <div class="big" aria-hidden="true">🎓</div>
-            <p><strong>Ask anything about your document.</strong><br>I'll explain it simply, give examples, or quiz you.<br><span class="voice-tip">🎤 Or tap the mic and send me a voice note. I'll reply in writing.</span></p>
+            <p><strong>Your personal tutor</strong><br><span id="chat-hello">Ask me anything about your document.</span><br><span class="voice-tip">🎤 Or tap the mic and send me a voice note. I'll reply in writing.</span></p>
           </div>
         </div>
         <div class="chat-lang">
