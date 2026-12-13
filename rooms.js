@@ -350,7 +350,7 @@ export class RoomsPage {
     this.battleBar = el("div", { className: "bt-live", hidden: true });
     this.matBox = el("div", { className: "rm-mats", hidden: true });
     this.root.replaceChildren(el("div", { className: "rm-room-head" }, back,
-      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: x.room ? `Students preparing for ${code} all over Nigeria` : `${this.s.school} · everyone at your school taking ${code}` }))),
+      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: x.room ? `Students preparing for ${code} everywhere` : `${this.s.school} · everyone at your school taking ${code}` }))),
     el("div", { className: "rm-tools-row" }, predBtn, battleBtn, lectBtn),
     this.predBox,
     this.battleBar,

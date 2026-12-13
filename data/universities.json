@@ -1,0 +1,1150 @@
+{
+ "about": "Well-known universities in each country, to pick from on the CGPA page (any other name can be typed in). Nigeria's list is in ccmas.json. scale: the grading scale most universities there use; students can change it.",
+ "countries": {
+  "ng": {
+   "name": "Nigeria",
+   "scale": "5"
+  },
+  "gh": {
+   "name": "Ghana",
+   "scale": "half4",
+   "universities": [
+    [
+     "University of Ghana",
+     "UG"
+    ],
+    [
+     "Kwame Nkrumah University of Science and Technology",
+     "KNUST"
+    ],
+    [
+     "University of Cape Coast",
+     "UCC"
+    ],
+    [
+     "University of Education, Winneba",
+     "UEW"
+    ],
+    [
+     "University for Development Studies",
+     "UDS"
+    ],
+    [
+     "Ghana Institute of Management and Public Administration",
+     "GIMPA"
+    ],
+    [
+     "Ashesi University",
+     ""
+    ],
+    [
+     "University of Mines and Technology",
+     "UMaT"
+    ],
+    [
+     "University of Health and Allied Sciences",
+     "UHAS"
+    ],
+    [
+     "University of Energy and Natural Resources",
+     "UENR"
+    ],
+    [
+     "Accra Technical University",
+     "ATU"
+    ],
+    [
+     "Central University",
+     ""
+    ],
+    [
+     "Valley View University",
+     "VVU"
+    ],
+    [
+     "Academic City University",
+     ""
+    ]
+   ]
+  },
+  "ke": {
+   "name": "Kenya",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Nairobi",
+     "UoN"
+    ],
+    [
+     "Kenyatta University",
+     "KU"
+    ],
+    [
+     "Moi University",
+     ""
+    ],
+    [
+     "Jomo Kenyatta University of Agriculture and Technology",
+     "JKUAT"
+    ],
+    [
+     "Egerton University",
+     ""
+    ],
+    [
+     "Maseno University",
+     ""
+    ],
+    [
+     "Strathmore University",
+     ""
+    ],
+    [
+     "United States International University Africa",
+     "USIU-Africa"
+    ],
+    [
+     "Technical University of Kenya",
+     "TU-K"
+    ],
+    [
+     "Dedan Kimathi University of Technology",
+     "DeKUT"
+    ],
+    [
+     "Mount Kenya University",
+     "MKU"
+    ],
+    [
+     "Daystar University",
+     ""
+    ],
+    [
+     "Masinde Muliro University of Science and Technology",
+     "MMUST"
+    ]
+   ]
+  },
+  "ug": {
+   "name": "Uganda",
+   "scale": "ug5",
+   "universities": [
+    [
+     "Makerere University",
+     ""
+    ],
+    [
+     "Kyambogo University",
+     ""
+    ],
+    [
+     "Mbarara University of Science and Technology",
+     "MUST"
+    ],
+    [
+     "Uganda Christian University",
+     "UCU"
+    ],
+    [
+     "Gulu University",
+     ""
+    ],
+    [
+     "Busitema University",
+     ""
+    ],
+    [
+     "Uganda Martyrs University",
+     "UMU"
+    ],
+    [
+     "Kampala International University",
+     "KIU"
+    ],
+    [
+     "Islamic University in Uganda",
+     "IUIU"
+    ]
+   ]
+  },
+  "tz": {
+   "name": "Tanzania",
+   "scale": "tz5",
+   "universities": [
+    [
+     "University of Dar es Salaam",
+     "UDSM"
+    ],
+    [
+     "Sokoine University of Agriculture",
+     "SUA"
+    ],
+    [
+     "University of Dodoma",
+     "UDOM"
+    ],
+    [
+     "Muhimbili University of Health and Allied Sciences",
+     "MUHAS"
+    ],
+    [
+     "Ardhi University",
+     "ARU"
+    ],
+    [
+     "Nelson Mandela African Institution of Science and Technology",
+     "NM-AIST"
+    ],
+    [
+     "Mzumbe University",
+     ""
+    ],
+    [
+     "St. Augustine University of Tanzania",
+     "SAUT"
+    ]
+   ]
+  },
+  "rw": {
+   "name": "Rwanda",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Rwanda",
+     "UR"
+    ],
+    [
+     "Carnegie Mellon University Africa",
+     "CMU-Africa"
+    ],
+    [
+     "African Leadership University",
+     "ALU"
+    ],
+    [
+     "University of Kigali",
+     "UoK"
+    ]
+   ]
+  },
+  "et": {
+   "name": "Ethiopia",
+   "scale": "us4",
+   "universities": [
+    [
+     "Addis Ababa University",
+     "AAU"
+    ],
+    [
+     "Bahir Dar University",
+     "BDU"
+    ],
+    [
+     "Jimma University",
+     ""
+    ],
+    [
+     "Mekelle University",
+     ""
+    ],
+    [
+     "Hawassa University",
+     ""
+    ],
+    [
+     "Haramaya University",
+     ""
+    ],
+    [
+     "Adama Science and Technology University",
+     "ASTU"
+    ]
+   ]
+  },
+  "za": {
+   "name": "South Africa",
+   "scale": "pct-za",
+   "universities": [
+    [
+     "University of Cape Town",
+     "UCT"
+    ],
+    [
+     "University of the Witwatersrand",
+     "Wits"
+    ],
+    [
+     "Stellenbosch University",
+     ""
+    ],
+    [
+     "University of Pretoria",
+     "UP"
+    ],
+    [
+     "University of Johannesburg",
+     "UJ"
+    ],
+    [
+     "University of KwaZulu-Natal",
+     "UKZN"
+    ],
+    [
+     "Rhodes University",
+     ""
+    ],
+    [
+     "North-West University",
+     "NWU"
+    ],
+    [
+     "University of the Western Cape",
+     "UWC"
+    ],
+    [
+     "University of South Africa",
+     "UNISA"
+    ],
+    [
+     "Nelson Mandela University",
+     ""
+    ],
+    [
+     "University of the Free State",
+     "UFS"
+    ],
+    [
+     "Cape Peninsula University of Technology",
+     "CPUT"
+    ],
+    [
+     "Tshwane University of Technology",
+     "TUT"
+    ],
+    [
+     "Durban University of Technology",
+     "DUT"
+    ]
+   ]
+  },
+  "zw": {
+   "name": "Zimbabwe",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Zimbabwe",
+     "UZ"
+    ],
+    [
+     "National University of Science and Technology",
+     "NUST"
+    ],
+    [
+     "Midlands State University",
+     "MSU"
+    ],
+    [
+     "Africa University",
+     "AU"
+    ],
+    [
+     "Chinhoyi University of Technology",
+     "CUT"
+    ],
+    [
+     "Great Zimbabwe University",
+     "GZU"
+    ]
+   ]
+  },
+  "zm": {
+   "name": "Zambia",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Zambia",
+     "UNZA"
+    ],
+    [
+     "Copperbelt University",
+     "CBU"
+    ],
+    [
+     "Mulungushi University",
+     ""
+    ]
+   ]
+  },
+  "cm": {
+   "name": "Cameroon",
+   "scale": "us4",
+   "universities": [
+    [
+     "University of Buea",
+     "UB"
+    ],
+    [
+     "University of Yaoundé I",
+     ""
+    ],
+    [
+     "University of Douala",
+     ""
+    ],
+    [
+     "University of Bamenda",
+     "UBa"
+    ]
+   ]
+  },
+  "eg": {
+   "name": "Egypt",
+   "scale": "us4",
+   "universities": [
+    [
+     "Cairo University",
+     ""
+    ],
+    [
+     "Ain Shams University",
+     ""
+    ],
+    [
+     "Alexandria University",
+     ""
+    ],
+    [
+     "American University in Cairo",
+     "AUC"
+    ]
+   ]
+  },
+  "uk": {
+   "name": "United Kingdom",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Oxford",
+     "Oxford"
+    ],
+    [
+     "University of Cambridge",
+     "Cambridge"
+    ],
+    [
+     "Imperial College London",
+     "Imperial"
+    ],
+    [
+     "University College London",
+     "UCL"
+    ],
+    [
+     "London School of Economics and Political Science",
+     "LSE"
+    ],
+    [
+     "King's College London",
+     "KCL"
+    ],
+    [
+     "Queen Mary University of London",
+     "QMUL"
+    ],
+    [
+     "University of Edinburgh",
+     ""
+    ],
+    [
+     "University of Manchester",
+     ""
+    ],
+    [
+     "University of Bristol",
+     ""
+    ],
+    [
+     "University of Warwick",
+     ""
+    ],
+    [
+     "University of Glasgow",
+     ""
+    ],
+    [
+     "University of Birmingham",
+     ""
+    ],
+    [
+     "University of Leeds",
+     ""
+    ],
+    [
+     "University of Sheffield",
+     ""
+    ],
+    [
+     "University of Nottingham",
+     ""
+    ],
+    [
+     "University of Southampton",
+     ""
+    ],
+    [
+     "Durham University",
+     ""
+    ],
+    [
+     "University of Liverpool",
+     ""
+    ],
+    [
+     "Newcastle University",
+     ""
+    ],
+    [
+     "Cardiff University",
+     ""
+    ],
+    [
+     "University of Aberdeen",
+     ""
+    ],
+    [
+     "University of St Andrews",
+     ""
+    ],
+    [
+     "Lancaster University",
+     ""
+    ],
+    [
+     "University of Exeter",
+     ""
+    ],
+    [
+     "University of York",
+     ""
+    ],
+    [
+     "Coventry University",
+     ""
+    ],
+    [
+     "University of Hertfordshire",
+     "UH"
+    ],
+    [
+     "Teesside University",
+     ""
+    ],
+    [
+     "University of East London",
+     "UEL"
+    ],
+    [
+     "De Montfort University",
+     "DMU"
+    ],
+    [
+     "University of Bradford",
+     ""
+    ],
+    [
+     "Ulster University",
+     ""
+    ],
+    [
+     "Queen's University Belfast",
+     "QUB"
+    ]
+   ]
+  },
+  "ie": {
+   "name": "Ireland",
+   "scale": "pct",
+   "universities": [
+    [
+     "Trinity College Dublin",
+     "TCD"
+    ],
+    [
+     "University College Dublin",
+     "UCD"
+    ],
+    [
+     "University College Cork",
+     "UCC"
+    ],
+    [
+     "University of Galway",
+     ""
+    ],
+    [
+     "Dublin City University",
+     "DCU"
+    ],
+    [
+     "University of Limerick",
+     "UL"
+    ],
+    [
+     "Maynooth University",
+     ""
+    ]
+   ]
+  },
+  "us": {
+   "name": "United States",
+   "scale": "us4",
+   "universities": [
+    [
+     "Harvard University",
+     ""
+    ],
+    [
+     "Massachusetts Institute of Technology",
+     "MIT"
+    ],
+    [
+     "Stanford University",
+     ""
+    ],
+    [
+     "Yale University",
+     ""
+    ],
+    [
+     "Princeton University",
+     ""
+    ],
+    [
+     "Columbia University",
+     ""
+    ],
+    [
+     "University of Pennsylvania",
+     "UPenn"
+    ],
+    [
+     "University of Chicago",
+     "UChicago"
+    ],
+    [
+     "California Institute of Technology",
+     "Caltech"
+    ],
+    [
+     "Johns Hopkins University",
+     "JHU"
+    ],
+    [
+     "Duke University",
+     ""
+    ],
+    [
+     "Northwestern University",
+     ""
+    ],
+    [
+     "Cornell University",
+     ""
+    ],
+    [
+     "Brown University",
+     ""
+    ],
+    [
+     "University of California, Berkeley",
+     "UC Berkeley"
+    ],
+    [
+     "University of California, Los Angeles",
+     "UCLA"
+    ],
+    [
+     "University of Michigan",
+     ""
+    ],
+    [
+     "New York University",
+     "NYU"
+    ],
+    [
+     "Georgia Institute of Technology",
+     "Georgia Tech"
+    ],
+    [
+     "University of Texas at Austin",
+     "UT Austin"
+    ],
+    [
+     "University of Washington",
+     "UW"
+    ],
+    [
+     "University of Illinois Urbana-Champaign",
+     "UIUC"
+    ],
+    [
+     "Carnegie Mellon University",
+     "CMU"
+    ],
+    [
+     "Boston University",
+     "BU"
+    ],
+    [
+     "Howard University",
+     ""
+    ],
+    [
+     "Purdue University",
+     ""
+    ],
+    [
+     "Pennsylvania State University",
+     "Penn State"
+    ],
+    [
+     "Ohio State University",
+     "OSU"
+    ],
+    [
+     "Arizona State University",
+     "ASU"
+    ],
+    [
+     "University of Houston",
+     "UH"
+    ],
+    [
+     "Texas A&M University",
+     "TAMU"
+    ],
+    [
+     "University of Maryland",
+     "UMD"
+    ],
+    [
+     "Rutgers University",
+     ""
+    ],
+    [
+     "University of Florida",
+     "UF"
+    ]
+   ]
+  },
+  "ca": {
+   "name": "Canada",
+   "scale": "us4",
+   "universities": [
+    [
+     "University of Toronto",
+     "U of T"
+    ],
+    [
+     "University of British Columbia",
+     "UBC"
+    ],
+    [
+     "McGill University",
+     ""
+    ],
+    [
+     "University of Waterloo",
+     ""
+    ],
+    [
+     "McMaster University",
+     ""
+    ],
+    [
+     "University of Alberta",
+     ""
+    ],
+    [
+     "Western University",
+     ""
+    ],
+    [
+     "Queen's University",
+     ""
+    ],
+    [
+     "University of Ottawa",
+     "uOttawa"
+    ],
+    [
+     "University of Calgary",
+     ""
+    ],
+    [
+     "York University",
+     ""
+    ],
+    [
+     "Concordia University",
+     ""
+    ],
+    [
+     "Dalhousie University",
+     ""
+    ],
+    [
+     "Simon Fraser University",
+     "SFU"
+    ],
+    [
+     "University of Manitoba",
+     ""
+    ],
+    [
+     "University of Saskatchewan",
+     ""
+    ]
+   ]
+  },
+  "in": {
+   "name": "India",
+   "scale": "in10",
+   "universities": [
+    [
+     "Indian Institute of Technology Bombay",
+     "IIT Bombay"
+    ],
+    [
+     "Indian Institute of Technology Delhi",
+     "IIT Delhi"
+    ],
+    [
+     "Indian Institute of Technology Madras",
+     "IIT Madras"
+    ],
+    [
+     "Indian Institute of Technology Kanpur",
+     "IIT Kanpur"
+    ],
+    [
+     "Indian Institute of Technology Kharagpur",
+     "IIT Kharagpur"
+    ],
+    [
+     "Indian Institute of Science",
+     "IISc"
+    ],
+    [
+     "National Institute of Technology Tiruchirappalli",
+     "NIT Trichy"
+    ],
+    [
+     "University of Delhi",
+     "DU"
+    ],
+    [
+     "Jawaharlal Nehru University",
+     "JNU"
+    ],
+    [
+     "Banaras Hindu University",
+     "BHU"
+    ],
+    [
+     "Jadavpur University",
+     ""
+    ],
+    [
+     "Anna University",
+     ""
+    ],
+    [
+     "University of Mumbai",
+     ""
+    ],
+    [
+     "University of Hyderabad",
+     ""
+    ],
+    [
+     "Savitribai Phule Pune University",
+     "SPPU"
+    ],
+    [
+     "Birla Institute of Technology and Science, Pilani",
+     "BITS Pilani"
+    ],
+    [
+     "Vellore Institute of Technology",
+     "VIT"
+    ],
+    [
+     "Manipal Academy of Higher Education",
+     "MAHE"
+    ],
+    [
+     "SRM Institute of Science and Technology",
+     "SRM"
+    ],
+    [
+     "Amity University",
+     ""
+    ],
+    [
+     "Christ University",
+     ""
+    ],
+    [
+     "Lovely Professional University",
+     "LPU"
+    ]
+   ]
+  },
+  "pk": {
+   "name": "Pakistan",
+   "scale": "us4",
+   "universities": [
+    [
+     "Lahore University of Management Sciences",
+     "LUMS"
+    ],
+    [
+     "National University of Sciences and Technology",
+     "NUST"
+    ],
+    [
+     "Quaid-i-Azam University",
+     "QAU"
+    ],
+    [
+     "University of the Punjab",
+     "PU"
+    ],
+    [
+     "COMSATS University Islamabad",
+     ""
+    ],
+    [
+     "FAST National University of Computer and Emerging Sciences",
+     "FAST-NUCES"
+    ],
+    [
+     "Aga Khan University",
+     "AKU"
+    ],
+    [
+     "University of Karachi",
+     ""
+    ],
+    [
+     "University of Engineering and Technology, Lahore",
+     "UET Lahore"
+    ],
+    [
+     "Institute of Business Administration, Karachi",
+     "IBA"
+    ]
+   ]
+  },
+  "au": {
+   "name": "Australia",
+   "scale": "au7",
+   "universities": [
+    [
+     "University of Melbourne",
+     ""
+    ],
+    [
+     "University of Sydney",
+     ""
+    ],
+    [
+     "Australian National University",
+     "ANU"
+    ],
+    [
+     "UNSW Sydney",
+     "UNSW"
+    ],
+    [
+     "University of Queensland",
+     "UQ"
+    ],
+    [
+     "Monash University",
+     ""
+    ],
+    [
+     "University of Western Australia",
+     "UWA"
+    ],
+    [
+     "University of Adelaide",
+     ""
+    ],
+    [
+     "University of Technology Sydney",
+     "UTS"
+    ],
+    [
+     "Macquarie University",
+     ""
+    ],
+    [
+     "RMIT University",
+     "RMIT"
+    ],
+    [
+     "Deakin University",
+     ""
+    ],
+    [
+     "Griffith University",
+     ""
+    ],
+    [
+     "Queensland University of Technology",
+     "QUT"
+    ],
+    [
+     "Curtin University",
+     ""
+    ],
+    [
+     "La Trobe University",
+     ""
+    ],
+    [
+     "Western Sydney University",
+     "WSU"
+    ]
+   ]
+  },
+  "nz": {
+   "name": "New Zealand",
+   "scale": "pct",
+   "universities": [
+    [
+     "University of Auckland",
+     ""
+    ],
+    [
+     "University of Otago",
+     ""
+    ],
+    [
+     "Victoria University of Wellington",
+     ""
+    ],
+    [
+     "University of Canterbury",
+     ""
+    ],
+    [
+     "Massey University",
+     ""
+    ],
+    [
+     "Auckland University of Technology",
+     "AUT"
+    ],
+    [
+     "University of Waikato",
+     ""
+    ],
+    [
+     "Lincoln University",
+     ""
+    ]
+   ]
+  },
+  "my": {
+   "name": "Malaysia",
+   "scale": "us4",
+   "universities": [
+    [
+     "Universiti Malaya",
+     "UM"
+    ],
+    [
+     "Universiti Kebangsaan Malaysia",
+     "UKM"
+    ],
+    [
+     "Universiti Putra Malaysia",
+     "UPM"
+    ],
+    [
+     "Universiti Sains Malaysia",
+     "USM"
+    ],
+    [
+     "Universiti Teknologi Malaysia",
+     "UTM"
+    ],
+    [
+     "Taylor's University",
+     ""
+    ],
+    [
+     "Sunway University",
+     ""
+    ],
+    [
+     "Asia Pacific University of Technology and Innovation",
+     "APU"
+    ]
+   ]
+  },
+  "ae": {
+   "name": "United Arab Emirates",
+   "scale": "us4",
+   "universities": [
+    [
+     "Khalifa University",
+     ""
+    ],
+    [
+     "United Arab Emirates University",
+     "UAEU"
+    ],
+    [
+     "American University of Sharjah",
+     "AUS"
+    ],
+    [
+     "Zayed University",
+     ""
+    ],
+    [
+     "American University in Dubai",
+     "AUD"
+    ]
+   ]
+  },
+  "jm": {
+   "name": "Caribbean",
+   "scale": "us4",
+   "universities": [
+    [
+     "The University of the West Indies",
+     "UWI"
+    ],
+    [
+     "University of Technology, Jamaica",
+     "UTech"
+    ],
+    [
+     "University of Guyana",
+     "UG"
+    ]
+   ]
+  },
+  "other": {
+   "name": "Another country",
+   "scale": "5",
+   "universities": []
+  }
+ }
+}

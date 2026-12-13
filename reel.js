@@ -62,7 +62,7 @@
         <span class="rl-tag rv" ${d(3.2)}>➕ 5 new practice questions</span>`,
     },
     {
-      ico: "🎯", title: "JAMB, WAEC and NECO practice", href: "app.html#prep", go: "Start practising",
+      ico: "🎯", title: "JAMB, WAEC, A Level and SAT practice", href: "app.html#prep", go: "Start practising",
       text: "For secondary school students: practise in a CBT-style screen with a timer, take full mock exams and a daily challenge, and see your estimated score.",
       screen: `
         <div class="rl-row between rv" ${d(.1)}><span class="rl-tag">JAMB MOCK · PHYSICS</span><b class="rl-pts">⏱️ 1:58:20</b></div>

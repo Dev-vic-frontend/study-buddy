@@ -4,24 +4,84 @@
 //  - Exam timetable: a revision timetable across all courses up to the last exam, giving more
 //    time to courses with more units, that are less ready, or whose exam is sooner.
 import { addDays, dayKey, daysBetween, niceDate } from "./plan.js";
+import { guessCountry } from "./region.js";
+
+let worldList = null; // data/universities.json, loaded once
+const loadWorld = () => (worldList ||= fetch("data/universities.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { worldList = null; throw e; }));
 
 /* ---------------- the maths (exported for the tests) ---------------- */
 
 export const SCALES = {
   5: {
-    name: "5-point scale (A = 5)",
+    name: "5-point scale (A = 5), Nigeria",
     grades: [["A", 5, "70–100"], ["B", 4, "60–69"], ["C", 3, "50–59"], ["D", 2, "45–49"], ["E", 1, "40–44"], ["F", 0, "0–39"]],
     classes: [[4.5, "First Class"], [3.5, "Second Class Upper (2:1)"], [2.4, "Second Class Lower (2:2)"], [1.5, "Third Class"], [1.0, "Pass"]],
   },
   4: {
-    name: "4-point scale (A = 4)",
+    name: "4-point scale (A = 4), Nigeria",
     grades: [["A", 4, "70–100"], ["B", 3, "60–69"], ["C", 2, "50–59"], ["D", 1, "40–49"], ["F", 0, "0–39"]],
     classes: [[3.5, "First Class"], [3.0, "Second Class Upper (2:1)"], [2.5, "Second Class Lower (2:2)"], [2.0, "Third Class"], [1.0, "Pass"]],
   },
+  half4: {
+    name: "4-point scale with half grades (A = 80+), Ghana",
+    grades: [["A", 4, "80–100"], ["B+", 3.5, "75–79"], ["B", 3, "70–74"], ["C+", 2.5, "65–69"], ["C", 2, "60–64"], ["D+", 1.5, "55–59"], ["D", 1, "50–54"], ["E", 0.5, "45–49"], ["F", 0, "0–44"]],
+    classes: [[3.6, "First Class"], [3.0, "Second Class Upper (2:1)"], [2.5, "Second Class Lower (2:2)"], [2.0, "Third Class"], [1.0, "Pass"]],
+  },
+  ug5: {
+    name: "5-point scale with half grades (A = 80+), Uganda",
+    grades: [["A", 5, "80–100"], ["B+", 4.5, "75–79"], ["B", 4, "70–74"], ["C+", 3.5, "65–69"], ["C", 3, "60–64"], ["D+", 2.5, "55–59"], ["D", 2, "50–54"], ["F", 0, "0–49"]],
+    classes: [[4.4, "First Class"], [3.6, "Second Class Upper (2:1)"], [2.8, "Second Class Lower (2:2)"], [2.0, "Pass"]],
+  },
+  tz5: {
+    name: "5-point scale (A = 70+), Tanzania",
+    grades: [["A", 5, "70–100"], ["B+", 4, "60–69"], ["B", 3, "50–59"], ["C", 2, "40–49"], ["D", 1, "35–39"], ["E", 0, "0–34"]],
+    classes: [[4.4, "First Class"], [3.5, "Upper Second Class"], [2.7, "Lower Second Class"], [2.0, "Pass"]],
+  },
+  us4: {
+    name: "4.0 GPA (A, A−, B+…), USA, Canada and many others",
+    grades: [["A", 4, "93–100"], ["A-", 3.7, "90–92"], ["B+", 3.3, "87–89"], ["B", 3, "83–86"], ["B-", 2.7, "80–82"], ["C+", 2.3, "77–79"], ["C", 2, "73–76"], ["C-", 1.7, "70–72"], ["D+", 1.3, "67–69"], ["D", 1, "63–66"], ["D-", 0.7, "60–62"], ["F", 0, "0–59"]],
+    classes: [[3.9, "Summa cum laude range"], [3.7, "Magna cum laude range"], [3.5, "Cum laude range"], [2.0, "Good standing"]],
+    below: "Below 2.0 (academic probation at many schools)",
+  },
+  in10: {
+    name: "10-point CGPA (O = 10), India",
+    grades: [["O", 10, "90–100"], ["A+", 9, "80–89"], ["A", 8, "70–79"], ["B+", 7, "60–69"], ["B", 6, "50–59"], ["C", 5, "45–49"], ["P", 4, "40–44"], ["F", 0, "0–39"]],
+    classes: [[7.5, "First Class with Distinction"], [6.0, "First Class"], [5.0, "Second Class"], [4.0, "Pass"]],
+  },
+  au7: {
+    name: "7-point GPA (HD = 7), Australia",
+    grades: [["HD", 7, "85–100"], ["D", 6, "75–84"], ["C", 5, "65–74"], ["P", 4, "50–64"], ["F", 0, "0–49"]],
+    classes: [[6.0, "Distinction average"], [5.0, "Credit average"], [4.0, "Pass average"]],
+  },
+  pct: {
+    name: "Percentage marks (UK, Ireland, Kenya, Zimbabwe…)", pct: true,
+    classes: [[70, "First Class"], [60, "Upper Second (2:1)"], [50, "Lower Second (2:2)"], [40, "Third Class / Pass"]],
+  },
+  "pct-za": {
+    name: "Percentage marks, South Africa", pct: true,
+    classes: [[75, "First Class (distinction)"], [70, "Upper Second"], [60, "Lower Second"], [50, "Third / Pass"]],
+  },
 };
-const MAX = (scale) => SCALES[scale].grades[0][1];
-export const point = (scale, grade) => SCALES[scale].grades.find((g) => g[0] === grade)?.[1] ?? null;
+const MAX = (scale) => (SCALES[scale].pct ? 100 : SCALES[scale].grades[0][1]);
+/** The points for a grade (or, on a percentage scale, the mark itself); null when there's none. */
+export const point = (scale, grade) => {
+  if (!SCALES[scale].pct) return SCALES[scale].grades.find((g) => g[0] === grade)?.[1] ?? null;
+  if (grade === "" || grade == null) return null;
+  const n = Number(grade);
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
+};
 const round2 = (n) => Math.round(n * 100) / 100;
+/** Words and number format for a scale: a GPA (3.85) or, on a percentage scale, an average mark (65.4%). */
+export function words(scale) {
+  const pct = Boolean(SCALES[scale].pct);
+  return {
+    pct,
+    gpa: pct ? "average mark" : "GPA", cgpa: pct ? "overall average" : "CGPA",
+    Gpa: pct ? "Average mark" : "GPA", Cgpa: pct ? "Overall average" : "CGPA",
+    fmt: (n) => (pct ? `${round2(n).toFixed(1)}%` : n.toFixed(2)),
+    top: pct ? "full marks" : `straight ${SCALES[scale].grades[0][0]}'s`,
+  };
+}
 
 /** This semester: total units, quality points and GPA, from the courses that have a grade. */
 export function semester(courses, scale) {
@@ -46,7 +106,7 @@ export function cgpaAfter({ prevCgpa = 0, prevUnits = 0 }, sem) {
 
 export function degreeClass(cgpa, scale) {
   if (cgpa == null) return "";
-  return SCALES[scale].classes.find(([min]) => cgpa >= min - 1e-9)?.[1] || "Below a pass";
+  return SCALES[scale].classes.find(([min]) => cgpa >= min - 1e-9)?.[1] || SCALES[scale].below || "Below a pass";
 }
 
 /**
@@ -60,6 +120,7 @@ export function needed({ prevCgpa = 0, prevUnits = 0, units, target, scale }) {
   const max = MAX(scale);
   const need = (target * (prevUnits + units) - prevCgpa * prevUnits) / units;
   if (need <= 0) return { need: 0, possible: true, mix: null };
+  if (SCALES[scale].pct && need <= max + 1e-9) return { need: round2(need), possible: true, mix: `an average mark of ${Math.ceil(need - 1e-9)}% across your ${units} units` };
   if (need > max + 1e-9) {
     // Not this semester: how many more semesters of straight A's (same units each) would it take?
     let n = 1;
@@ -83,6 +144,7 @@ export function needed({ prevCgpa = 0, prevUnits = 0, units, target, scale }) {
 
 /** The grade a percentage gets on this scale (70+ is A, and so on). */
 export function gradeFromScore(scale, pct) {
+  if (SCALES[scale].pct) return String(Math.round(pct));
   for (const g of SCALES[scale].grades) if (pct >= parseInt(g[2], 10)) return g[0];
   return SCALES[scale].grades.at(-1)[0];
 }
@@ -289,9 +351,14 @@ export class CgpaPage {
   /* ---------- My CGPA ---------- */
   renderCgpa(panel) {
     const d = this.d;
-    const scaleSel = el("select", { className: "cg-input" }, ...[["5", SCALES[5]], ["4", SCALES[4]]].map(([k, s]) => el("option", { value: k, textContent: s.name, selected: String(d.scale) === k })));
+    if (!SCALES[d.scale]) d.scale = 5;
+    const w = words(d.scale);
+    const scaleSel = el("select", { className: "cg-input" }, ...Object.entries(SCALES).map(([k, s]) => el("option", { value: k, textContent: s.name, selected: String(d.scale) === k })));
     scaleSel.addEventListener("change", () => {
-      d.scale = Number(scaleSel.value);
+      const v = scaleSel.value;
+      const wasPct = Boolean(SCALES[d.scale]?.pct);
+      d.scale = /^\d+$/.test(v) ? Number(v) : v;
+      if (wasPct !== Boolean(SCALES[d.scale].pct)) { d.prevCgpa = ""; d.target = ""; } // a GPA isn't a percentage
       for (const c of d.courses) if (c.grade && point(d.scale, c.grade) == null) c.grade = "";
       this.save();
       this.render();
@@ -328,21 +395,21 @@ export class CgpaPage {
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "1. Your results so far" }),
         el("div", { className: "cg-grid3" },
-          field("Grading scale", scaleSel, SCALES[d.scale].grades.map((g) => `${g[0]} ${g[2]}`).join(" · ")),
-          field("CGPA so far", num("prevCgpa", { min: 0, max: MAX(d.scale), step: "0.01", placeholder: "e.g. 3.85" }), "Leave empty if this is your first semester"),
-          field("Units done so far", num("prevUnits", { min: 0, max: 400, step: "1", placeholder: "e.g. 48" }), "All your units before this semester"))),
+          field("Grading scale", scaleSel, w.pct ? "Type your mark out of 100 for each course" : SCALES[d.scale].grades.map((g) => `${g[0]} ${g[2]}`).join(" · ")),
+          field(`${w.Cgpa} so far`, num("prevCgpa", { min: 0, max: MAX(d.scale), step: w.pct ? "0.1" : "0.01", placeholder: w.pct ? "e.g. 64.5" : `e.g. ${(MAX(d.scale) * 0.77).toFixed(2)}` }), "Leave empty if this is your first semester"),
+          field("Units (credits) done so far", num("prevUnits", { min: 0, max: 600, step: "1", placeholder: "e.g. 48" }), "All your units before this semester"))),
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "2. This semester's courses" }),
         this.finder(),
-        el("p", { className: "cg-sub", textContent: "Pick the grade you got, or the grade you expect. Courses without a grade aren't counted yet." }),
-        el("div", { className: "cg-row cg-row-head", ariaHidden: "true" }, el("span", { textContent: "Course" }), el("span", { textContent: "Units" }), el("span", { textContent: "Grade" }), el("span")),
+        el("p", { className: "cg-sub", textContent: w.pct ? "Type the mark you got, or the mark you expect. Courses without a mark aren't counted yet." : "Pick the grade you got, or the grade you expect. Courses without a grade aren't counted yet." }),
+        el("div", { className: "cg-row cg-row-head", ariaHidden: "true" }, el("span", { textContent: "Course" }), el("span", { textContent: "Units" }), el("span", { textContent: w.pct ? "Mark (%)" : "Grade" }), el("span")),
         rows, add),
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "3. Your results" }),
         this.results,
         this.predOut,
         el("div", { className: "cg-target" },
-          field("The CGPA I want after this semester", num("target", { min: 0, max: MAX(d.scale), step: "0.01", placeholder: d.scale === 5 ? "e.g. 4.50" : "e.g. 3.50" })),
+          field(`The ${w.cgpa} I want after this semester`, num("target", { min: 0, max: MAX(d.scale), step: w.pct ? "0.1" : "0.01", placeholder: w.pct ? "e.g. 70" : `e.g. ${(MAX(d.scale) * 0.9).toFixed(2)}` })),
           this.targetOut = el("div", { className: "cg-need", ariaLive: "polite" }))),
       el("p", { className: "sv-note", textContent: "Grading scales and degree classes differ between schools. Check your student handbook if yours is different." }));
     this.updateResults();
@@ -353,12 +420,36 @@ export class CgpaPage {
     const d = this.d;
     d.find ||= { uni: "", prog: "", level: "", sem: "" };
     const f = d.find;
+    // students who used the page before this choice existed were all at Nigerian universities
+    f.country ||= f.uni || f.prog ? "ng" : guessCountry() || "ng";
     const box = el("div", { className: "cg-find" });
     const status = el("div", { className: "cg-find-out", ariaLive: "polite" });
+    let world = null;
     const draw = (cat) => {
+      // until the list loads, show the chosen country by itself (don't switch it back to Nigeria)
+      const countries = world?.countries || { ng: { name: "Nigeria", scale: "5" }, ...(f.country !== "ng" ? { [f.country]: { name: "…", universities: [] } } : {}) };
+      if (world && !countries[f.country]) f.country = "ng";
+      const ng = f.country === "ng";
+      const country = el("select", { className: "cg-input", ariaLabel: "Country" },
+        ...Object.entries(countries).map(([k, c]) => el("option", { value: k, textContent: c.name, selected: k === f.country })));
+      country.addEventListener("change", () => {
+        f.country = country.value;
+        f.uni = "";
+        const sc = countries[f.country]?.scale;
+        const scale = /^\d+$/.test(sc) ? Number(sc) : sc;
+        if (SCALES[scale] && scale !== d.scale) {
+          if (Boolean(SCALES[scale].pct) !== Boolean(SCALES[d.scale]?.pct)) { d.prevCgpa = ""; d.target = ""; }
+          d.scale = scale;
+          for (const c of d.courses) if (c.grade && point(d.scale, c.grade) == null) c.grade = "";
+        }
+        this.save();
+        this.render();
+      });
+      const names = ng ? cat?.universities || [] : countries[f.country]?.universities || [];
       const progs = Object.entries(cat?.programmes || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
-      const uniList = el("datalist", { id: "cg-unis" }, ...(cat?.universities || []).map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
-      const uni = el("input", { className: "cg-input", value: f.uni, placeholder: "Type to search, e.g. UNILAG", ariaLabel: "University", autocomplete: "off" });
+      const uniList = el("datalist", { id: "cg-unis" }, ...names.map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
+      const example = names.find((u) => u[1])?.[1] || names[0]?.[0] || "your university";
+      const uni = el("input", { className: "cg-input", value: f.uni, placeholder: `Type to search, e.g. ${example}`, ariaLabel: "University", autocomplete: "off" });
       uni.setAttribute("list", "cg-unis");
       uni.addEventListener("change", () => { f.uni = uni.value.trim(); this.save(); });
       const prog = el("select", { className: "cg-input", ariaLabel: "Programme" },
@@ -422,16 +513,28 @@ export class CgpaPage {
         }
       });
       const field = (label, input) => el("label", { className: "cg-field" }, el("span", { textContent: label }), input);
+      if (!ng) {
+        box.replaceChildren(
+          el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses" }),
+          uniList,
+          el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni)),
+          el("div", { className: "cg-find-btns" }, scan, file),
+          status,
+          el("p", { className: "sv-note", textContent: "Scan your course registration form, timetable or transcript and the courses and their credits are filled in for you, or type them below. Scanning uses 1 of today's AI questions. Not on the list? Type your university's name. Grading differs between universities, so check the scale in step 1 against your student handbook." }));
+        return;
+      }
       box.replaceChildren(
         el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses automatically" }),
         uniList,
-        el("div", { className: "cg-find-grid" }, field("University", uni), field("Course of study", prog), field("Level", level), field("Semester", sem)),
+        el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", prog), field("Level", level), field("Semester", sem)),
         el("div", { className: "cg-find-btns" }, go, el("span", { className: "cg-or", textContent: "or" }), scan, file),
         status,
         el("p", { className: "sv-note", textContent: "Courses come from the NUC core curriculum (CCMAS) that every Nigerian university follows, and the general courses (GST, ENT). Your department may add electives or use different codes or units, so check them against your course form. You can edit, add or remove any course. Scanning your form uses 1 of today's AI questions." }));
     };
+    let cat = null;
     draw(null);
-    this.o.loadCatalogue().then(draw).catch(() => {
+    loadWorld().then((w) => { world = w; draw(cat); }).catch(() => {});
+    this.o.loadCatalogue().then((c) => { cat = c; draw(c); }).catch(() => {
       box.prepend(el("p", { className: "xm-err", textContent: "⚠️ Couldn't load the course lists. Check your internet connection, or type your courses below." }));
     });
     return box;
@@ -458,10 +561,12 @@ export class CgpaPage {
   courseRow(c) {
     const d = this.d;
     const name = el("input", { className: "cg-input", value: c.name, placeholder: "e.g. BIO 101", ariaLabel: "Course" });
-    const units = el("input", { className: "cg-input", type: "number", inputMode: "numeric", min: 0, max: 30, value: c.units, ariaLabel: "Units" });
+    const units = el("input", { className: "cg-input", type: "number", inputMode: "numeric", min: 0, max: 60, value: c.units, ariaLabel: "Units" });
     const nameCell = c.title ? el("div", { className: "cg-name" }, name, el("small", { textContent: c.title })) : name;
-    const grade = el("select", { className: "cg-input", ariaLabel: "Grade" }, el("option", { value: "", textContent: "No grade yet" }),
-      ...SCALES[d.scale].grades.map((g) => el("option", { value: g[0], textContent: `${g[0]} (${g[1]})`, selected: c.grade === g[0] })));
+    const grade = SCALES[d.scale].pct
+      ? el("input", { className: "cg-input", type: "number", inputMode: "decimal", min: 0, max: 100, step: "0.1", value: c.grade, placeholder: "Mark", ariaLabel: "Mark out of 100" })
+      : el("select", { className: "cg-input", ariaLabel: "Grade" }, el("option", { value: "", textContent: "No grade yet" }),
+        ...SCALES[d.scale].grades.map((g) => el("option", { value: g[0], textContent: `${g[0]} (${g[1]})`, selected: c.grade === g[0] })));
     const del = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: "Remove this course", title: "Remove this course" });
     const row = el("div", { className: "cg-row" }, nameCell, units, grade, del);
     // "On track for B": the predicted grade from practice, shown until a real grade is picked
@@ -471,7 +576,7 @@ export class CgpaPage {
       const p = this.preds?.get(c.id);
       chip.hidden = !p || Boolean(c.grade);
       if (!p) return;
-      chip.textContent = `🔮 On track for ${p.grade} (${p.pct}%)`;
+      chip.textContent = SCALES[d.scale].pct ? `🔮 On track for about ${p.pct}%` : `🔮 On track for ${p.grade} (${p.pct}%)`;
       chip.title = `From ${p.basis} in “${p.set}”. Tap to use it as your expected grade.`;
     };
     chip.addEventListener("click", () => {
@@ -488,7 +593,7 @@ export class CgpaPage {
     name.addEventListener("input", () => { c.name = name.value; this.save(); });
     name.addEventListener("change", () => this.updateResults()); // a new course code may match a study set
     units.addEventListener("input", () => { c.units = units.value; this.save(); this.updateResults(); });
-    grade.addEventListener("change", () => { c.grade = grade.value; this.save(); this.updateResults(); });
+    grade.addEventListener(SCALES[d.scale].pct ? "input" : "change", () => { c.grade = grade.value; this.save(); this.updateResults(); });
     del.addEventListener("click", () => {
       d.courses = d.courses.filter((x) => x !== c);
       this.save();
@@ -502,10 +607,11 @@ export class CgpaPage {
     const d = this.d;
     const sem = semester(d.courses, d.scale);
     const cg = cgpaAfter(d, sem);
+    const w = words(d.scale);
     const tile = (big, label, small) => el("div", { className: "cg-tile" }, el("b", { textContent: big }), el("span", { textContent: label }), small ? el("small", { textContent: small }) : "");
     this.results.replaceChildren(
-      tile(sem.gpa == null ? "–" : sem.gpa.toFixed(2), "GPA this semester", sem.units ? `${sem.units} units counted` : "Add grades to see it"),
-      tile(cg == null ? "–" : cg.toFixed(2), Number(d.prevUnits) ? "New CGPA" : "CGPA", cg == null ? "" : degreeClass(cg, d.scale)),
+      tile(sem.gpa == null ? "–" : w.fmt(sem.gpa), `${w.Gpa} this semester`, sem.units ? `${sem.units} units counted` : `Add ${w.pct ? "marks" : "grades"} to see it`),
+      tile(cg == null ? "–" : w.fmt(cg), Number(d.prevUnits) ? `New ${w.cgpa}` : w.Cgpa, cg == null ? "" : degreeClass(cg, d.scale)),
       tile(String((Number(d.prevUnits) || 0) + sem.units), "Total units", ""));
     this.drawPredictions(sem);
     this.drawSummary(sem, cg);
@@ -513,20 +619,20 @@ export class CgpaPage {
     const target = Number(d.target);
     const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
     if (!target) { this.targetOut.replaceChildren(); return; }
-    if (target > MAX(d.scale)) { this.targetOut.replaceChildren(el("p", { textContent: `The highest CGPA on this scale is ${MAX(d.scale).toFixed(2)}.` })); return; }
+    if (target > MAX(d.scale)) { this.targetOut.replaceChildren(el("p", { textContent: `The highest ${w.cgpa} on this scale is ${w.fmt(MAX(d.scale))}.` })); return; }
     if (!units) { this.targetOut.replaceChildren(el("p", { textContent: "Add this semester's courses and units above first." })); return; }
     const n = needed({ prevCgpa: d.prevCgpa, prevUnits: d.prevUnits, units, target, scale: d.scale });
     if (n.possible && n.need === 0) {
-      this.targetOut.replaceChildren(el("p", { className: "cg-good", textContent: `🎉 You're already there: you'd stay at or above ${target.toFixed(2)} with any grades this semester. Aim high anyway!` }));
+      this.targetOut.replaceChildren(el("p", { className: "cg-good", textContent: `🎉 You're already there: you'd stay at or above ${w.fmt(target)} with any ${w.pct ? "marks" : "grades"} this semester. Aim high anyway!` }));
     } else if (n.possible) {
       this.targetOut.replaceChildren(
-        el("p", {}, "You need a GPA of ", el("b", { textContent: n.need.toFixed(2) }), ` this semester (across ${units} units).`),
-        el("p", { className: "cg-mix", textContent: `For example: ${n.mix}.` }),
+        el("p", {}, `You need ${w.pct ? "an average mark" : "a GPA"} of `, el("b", { textContent: w.fmt(n.need) }), ` this semester (across ${units} units).`),
+        w.pct ? "" : el("p", { className: "cg-mix", textContent: `For example: ${n.mix}.` }),
         el("p", { className: "sv-note", textContent: `That's ${degreeClass(target, d.scale)} territory. Use the exam timetable tab to plan your revision.` }));
     } else {
       this.targetOut.replaceChildren(
-        el("p", { className: "cg-warn" }, "Even straight ", el("b", { textContent: SCALES[d.scale].grades[0][0] }), `'s this semester won't reach ${target.toFixed(2)} (you'd need ${n.need.toFixed(2)}).`),
-        el("p", { textContent: n.extraSemesters ? `With straight ${SCALES[d.scale].grades[0][0]}'s, you could reach it in about ${n.extraSemesters + 1} semesters of ${units} units. Keep going, every good grade moves it up.` : "Try a slightly lower target for now. Every good grade moves your CGPA up." }));
+        el("p", { className: "cg-warn", textContent: `Even ${w.top} this semester won't reach ${w.fmt(target)} (you'd need ${w.fmt(n.need)}).` }),
+        el("p", { textContent: n.extraSemesters ? `With ${w.top}, you could reach it in about ${n.extraSemesters + 1} semesters of ${units} units. Keep going, every good result moves it up.` : `Try a slightly lower target for now. Every good result moves your ${w.cgpa} up.` }));
     }
   }
 
@@ -538,17 +644,18 @@ export class CgpaPage {
     const target = Number(d.target) || null;
     const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
     const n = target && units && target <= MAX(d.scale) ? needed({ prevCgpa: d.prevCgpa, prevUnits: d.prevUnits, units, target, scale: d.scale }) : null;
+    const w = words(d.scale);
     const item = (label, big, small) => el("div", { className: "cgs-item" }, el("span", { textContent: label }), el("b", { textContent: big }), small ? el("small", { textContent: small }) : "");
     const next = !target ? "Set a target in step 3"
       : !n ? "Add this semester's units"
         : n.need === 0 ? "You're already there"
-          : n.possible ? `Needs a ${n.need.toFixed(2)} GPA this semester` : "Not reachable this semester";
+          : n.possible ? `Needs ${w.pct ? `a ${w.fmt(n.need)} average` : `a ${n.need.toFixed(2)} GPA`} this semester` : "Not reachable this semester";
     this.summary.replaceChildren(
-      item("CGPA now", now == null ? "–" : now.toFixed(2), now == null ? "Add it in step 1" : `${Number(d.prevUnits)} units`),
+      item(`${w.Cgpa} now`, now == null ? "–" : w.fmt(now), now == null ? "Add it in step 1" : `${Number(d.prevUnits)} units`),
       el("span", { className: "cgs-arrow", ariaHidden: "true", textContent: "→" }),
-      item("After this semester", cg == null ? "–" : cg.toFixed(2), cg == null ? "Add grades in step 2" : degreeClass(cg, d.scale)),
+      item("After this semester", cg == null ? "–" : w.fmt(cg), cg == null ? `Add ${w.pct ? "marks" : "grades"} in step 2` : degreeClass(cg, d.scale)),
       el("span", { className: "cgs-arrow", ariaHidden: "true", textContent: "→" }),
-      item("Your target", target ? target.toFixed(2) : "–", next));
+      item("Your target", target ? w.fmt(target) : "–", next));
   }
 
   /** "If you keep studying like this": GPA and CGPA with predicted grades, and the courses that need work. */
@@ -568,6 +675,7 @@ export class CgpaPage {
       return;
     }
     const ps = predictedSemester(d.courses, preds, d.scale);
+    const w = words(d.scale);
     const cg = cgpaAfter(d, ps);
     const weak = named.filter((c) => preds.has(c.id) && !c.grade)
       .map((c) => ({ c, p: preds.get(c.id) })).filter((x) => x.p.pct < 60).sort((a, b) => a.p.pct - b.p.pct).slice(0, 3);
@@ -575,13 +683,13 @@ export class CgpaPage {
       el("div", { className: "cg-pred-box" },
         el("div", { className: "cg-pred-title", textContent: "🔮 If you keep studying like this" }),
         open.length
-          ? el("p", {}, "Predicted GPA ", el("b", { textContent: ps.gpa == null ? "–" : ps.gpa.toFixed(2) }),
-            cg == null ? "" : ", CGPA ", cg == null ? "" : el("b", { textContent: cg.toFixed(2) }), cg == null ? "" : ` (${degreeClass(cg, d.scale)})`,
+          ? el("p", {}, `Predicted ${w.gpa} `, el("b", { textContent: ps.gpa == null ? "–" : w.fmt(ps.gpa) }),
+            cg == null ? "" : `, ${w.cgpa} `, cg == null ? "" : el("b", { textContent: w.fmt(cg) }), cg == null ? "" : ` (${degreeClass(cg, d.scale)})`,
             `, counting predicted grades for ${open.length} course${open.length > 1 ? "s" : ""} without a grade yet.`)
           : el("p", { textContent: "Every course with a prediction already has a grade picked." }),
         weak.length
-          ? el("p", {}, "Focus on: ", ...weak.flatMap((x, i) => [i ? ", " : "", el("b", { textContent: x.c.name.trim() }), ` (heading for ${x.p.grade}, ${x.p.pct}%)`]), ". Lifting these protects your CGPA the most.")
-          : open.length ? el("p", { textContent: "You're heading for at least a B in every course with practice. Keep it up! 💪" }) : "",
+          ? el("p", {}, "Focus on: ", ...weak.flatMap((x, i) => [i ? ", " : "", el("b", { textContent: x.c.name.trim() }), w.pct ? ` (heading for ${x.p.pct}%)` : ` (heading for ${x.p.grade}, ${x.p.pct}%)`]), ". Lifting these protects your CGPA the most.")
+          : open.length ? el("p", { textContent: "You're heading for 60% or more in every course with practice. Keep it up! 💪" }) : "",
         el("p", { className: "sv-note", textContent: "Predictions come from your practice exams and quizzes in Study Buddy. Your real exam can differ, so use them to decide where to focus." })));
   }
 

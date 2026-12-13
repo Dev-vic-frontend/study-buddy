@@ -1,4 +1,4 @@
-// Exam prep for secondary school students (JAMB UTME, WAEC, NECO, GCE, Post-UTME): practice
+// Exam prep for secondary school students around the world (JAMB, WAEC, KCSE, Matric, A Level, SAT, JEE, IB…): practice
 // multiple-choice questions in the style of the exam, written by the AI. They are practice
 // questions, never presented as real past questions. Reached through POST /api/questions
 // with { mode: "prep", exam, subjects: [..], count, topic?, language? }.
@@ -9,21 +9,47 @@ import { guard } from "./_quota.js";
 import { MATH_RULES } from "./_math.js";
 import { LANGUAGES } from "./_summary.js";
 
+// [what the exam is, who writes it]: the AI matches its syllabus, standard and style.
 export const PREP_EXAMS = {
-  jamb: "the JAMB UTME (Unified Tertiary Matriculation Examination, a computer-based test)",
-  waec: "the WAEC WASSCE (West African Senior School Certificate Examination) objective paper",
-  neco: "the NECO SSCE (National Examinations Council Senior School Certificate Examination) objective paper",
-  gce: "the GCE (WAEC/NECO General Certificate Examination for private candidates) objective paper",
-  putme: "a Nigerian university Post-UTME screening test",
+  jamb: ["the JAMB UTME (Unified Tertiary Matriculation Examination, a computer-based test)", "Nigerian senior secondary school (SS1-SS3) students"],
+  waec: ["the WAEC WASSCE (West African Senior School Certificate Examination) objective paper", "senior secondary school students in Nigeria, Sierra Leone, Liberia and The Gambia"],
+  neco: ["the NECO SSCE (National Examinations Council Senior School Certificate Examination) objective paper", "Nigerian senior secondary school (SS1-SS3) students"],
+  gce: ["the GCE (WAEC/NECO General Certificate Examination for private candidates) objective paper", "Nigerian senior secondary school (SS1-SS3) level candidates"],
+  putme: ["a Nigerian university Post-UTME screening test", "Nigerian students seeking university admission"],
+  wassce_gh: ["the WASSCE (West African Senior School Certificate Examination) objective paper, Ghana syllabus", "Ghanaian senior high school (SHS 1-3) students"],
+  kcse: ["the KCSE (Kenya Certificate of Secondary Education)", "Kenyan secondary school students (CBC senior school / Form 4)"],
+  uace: ["the UACE (Uganda Advanced Certificate of Education, A Level)", "Ugandan Senior 5 and 6 students"],
+  acsee: ["the ACSEE (Advanced Certificate of Secondary Education Examination, A Level)", "Tanzanian Form 5 and 6 students"],
+  nsc: ["the South African National Senior Certificate (NSC, Matric), CAPS curriculum", "South African Grade 12 learners"],
+  zimsec: ["the ZIMSEC A Level examinations", "Zimbabwean Form 5 and 6 (Lower and Upper Sixth) students"],
+  alevel: ["UK A Level examinations (AQA, Edexcel and OCR specifications)", "Year 12 and 13 students in England, Wales and Northern Ireland"],
+  gcse: ["UK GCSE examinations (AQA, Edexcel and OCR specifications)", "Year 10 and 11 students in England, Wales and Northern Ireland"],
+  highers: ["SQA Higher examinations", "S5 and S6 students in Scotland"],
+  leaving: ["the Irish Leaving Certificate (Higher Level)", "Fifth and Sixth Year students in Ireland"],
+  sat: ["the digital SAT (College Board)", "high school students applying to US universities"],
+  act: ["the ACT", "high school students applying to US universities"],
+  ap: ["Advanced Placement (AP) exams (College Board)", "US high school students taking college-level courses"],
+  jee: ["JEE Main (Joint Entrance Examination, NTA), based on the NCERT Class 11 and 12 syllabus", "Indian Class 11 and 12 students applying to engineering colleges"],
+  neet: ["NEET UG (National Eligibility cum Entrance Test, NTA), based on the NCERT Class 11 and 12 syllabus", "Indian Class 11 and 12 students applying to medical colleges"],
+  cbse12: ["the CBSE Class 12 board examinations, NCERT syllabus", "Indian Class 12 students"],
+  mdcat: ["the MDCAT (Medical and Dental College Admission Test, PMDC syllabus)", "Pakistani FSc / pre-medical students"],
+  y12au: ["Australian Year 12 examinations (NSW HSC, Victorian VCE and Queensland QCE)", "Australian Year 11 and 12 students"],
+  ncea: ["NCEA Level 3 and New Zealand Scholarship examinations", "New Zealand Year 13 students"],
+  cape: ["CXC CAPE (Caribbean Advanced Proficiency Examination)", "sixth form students in the Caribbean"],
+  csec: ["CXC CSEC (Caribbean Secondary Education Certificate)", "secondary school students in the Caribbean"],
+  ib: ["the International Baccalaureate (IB) Diploma Programme examinations", "IB Diploma students in schools around the world"],
+  cie: ["Cambridge International AS and A Level examinations", "students in Cambridge international schools around the world"],
+  igcse: ["Cambridge IGCSE examinations", "students in Cambridge international schools around the world"],
 };
 export const PREP_MAX = 25; // questions per request: the browser splits a long mock into parts
 
 const str = (v) => typeof v === "string" && v.trim().length > 0;
-const SUBJECT = /^[A-Za-z][A-Za-z .,'&()-]{1,59}$/;
+const SUBJECT = /^[A-Za-z][A-Za-z0-9 .,'&()-]{1,59}$/;
 
-const INSTRUCTIONS = (o) => `You are an experienced Nigerian secondary school teacher and examiner who prepares students for ${PREP_EXAMS[o.exam]}.
+const INSTRUCTIONS = (o) => `You are an experienced teacher and examiner who prepares students for ${PREP_EXAMS[o.exam][0]}.
+Your students are ${PREP_EXAMS[o.exam][1]}.
 Write exactly ${o.count} multiple-choice PRACTICE questions for: ${o.subjects.join(", ")}.${o.subjects.length > 1 ? " Spread them evenly across these subjects, and set each question's subject to one of them exactly as written." : ""}
-- Match the standard, style and syllabus of this exam for each subject, as set for Nigerian senior secondary school (SS1-SS3) students. ${o.topic ? `Focus on these topics: ${o.topic}.` : o.part ? `This is part ${o.part[0]} of ${o.part[1]} of one long test, and the other parts are written separately: so there are no repeats, take the syllabus topics in their usual order and use only the topics in portion ${o.part[0]} of ${o.part[1]} equal portions of the syllabus.` : "Cover the whole syllabus: spread the questions over many topics, not just one."}
+- Match the standard, style and current syllabus of this exam for each subject, with the spelling, units, currency and examples its students know. Where the real exam also has written or structured questions, write multiple-choice questions that test the same knowledge and skills. ${o.topic ? `Focus on these topics: ${o.topic}.` : o.part ? `This is part ${o.part[0]} of ${o.part[1]} of one long test, and the other parts are written separately: so there are no repeats, take the syllabus topics in their usual order and use only the topics in portion ${o.part[0]} of ${o.part[1]} equal portions of the syllabus.` : "Cover the whole syllabus: spread the questions over many topics, not just one."}
 - These are new practice questions. Never say or suggest that a question comes from a real past paper, and never mention a year.
 - Each question stands on its own (for English, keep any passage to a few sentences inside the question). One clearly correct answer, 4 options of similar length, believable wrong options (common mistakes), no "all of the above" or "none of the above". answer_index is 0-3: vary the position of the correct answer. Check every answer twice: a wrong answer key is the worst mistake.
 - explanation: 1-3 short sentences that teach why the answer is right, in simple words a 16-year-old understands. For calculations, show the key working.
@@ -31,7 +57,7 @@ Write exactly ${o.count} multiple-choice PRACTICE questions for: ${o.subjects.jo
 - topic: the syllabus topic, as a short name (like "Motion", "Quadratic equations", "Synonyms").
 - No two questions may test the same point. Mix easy, medium and hard questions.
 ${MATH_RULES}
-Write the questions and options in English, as in the real exam.${LANGUAGES[o.language] ? ` Write each explanation in ${LANGUAGES[o.language]}, the way a friendly Nigerian student explains to a classmate, keeping technical terms, formulas and numbers in English.` : ""}`;
+Write the questions and options in English (for a language subject, in the way that exam tests it).${LANGUAGES[o.language] ? ` Write each explanation in ${LANGUAGES[o.language]}, the way a friendly student explains to a classmate, keeping technical terms, formulas and numbers in English.` : ""}`;
 
 const SCHEMA = {
   type: "object",
@@ -91,7 +117,7 @@ export function demoPrep(subjects, count, part = null) {
 
 /** Checks a prep request. Returns { error } or the cleaned options. */
 export function prepOptions(b) {
-  if (!PREP_EXAMS[b.exam]) return { error: "Pick an exam: JAMB, WAEC, NECO, GCE or Post-UTME." };
+  if (!PREP_EXAMS[b.exam]) return { error: "Pick your exam first." };
   const subjects = Array.isArray(b.subjects) ? [...new Set(b.subjects.filter((s) => typeof s === "string").map((s) => s.trim()))] : [];
   if (!subjects.length || subjects.length > 4 || subjects.length !== b.subjects.length || !subjects.every((s) => SUBJECT.test(s))) return { error: "Pick 1 to 4 subjects." };
   if (!Number.isInteger(b.count) || b.count < 1 || b.count > PREP_MAX) return { error: `Ask for 1 to ${PREP_MAX} questions at a time.` };
@@ -117,7 +143,7 @@ export async function prepPOST(request, body) {
     return fail("The AI is busy right now, so the questions couldn't be written. Please try again in a minute. This wasn't counted.", 503);
   };
   const check = (d) => cleanPrep(d, o.subjects);
-  const about = `Exam: ${PREP_EXAMS[o.exam]}\nSubjects: ${o.subjects.join(", ")}${o.topic ? `\nTopics asked for: ${o.topic}` : ""}`;
+  const about = `Exam: ${PREP_EXAMS[o.exam][0]}\nSubjects: ${o.subjects.join(", ")}${o.topic ? `\nTopics asked for: ${o.topic}` : ""}`;
   const ask = `Write the ${o.count} practice questions.`;
   try {
     let out;

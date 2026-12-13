@@ -1,7 +1,7 @@
 // POST /api/questions  { text, course: { code, title, level }, counts: { mcq, short, theory }, difficulty }
 //   ->  { exam: { mcq[], short[], theory[] } }
 // For lecturers: an exam / test question bank from a lecture note, with a full marking scheme.
-// With mode "prep": practice questions for JAMB, WAEC, NECO, GCE or Post-UTME students (see _prep.js).
+// With mode "prep": practice questions for secondary school exams around the world (see _prep.js).
 // With mode "essay": feedback on a scholarship essay (see _essay.js).
 // Uses 1 of the day's study sets, only when it works.
 import { MAX_DOC_CHARS, MODEL, claude, fail, isDemo, json, provider } from "./_lib.js";

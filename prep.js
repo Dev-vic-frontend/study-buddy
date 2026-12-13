@@ -1,8 +1,11 @@
-// Exam prep for secondary school students: JAMB UTME, WAEC, NECO, GCE and Post-UTME.
+// Exam prep for secondary school students around the world: the exams written before university
+// (JAMB, WAEC, KCSE, Matric, A Levels, GCSEs, SAT, JEE, IB and more; see REGIONS and EXAMS).
 // Pick your exam and subjects, then practise in a CBT-style screen (timer, question grid,
 // calculator, keyboard keys), take a daily 10-question challenge and full mock exams.
 // The questions are practice questions written by the AI in the style of each exam
 // (api/_prep.js), never presented as real past questions. Everything is kept on the device.
+
+import { guessCountry } from "./region.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -21,35 +24,172 @@ const LETTERS = "ABCD";
 const SCIENCE = ["Mathematics", "Physics", "Chemistry", "Biology", "Agricultural Science", "Geography", "Computer Studies"];
 const ARTS = ["Literature in English", "Government", "History", "Christian Religious Studies", "Islamic Studies", "Yoruba", "Igbo", "Hausa", "French", "Arabic", "Fine Arts", "Music"];
 const COMMERCIAL = ["Economics", "Commerce", "Principles of Accounts"];
+const WAEC_SUBJECTS = ["English Language", "Mathematics", "Further Mathematics", "Civic Education", "Physics", "Chemistry", "Biology", "Agricultural Science", "Economics", "Commerce", "Financial Accounting", "Government", "Literature in English", "Geography", "History", "Christian Religious Studies", "Islamic Studies", "Data Processing", "Computer Studies", "Technical Drawing", "Food and Nutrition", "Yoruba", "Igbo", "Hausa", "French"];
 
-/** The exams. Formats are for practice: a mock follows the exam's usual shape, scaled when "quick". */
+/** Where students write which exams. The first exam of a region is its default. */
+export const REGIONS = {
+  ng: { name: "Nigeria", exams: ["jamb", "waec", "neco", "gce", "putme"] },
+  wa: { name: "Ghana and West Africa", exams: ["wassce_gh", "waec"] },
+  ea: { name: "East Africa (Kenya, Uganda, Tanzania)", exams: ["kcse", "uace", "acsee"] },
+  sa: { name: "Southern Africa (South Africa, Zimbabwe)", exams: ["nsc", "zimsec"] },
+  uk: { name: "United Kingdom and Ireland", exams: ["alevel", "gcse", "highers", "leaving"] },
+  us: { name: "United States and Canada", exams: ["sat", "act", "ap"] },
+  in: { name: "India and Pakistan", exams: ["jee", "neet", "cbse12", "mdcat"] },
+  au: { name: "Australia and New Zealand", exams: ["y12au", "ncea"] },
+  cb: { name: "Caribbean", exams: ["cape", "csec"] },
+  intl: { name: "International schools (any country)", exams: ["ib", "cie", "igcse", "sat"] },
+};
+const COUNTRY_REGION = { ng: "ng", gh: "wa", wa: "wa", ke: "ea", ug: "ea", tz: "ea", rw: "ea", et: "ea", za: "sa", zw: "sa", zm: "sa", uk: "uk", ie: "uk", us: "us", ca: "us", in: "in", pk: "in", au: "au", nz: "au", jm: "cb" };
+/** The region for a country code from region.js (international schools when unknown). */
+export const regionOf = (country) => COUNTRY_REGION[country] || "intl";
+/** The region an exam belongs to (its first one), for students who already picked an exam. */
+export const examRegion = (exam) => Object.keys(REGIONS).find((r) => REGIONS[r].exams.includes(exam)) || "ng";
+
+/**
+ * The exams. pick: how many subjects a student chooses; fixed: subjects everyone takes.
+ * together: a mock has all the subjects in one sitting (otherwise a mock is one subject's paper).
+ * mock: [questions per subject, minutes] for a full mock, quick: the same for a short one
+ * (counts: per-subject numbers when the real exam's sections differ in length).
+ * grades: how a paper is graded from its percentage ("waec" A1-F9, "nsc" levels 1-7, "lc" H1-H8),
+ * or none, when the real grade boundaries change every year. scaled: a rough exam score estimate.
+ * Formats are for practice: a mock follows the exam's usual shape.
+ */
 export const EXAMS = {
   jamb: {
-    name: "JAMB UTME", short: "JAMB", fixed: ["Use of English"], pick: 3,
+    name: "JAMB UTME", short: "JAMB", fixed: ["Use of English"], pick: 3, together: true,
     subjects: [...SCIENCE, ...COMMERCIAL, ...ARTS, "Home Economics", "Physical and Health Education"],
     target: { label: "Your target JAMB score", min: 120, max: 400, def: 250 },
+    scaled: { lo: 0, hi: 100, n: 4, label: "estimated UTME score" },
   },
-  waec: {
-    name: "WAEC (WASSCE)", short: "WAEC", fixed: [], pick: 9,
-    subjects: ["English Language", "Mathematics", "Further Mathematics", "Civic Education", "Physics", "Chemistry", "Biology", "Agricultural Science", "Economics", "Commerce", "Financial Accounting", "Government", "Literature in English", "Geography", "History", "Christian Religious Studies", "Islamic Studies", "Data Processing", "Computer Studies", "Technical Drawing", "Food and Nutrition", "Yoruba", "Igbo", "Hausa", "French"],
-  },
-  neco: { name: "NECO (SSCE)", short: "NECO" },
-  gce: { name: "GCE", short: "GCE" },
+  waec: { name: "WAEC (WASSCE)", short: "WAEC", fixed: [], pick: 9, subjects: WAEC_SUBJECTS, grades: "waec", mock: [50, 60], quick: [25, 30] },
+  neco: { name: "NECO (SSCE)", short: "NECO", fixed: [], pick: 9, subjects: WAEC_SUBJECTS, grades: "waec", mock: [50, 60], quick: [25, 30] },
+  gce: { name: "GCE", short: "GCE", fixed: [], pick: 9, subjects: WAEC_SUBJECTS, grades: "waec", mock: [50, 60], quick: [25, 30] },
   putme: {
-    name: "Post-UTME", short: "Post-UTME", fixed: [], pick: 4, subjects: ["English Language", ...SCIENCE, ...COMMERCIAL, ...ARTS, "Current Affairs", "General Knowledge"],
+    name: "Post-UTME", short: "Post-UTME", fixed: [], pick: 4, together: true, mock: [25, 60], quick: [10, 20],
+    subjects: ["English Language", ...SCIENCE, ...COMMERCIAL, ...ARTS, "Current Affairs", "General Knowledge"],
     target: { label: "Your target Post-UTME score (%)", min: 30, max: 100, def: 60 },
   },
+  wassce_gh: {
+    name: "WASSCE (Ghana)", short: "WASSCE", fixed: [], pick: 8, grades: "waec", mock: [50, 60], quick: [25, 30],
+    subjects: ["English Language", "Core Mathematics", "Integrated Science", "Social Studies", "Elective Mathematics", "Physics", "Chemistry", "Biology", "Economics", "Geography", "Government", "History", "Literature in English", "Business Management", "Financial Accounting", "Cost Accounting", "Christian Religious Studies", "Islamic Religious Studies", "French", "Information and Communication Technology", "Agricultural Science", "Food and Nutrition", "Management in Living", "Visual Arts"],
+  },
+  kcse: {
+    name: "KCSE (Kenya)", short: "KCSE", fixed: [], pick: 8,
+    subjects: ["English", "Kiswahili", "Mathematics", "Biology", "Chemistry", "Physics", "History and Government", "Geography", "Christian Religious Education", "Islamic Religious Education", "Business Studies", "Agriculture", "Computer Studies", "Home Science", "French", "German", "Arabic", "Art and Design", "Music"],
+  },
+  uace: {
+    name: "UACE A Level (Uganda)", short: "UACE", fixed: [], pick: 5,
+    subjects: ["General Paper", "Mathematics", "Subsidiary Mathematics", "Subsidiary ICT", "Physics", "Chemistry", "Biology", "Economics", "Geography", "History", "Literature in English", "Divinity", "Islamic Religious Education", "Entrepreneurship Education", "Agriculture", "Fine Art"],
+  },
+  acsee: {
+    name: "ACSEE A Level (Tanzania)", short: "ACSEE", fixed: [], pick: 5,
+    subjects: ["General Studies", "Advanced Mathematics", "Basic Applied Mathematics", "Physics", "Chemistry", "Biology", "Geography", "History", "Economics", "Commerce", "Accountancy", "Kiswahili", "English Language"],
+  },
+  nsc: {
+    name: "NSC Matric (South Africa)", short: "Matric", fixed: [], pick: 7, grades: "nsc",
+    subjects: ["English Home Language", "English First Additional Language", "Afrikaans First Additional Language", "isiZulu Home Language", "Mathematics", "Mathematical Literacy", "Physical Sciences", "Life Sciences", "Accounting", "Business Studies", "Economics", "Geography", "History", "Life Orientation", "Information Technology", "Computer Applications Technology", "Agricultural Sciences", "Tourism", "Consumer Studies", "Engineering Graphics and Design"],
+  },
+  zimsec: {
+    name: "ZIMSEC A Level (Zimbabwe)", short: "ZIMSEC", fixed: [], pick: 4,
+    subjects: ["Pure Mathematics", "Statistics", "Physics", "Chemistry", "Biology", "Accounting", "Business Studies", "Economics", "Geography", "History", "Literature in English", "Computer Science", "Family and Religious Studies", "Shona", "Ndebele"],
+  },
+  alevel: {
+    name: "A Level (UK)", short: "A Level", fixed: [], pick: 4,
+    subjects: ["Mathematics", "Further Mathematics", "Physics", "Chemistry", "Biology", "Psychology", "Economics", "Business", "English Literature", "English Language", "History", "Geography", "Sociology", "Politics", "Law", "Computer Science", "Religious Studies", "French", "Spanish", "German", "Art and Design"],
+  },
+  gcse: {
+    name: "GCSE (UK)", short: "GCSE", fixed: [], pick: 10,
+    subjects: ["English Language", "English Literature", "Mathematics", "Combined Science", "Biology", "Chemistry", "Physics", "Geography", "History", "Religious Studies", "Computer Science", "French", "Spanish", "German", "Business", "Economics", "Design and Technology", "Art and Design", "Music", "Physical Education", "Sociology", "Psychology"],
+  },
+  highers: {
+    name: "Highers (Scotland)", short: "Highers", fixed: [], pick: 5,
+    subjects: ["English", "Mathematics", "Physics", "Chemistry", "Biology", "Human Biology", "History", "Geography", "Modern Studies", "Business Management", "Accounting", "Computing Science", "Psychology", "French", "Spanish"],
+  },
+  leaving: {
+    name: "Leaving Certificate (Ireland)", short: "Leaving Cert", fixed: [], pick: 7, grades: "lc",
+    subjects: ["English", "Irish", "Mathematics", "Applied Mathematics", "Physics", "Chemistry", "Biology", "Agricultural Science", "Accounting", "Business", "Economics", "Geography", "History", "French", "German", "Spanish", "Home Economics", "Art", "Music", "Design and Communication Graphics", "Computer Science"],
+  },
+  sat: {
+    name: "SAT", short: "SAT", fixed: ["Reading and Writing", "Math"], pick: 0, subjects: [], together: true,
+    counts: { "Reading and Writing": [54, 27], Math: [44, 22] }, mock: [0, 134], quick: [0, 67],
+    target: { label: "Your target SAT score", min: 400, max: 1600, def: 1200 },
+    scaled: { lo: 200, hi: 800, n: 2, round: 10, label: "rough SAT score estimate" },
+  },
+  act: {
+    name: "ACT", short: "ACT", fixed: ["English", "Mathematics", "Reading", "Science"], pick: 0, subjects: [], together: true,
+    counts: { English: [50, 15], Mathematics: [45, 15], Reading: [36, 10], Science: [40, 10] }, mock: [0, 165], quick: [0, 50],
+    target: { label: "Your target ACT score", min: 1, max: 36, def: 24 },
+    scaled: { lo: 1, hi: 36, n: 4, average: true, label: "rough ACT composite estimate" },
+  },
+  ap: {
+    name: "AP exams", short: "AP", fixed: [], pick: 6,
+    subjects: ["Calculus AB", "Calculus BC", "Statistics", "Biology", "Chemistry", "Physics 1", "Physics 2", "Environmental Science", "Psychology", "Macroeconomics", "Microeconomics", "US History", "World History", "European History", "US Government and Politics", "English Language and Composition", "English Literature and Composition", "Computer Science A", "Computer Science Principles", "Human Geography"],
+  },
+  jee: {
+    name: "JEE Main (India)", short: "JEE", fixed: ["Physics", "Chemistry", "Mathematics"], pick: 0, subjects: [], together: true,
+    mock: [25, 180], quick: [10, 60],
+  },
+  neet: {
+    name: "NEET UG (India)", short: "NEET", fixed: ["Physics", "Chemistry", "Biology"], pick: 0, subjects: [], together: true,
+    counts: { Physics: [45, 15], Chemistry: [45, 15], Biology: [90, 30] }, mock: [0, 180], quick: [0, 60],
+  },
+  cbse12: {
+    name: "CBSE Class 12 (India)", short: "CBSE", fixed: [], pick: 5,
+    subjects: ["Physics", "Chemistry", "Mathematics", "Biology", "English Core", "Accountancy", "Business Studies", "Economics", "Computer Science", "Informatics Practices", "History", "Political Science", "Geography", "Psychology", "Hindi Core", "Physical Education"],
+  },
+  mdcat: {
+    name: "MDCAT (Pakistan)", short: "MDCAT", fixed: ["Biology", "Chemistry", "Physics", "English", "Logical Reasoning"], pick: 0, subjects: [], together: true,
+    counts: { Biology: [68, 20], Chemistry: [54, 15], Physics: [54, 15], English: [18, 6], "Logical Reasoning": [6, 4] }, mock: [0, 210], quick: [0, 70],
+  },
+  y12au: {
+    name: "Year 12: HSC, VCE, QCE (Australia)", short: "Year 12", fixed: [], pick: 6,
+    subjects: ["English Advanced", "English Standard", "Mathematics Advanced", "Mathematics Extension 1", "Mathematical Methods", "Specialist Mathematics", "General Mathematics", "Physics", "Chemistry", "Biology", "Economics", "Business Studies", "Legal Studies", "Modern History", "Ancient History", "Geography", "Psychology", "Health and Physical Education"],
+  },
+  ncea: {
+    name: "NCEA Level 3 (New Zealand)", short: "NCEA", fixed: [], pick: 5,
+    subjects: ["Calculus", "Statistics", "Physics", "Chemistry", "Biology", "English", "History", "Geography", "Economics", "Accounting"],
+  },
+  cape: {
+    name: "CAPE (Caribbean)", short: "CAPE", fixed: [], pick: 4,
+    subjects: ["Caribbean Studies", "Communication Studies", "Pure Mathematics", "Physics", "Chemistry", "Biology", "Accounting", "Economics", "Management of Business", "Computer Science", "Sociology", "Law", "Literatures in English", "History"],
+  },
+  csec: {
+    name: "CSEC (Caribbean)", short: "CSEC", fixed: [], pick: 8,
+    subjects: ["English A", "Mathematics", "Biology", "Chemistry", "Physics", "Integrated Science", "Principles of Accounts", "Principles of Business", "Economics", "Geography", "Caribbean History", "Social Studies", "Information Technology", "Spanish", "French"],
+  },
+  ib: {
+    name: "IB Diploma", short: "IB", fixed: [], pick: 6,
+    subjects: ["Mathematics Analysis and Approaches", "Mathematics Applications and Interpretation", "Physics", "Chemistry", "Biology", "Computer Science", "Economics", "Business Management", "Psychology", "Geography", "History", "English A Literature", "English A Language and Literature", "French B", "Spanish B", "Environmental Systems and Societies", "Visual Arts"],
+  },
+  cie: {
+    name: "Cambridge International A Level", short: "Cambridge A Level", fixed: [], pick: 4,
+    subjects: ["Mathematics", "Further Mathematics", "Physics", "Chemistry", "Biology", "Computer Science", "Economics", "Business", "Accounting", "Psychology", "Sociology", "English General Paper", "Literature in English", "History", "Geography", "Law"],
+  },
+  igcse: {
+    name: "Cambridge IGCSE", short: "IGCSE", fixed: [], pick: 9,
+    subjects: ["First Language English", "English as a Second Language", "Mathematics", "Additional Mathematics", "Physics", "Chemistry", "Biology", "Combined Science", "Computer Science", "Information and Communication Technology", "Business Studies", "Economics", "Accounting", "Geography", "History", "Literature in English", "French", "Global Perspectives"],
+  },
 };
-EXAMS.neco = { ...EXAMS.waec, ...EXAMS.neco };
-EXAMS.gce = { ...EXAMS.waec, ...EXAMS.gce };
-const isSchoolCert = (exam) => ["waec", "neco", "gce"].includes(exam);
-
-/** The grade for a percentage, on the A1-F9 guide most schools use for WAEC, NECO and GCE. */
-export function certGrade(pct) {
-  const g = [[75, "A1"], [70, "B2"], [65, "B3"], [60, "C4"], [55, "C5"], [50, "C6"], [45, "D7"], [40, "E8"]].find(([min]) => pct >= min);
-  return g ? g[1] : "F9";
+for (const e of Object.values(EXAMS)) {
+  e.region = examRegion(Object.keys(EXAMS).find((k) => EXAMS[k] === e));
+  if (!e.target && !e.grades) e.target = { label: "Your target score (%)", min: 30, max: 100, def: 70 };
 }
-export const isCredit = (grade) => /^(A1|B2|B3|C4|C5|C6)$/.test(grade);
+/** A one-subject paper (WAEC, A Level, AP…), not one sitting with all subjects (JAMB, SAT…). */
+const isSchoolCert = (exam) => !EXAMS[exam]?.together;
+
+const GRADES = {
+  waec: { pass: "credit (C6) or better", list: [[75, "A1"], [70, "B2"], [65, "B3"], [60, "C4"], [55, "C5"], [50, "C6"], [45, "D7"], [40, "E8"], [0, "F9"]], ok: /^(A1|B2|B3|C4|C5|C6)$/, how: "graded A1 to F9" },
+  nsc: { pass: "level 4 (50%) or better", list: [[80, "Level 7"], [70, "Level 6"], [60, "Level 5"], [50, "Level 4"], [40, "Level 3"], [30, "Level 2"], [0, "Level 1"]], ok: /^Level [4-7]$/, how: "given an achievement level from 1 to 7" },
+  lc: { pass: "H5 (50%) or better", list: [[90, "H1"], [80, "H2"], [70, "H3"], [60, "H4"], [50, "H5"], [40, "H6"], [30, "H7"], [0, "H8"]], ok: /^H[1-5]$/, how: "graded H1 to H8 (Higher Level)" },
+};
+/** The grade for a percentage on an exam's scale ("" for exams without fixed percentage grades). */
+export function examGrade(exam, pct) {
+  const g = GRADES[EXAMS[exam]?.grades];
+  return g ? g.list.find(([min]) => pct >= min)[1] : "";
+}
+/** The grade for a percentage, on the A1-F9 guide most schools use for WAEC, NECO and GCE. */
+export const certGrade = (pct) => examGrade("waec", pct);
+export const isCredit = (grade, exam = "waec") => Boolean(GRADES[EXAMS[exam]?.grades]?.ok.test(grade));
 
 /** Marks a test: per subject { name, n, correct, pct, score (out of 100), grade }, plus the totals. */
 export function markTest(test, answers) {
@@ -63,13 +203,21 @@ export function markTest(test, answers) {
   for (const s of used) {
     s.pct = Math.round((s.correct / s.n) * 100);
     s.score = s.pct;
-    s.grade = certGrade(s.pct);
+    s.grade = examGrade(test.exam, s.pct);
   }
   const correct = used.reduce((a, s) => a + s.correct, 0);
   const n = used.reduce((a, s) => a + s.n, 0);
   const out = { subjects: used, correct, n, pct: n ? Math.round((correct / n) * 100) : 0 };
-  // a JAMB mock's result: each of the 4 subjects scored out of 100, added up out of 400
-  if (test.exam === "jamb" && test.kind === "mock" && used.length === 4) out.utme = used.reduce((a, s) => a + s.score, 0);
+  // a rough exam score for a full-subject mock: JAMB (each subject out of 100, added up out of 400),
+  // SAT (200-800 a section, out of 1600), ACT (1-36 a section, the composite is their average)
+  const sc = EXAMS[test.exam]?.scaled;
+  if (sc && test.kind === "mock" && used.length === sc.n) {
+    const each = used.map((s) => sc.lo + ((sc.hi - sc.lo) * s.pct) / 100);
+    const total = sc.average ? each.reduce((a, b) => a + b, 0) / sc.n : each.reduce((a, b) => a + b, 0);
+    out.utme = sc.round ? Math.round(total / sc.round) * sc.round : Math.round(total);
+    out.outOf = sc.average ? sc.hi : sc.hi * sc.n;
+    for (const [k, s] of used.entries()) s.scaled = sc.round ? Math.round(each[k] / sc.round) * sc.round : Math.round(each[k]);
+  }
   return out;
 }
 
@@ -97,13 +245,16 @@ export function planParts(counts) {
 
 /** The mock exam's shape for this exam: { counts, minutes }. */
 export function mockShape(exam, subjects, quick) {
+  const e = EXAMS[exam];
   if (exam === "jamb") {
     const counts = Object.fromEntries(subjects.map((s) => [s, quick ? 15 : s === "Use of English" ? 60 : 40]));
     return { counts, minutes: quick ? 40 : 120 };
   }
-  if (exam === "putme") return { counts: Object.fromEntries(subjects.map((s) => [s, quick ? 10 : 25])), minutes: quick ? 20 : 60 };
-  // WAEC, NECO, GCE: one subject's objective paper
-  return { counts: { [subjects[0]]: quick ? 25 : 50 }, minutes: quick ? 30 : 60 };
+  const [per, minutes] = (quick ? e.quick : e.mock) || (quick ? [20, 30] : [40, 60]);
+  const n = (s) => (e.counts?.[s] ? e.counts[s][quick ? 1 : 0] : per);
+  // a one-subject paper (WAEC, A Level…) is the first subject given; otherwise all subjects in one sitting
+  const list = e.together ? subjects : subjects.slice(0, 1);
+  return { counts: Object.fromEntries(list.map((s) => [s, n(s)])), minutes };
 }
 
 /** A safe calculator: + - × ÷, brackets, decimals and %. Returns NaN for anything else. */
@@ -218,8 +369,11 @@ export class PrepPage {
 
   /* ---------- pick the exam and subjects ---------- */
   setup() {
-    let exam = this.s.exam || "jamb";
+    let region = this.s.exam && EXAMS[this.s.exam] ? examRegion(this.s.exam) : regionOf(guessCountry());
+    let exam = this.s.exam && EXAMS[this.s.exam] ? this.s.exam : REGIONS[region].exams[0];
     const chosen = new Set(this.s.subjects);
+    const regionSel = el("select", { className: "cg-input pp-region", ariaLabel: "Where you are studying" },
+      ...Object.entries(REGIONS).map(([k, r]) => el("option", { value: k, textContent: r.name, selected: k === region })));
     const examRow = el("div", { className: "pp-chips", role: "radiogroup", ariaLabel: "Your exam" });
     const subBox = el("div", { className: "pp-subs" });
     const note = el("p", { className: "cg-sub" });
@@ -230,7 +384,8 @@ export class PrepPage {
     const drawSubs = () => {
       const e = EXAMS[exam];
       for (const s of [...chosen]) if (!e.subjects.includes(s) || e.fixed.includes(s)) chosen.delete(s);
-      note.textContent = exam === "jamb" ? "Use of English is compulsory. Pick your other 3 subjects." : `Pick up to ${e.pick} subjects.`;
+      note.textContent = exam === "jamb" ? "Use of English is compulsory. Pick your other 3 subjects."
+        : !e.pick ? `${e.name} has these sections. They're all included.` : e.fixed.length ? `Pick up to ${e.pick} more subjects.` : `Pick up to ${e.pick} subjects.`;
       subBox.replaceChildren(...e.fixed.map((s) => el("span", { className: "pp-sub on fixed", textContent: `✓ ${s}` })), ...e.subjects.map((s) => {
         const b = btn(s, `pp-sub${chosen.has(s) ? " on" : ""}`, () => {
           if (chosen.has(s)) chosen.delete(s);
@@ -248,16 +403,25 @@ export class PrepPage {
         Object.assign(target, { min: e.target.min, max: e.target.max, value: this.s.exam === exam && this.s.target ? this.s.target : e.target.def });
       }
     };
-    for (const [k, e] of Object.entries(EXAMS)) {
-      const b = btn(e.name, `pp-chip${k === exam ? " on" : ""}`, () => {
-        exam = k;
-        examRow.querySelectorAll(".pp-chip").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
-        drawSubs();
-      });
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", k === exam);
-      examRow.append(b);
-    }
+    const drawExams = () => {
+      examRow.replaceChildren(...REGIONS[region].exams.map((k) => {
+        const b = btn(EXAMS[k].name, `pp-chip${k === exam ? " on" : ""}`, () => {
+          exam = k;
+          examRow.querySelectorAll(".pp-chip").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+          drawSubs();
+        });
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", k === exam);
+        return b;
+      }));
+    };
+    regionSel.addEventListener("change", () => {
+      region = regionSel.value;
+      if (!REGIONS[region].exams.includes(exam)) exam = REGIONS[region].exams[0];
+      drawExams();
+      drawSubs();
+    });
+    drawExams();
     drawSubs();
     const go = btn("Save and start →", "btn", () => {
       const e = EXAMS[exam];
@@ -272,9 +436,10 @@ export class PrepPage {
     });
     this.frame(
       el("div", { className: "card pp-hero" }, el("h1", { textContent: "🎯 Exam prep" }),
-        el("p", { className: "cg-sub", textContent: "Practise for JAMB, WAEC, NECO, GCE or Post-UTME in a CBT-style screen, with a daily challenge, mock exams and a study plan." })),
+        el("p", { className: "cg-sub", textContent: "Practise for the exam you write before university, wherever you are: JAMB, WAEC, KCSE, Matric, A Levels, GCSEs, the SAT, JEE, the IB and more. A CBT-style screen, a daily challenge, mock exams and a study plan." })),
       el("div", { className: "card" },
-        el("h2", { className: "pp-h", textContent: "1. Which exam are you writing?" }), examRow,
+        el("h2", { className: "pp-h", textContent: "1. Which exam are you writing?" }),
+        el("label", { className: "cg-field pp-where" }, el("span", { textContent: "Where you're studying" }), regionSel), examRow,
         el("h2", { className: "pp-h", textContent: "2. Your subjects" }), note, subBox,
         el("h2", { className: "pp-h", textContent: "3. Your goal" }),
         el("div", { className: "pp-goal" }, el("label", { className: "cg-field" }, el("span", { textContent: "Exam date (if you know it)" }), date), targetField),
@@ -324,14 +489,14 @@ export class PrepPage {
 
     const rooms = el("div", { className: "card" },
       el("h2", { className: "pp-h", textContent: "💬 Exam rooms" }),
-      el("p", { className: "cg-sub", textContent: `Chat with students preparing for ${e.short} all over Nigeria, ask questions and start quiz battles.` }),
+      el("p", { className: "cg-sub", textContent: `Chat with students preparing for ${e.short} everywhere, ask questions and start quiz battles.` }),
       el("div", { className: "pp-chips" }, ...this.s.subjects.map((s) => btn(`${e.short} · ${s}`, "pp-chip", () => this.o.openRoom(`${e.short} · ${s}`, `${e.short} ${s}`)))));
 
     const hist = el("div", { className: "card" }, el("h2", { className: "pp-h", textContent: "📊 Your results" }));
     if (!this.s.hist.length) hist.append(el("p", { className: "cg-sub", textContent: "Your scores show up here after your first test." }));
     else hist.append(el("ul", { className: "pp-hist" }, ...this.s.hist.slice(0, 8).map((h) => el("li", {},
       el("span", { textContent: whenText(h.at) }), el("b", { textContent: h.title }),
-      el("em", { textContent: h.utme != null ? `${h.utme}/400` : `${h.pct}%${h.grade ? ` · ${h.grade}` : ""}` })))));
+      el("em", { textContent: h.utme != null ? `${h.utme}/${h.outOf || 400}` : `${h.pct}%${h.grade ? ` · ${h.grade}` : ""}` })))));
 
     this.frame(head, plan, tools,
       this.o.openScholar ? el("button", { type: "button", className: "sample-card scholar-card pp-scholar", onclick: () => this.o.openScholar() },
@@ -341,7 +506,7 @@ export class PrepPage {
       el("div", { className: "card pp-langbox" }, el("label", { className: "cg-field" }, el("span", { textContent: "🌍 Explain answers in" }), lang)),
       rooms, hist,
       el("p", { className: "pp-sync", textContent: this.o.syncNote?.() || "" }),
-      el("p", { className: "pp-honest", textContent: "ℹ️ These are practice questions written by AI in the style of each exam. They are not real past questions, and an AI can sometimes make a mistake. Got real past papers? Upload them on the Home page and the app solves them step by step." }));
+      el("p", { className: "pp-honest", textContent: "ℹ️ These are multiple-choice practice questions written by AI in the style of each exam. They are not real past questions, and an AI can sometimes make a mistake. Many exams also have written papers: practise those with your teacher, and use this for the knowledge behind them. Scores and grades here are a rough guide, since real grade boundaries change from year to year. Got real past papers? Upload them on the Home page and the app solves them step by step." }));
   }
 
   tool(ico, title, sub, fn) {
@@ -352,26 +517,30 @@ export class PrepPage {
 
   targetStat() {
     const e = EXAMS[this.s.exam];
-    let have, need, label;
-    if (this.s.exam === "jamb") {
-      have = Math.max(0, ...this.s.hist.filter((h) => h.utme != null).map((h) => h.utme));
+    let have, need, label, shown;
+    if (e.scaled) {
+      // a rough exam score (JAMB out of 400, SAT out of 1600, ACT out of 36)
+      have = Math.max(0, ...this.s.hist.filter((h) => h.utme != null && (h.outOf || 400) === (e.scaled.average ? e.scaled.hi : e.scaled.hi * e.scaled.n)).map((h) => h.utme));
       need = this.s.target || e.target.def;
       label = `best mock of your ${need} target`;
-    } else if (this.s.exam === "putme") {
-      have = Math.max(0, ...this.s.hist.filter((h) => h.kind === "mock").map((h) => h.pct));
-      need = this.s.target || e.target.def;
-      label = `best mock of your ${need}% target`;
-    } else {
-      // credits: each subject's latest mock grade
+      shown = String(have);
+    } else if (e.grades) {
+      // passes: each subject's latest mock grade
       need = this.s.subjects.length;
       have = this.s.subjects.filter((s) => {
         const h = this.s.hist.find((x) => x.kind === "mock" && x.subject === s);
-        return h && isCredit(h.grade);
+        return h && isCredit(h.grade, this.s.exam);
       }).length;
-      label = `subjects at credit (C6) or better in your mocks`;
+      label = `subjects at ${GRADES[e.grades].pass} in your mocks`;
+      shown = `${have} / ${need}`;
+    } else {
+      have = Math.max(0, ...this.s.hist.filter((h) => h.kind === "mock").map((h) => h.pct));
+      need = this.s.target || e.target.def;
+      label = `best mock of your ${need}% target`;
+      shown = `${have}%`;
     }
     const pct = Math.min(100, Math.round((have / Math.max(1, need)) * 100));
-    return el("div", { className: "pp-stat pp-target" }, el("b", { textContent: `${have}${this.s.exam === "putme" ? "%" : ""}${isSchoolCert(this.s.exam) ? ` / ${need}` : ""}` }), el("span", { textContent: label }),
+    return el("div", { className: "pp-stat pp-target" }, el("b", { textContent: shown }), el("span", { textContent: label }),
       el("span", { className: "pp-bar", ariaHidden: "true" }, el("i", { style: `width:${pct}%` })));
   }
 
@@ -440,7 +609,8 @@ export class PrepPage {
     sub.addEventListener("change", draw);
     draw();
     const dlg = this.dialog("⏱️ Mock exam",
-      el("p", { className: "cg-sub", textContent: this.s.exam === "jamb" ? "Like the real UTME: all 4 subjects, each scored out of 100, added up out of 400." : school ? "An objective paper for one subject, graded A1 to F9." : "All your subjects, timed." }),
+      el("p", { className: "cg-sub", textContent: this.s.exam === "jamb" ? "Like the real UTME: all 4 subjects, each scored out of 100, added up out of 400."
+        : school ? `A multiple-choice paper for one subject${e.grades ? `, ${GRADES[e.grades].how}` : ""}.` : e.scaled ? `All the sections in one sitting, with a ${e.scaled.label}.` : "All your subjects in one sitting, timed." }),
       school ? el("label", { className: "cg-field" }, el("span", { textContent: "Subject" }), sub) : "",
       el("div", { className: "pp-tools two" }, full, quick),
       el("p", { className: "sv-note", textContent: "The AI writes your questions first: about 1 to 2 minutes for a short mock and 3 to 4 minutes for a full one. Each part uses one of your daily AI questions." }));
@@ -641,8 +811,8 @@ export class PrepPage {
     const r = markTest(test, answers);
     const weak = weakTopics(test, answers);
     const used = Math.round((Date.now() - a.started) / 1000);
-    const entry = { at: Date.now(), kind: test.kind, title: test.title, pct: r.pct, utme: r.utme ?? null, weak };
-    if (test.kind === "mock" && test.subject) { entry.subject = test.subject; entry.grade = certGrade(r.pct); }
+    const entry = { at: Date.now(), kind: test.kind, title: test.title, pct: r.pct, utme: r.utme ?? null, ...(r.outOf ? { outOf: r.outOf } : {}), weak };
+    if (test.kind === "mock" && test.subject) { entry.subject = test.subject; entry.grade = examGrade(test.exam, r.pct); }
     if (!test.demo) {
       this.s.hist = [entry, ...this.s.hist].slice(0, 60);
       if (test.kind === "daily") this.s.days[dayKey()] = { pct: r.pct };
@@ -655,17 +825,18 @@ export class PrepPage {
   results(test, answers, r, weak, used) {
     const e = EXAMS[test.exam];
     const school = isSchoolCert(test.exam);
+    const grade = school ? examGrade(test.exam, r.pct) : "";
     const big = r.utme != null ? `${r.utme}` : `${r.pct}%`;
-    const bigSub = r.utme != null ? "out of 400 (estimated UTME score)" : `${r.correct} of ${r.n} right${school ? ` · grade ${certGrade(r.pct)}` : ""}`;
+    const bigSub = r.utme != null ? `out of ${r.outOf} (${e.scaled.label})` : `${r.correct} of ${r.n} right${grade ? ` · ${grade}` : ""}`;
     let goal = "";
-    if (test.kind === "mock" && test.exam === "jamb" && r.utme != null) {
+    if (test.kind === "mock" && r.utme != null) {
       const t = this.s.target || e.target.def;
       goal = r.utme >= t ? `🎉 You beat your target of ${t}!` : `${t - r.utme} more marks to reach your target of ${t}.`;
     }
     const rows = el("div", { className: "pp-rows" }, ...r.subjects.map((s) => el("div", { className: "pp-row" },
       el("span", { textContent: s.name }),
       el("span", { className: "pp-bar", ariaHidden: "true" }, el("i", { style: `width:${s.pct}%` })),
-      el("b", { textContent: test.exam === "jamb" && r.utme != null ? `${s.score}/100` : school ? `${s.pct}% · ${s.grade}` : `${s.pct}%` }))));
+      el("b", { textContent: r.utme != null ? `${s.scaled}/${e.scaled.hi}` : s.grade ? `${s.pct}% · ${s.grade}` : `${s.pct}%` }))));
     const weakBox = el("div", { className: "card" }, el("h2", { className: "pp-h", textContent: "🔁 Work on these next" }));
     if (!weak.length) weakBox.append(el("p", { className: "cg-sub", textContent: "Nothing! You got every question right. 🌟" }));
     else {

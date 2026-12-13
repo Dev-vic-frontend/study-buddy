@@ -955,6 +955,23 @@ test("CGPA: GPA, CGPA, degree class, grades needed and the revision timetable", 
   assert.equal(hard.possible, false);
   assert.equal(hard.extraSemesters, 3); // 4 semesters of straight A's in all
 
+  // grading scales from other countries
+  assert.equal(m.semester([{ grade: "A-", units: 3 }, { grade: "B+", units: 3 }], "us4").gpa, 3.5);
+  assert.equal(m.degreeClass(3.6, "us4"), "Cum laude range");
+  assert.equal(m.degreeClass(1.2, "us4"), "Below 2.0 (academic probation at many schools)");
+  assert.equal(m.gradeFromScore("in10", 85), "A+");
+  assert.equal(m.degreeClass(4.5, "ug5"), "First Class");
+  // percentage marks (UK, Kenya…): the average mark, weighted by units
+  assert.deepEqual(m.semester([{ grade: "72", units: 20 }, { grade: "58", units: 20 }, { grade: "", units: 20 }], "pct"), { units: 40, points: 2600, gpa: 65 });
+  assert.equal(m.point("pct", "101"), null);
+  assert.equal(m.degreeClass(65, "pct"), "Upper Second (2:1)");
+  assert.equal(m.degreeClass(72, "pct-za"), "Upper Second");
+  assert.equal(m.needed({ prevCgpa: 62, prevUnits: 60, units: 60, target: 65, scale: "pct" }).mix, "an average mark of 68% across your 60 units");
+  assert.equal(m.gradeFromScore("pct", 66.6), "67");
+  assert.equal(m.words("pct").fmt(65.44), "65.4%");
+  const world = JSON.parse(await readFile(new URL("../data/universities.json", import.meta.url), "utf8"));
+  for (const [k, c] of Object.entries(world.countries)) assert.ok(m.SCALES[c.scale], `${k} has a known scale`);
+
   const plan = m.timetable([
     { id: "a", name: "BIO", units: 3, exam: "2026-12-14", ready: "none" },
     { id: "b", name: "CHM", units: 2, exam: "2026-12-17", ready: "most" },
@@ -1204,7 +1221,8 @@ test("exam prep: practice questions, marking, grades, mock shapes, calculator an
   assert.equal(ok.status, 200);
   assert.equal(ok.data.questions.length, 6);
   assert.ok(ok.data.questions.every((q) => q.options.length === 4 && q.answer_index >= 0 && q.answer_index < 4 && ["Physics", "Use of English"].includes(q.subject)));
-  assert.equal((await call({ exam: "sat", subjects: ["Physics"], count: 5 })).status, 400);
+  assert.equal((await call({ exam: "no-such-exam", subjects: ["Physics"], count: 5 })).status, 400);
+  assert.equal((await call({ exam: "ap", subjects: ["Physics 1"], count: 5 })).status, 200); // digits in a subject name are fine
   assert.equal((await call({ exam: "waec", subjects: [], count: 5 })).status, 400);
   assert.equal((await call({ exam: "waec", subjects: ["A", "B", "C", "D", "E"].map((x) => `Subject ${x}`), count: 5 })).status, 400);
   assert.equal((await call({ exam: "waec", subjects: ["Physics<script>"], count: 5 })).status, 400);
@@ -1245,6 +1263,25 @@ test("exam prep: practice questions, marking, grades, mock shapes, calculator an
   assert.equal(r.subjects.find((s) => s.name === "Biology").score, 50);
   assert.equal(p.markTest({ ...test4, kind: "daily" }, answers).utme, undefined); // only a mock gets a UTME score
   assert.deepEqual(p.weakTopics(test4, answers), [{ subject: "Biology", topic: "T1", wrong: 2 }]);
+
+  // exams around the world: every exam the page offers is one the server knows, in a region
+  const { PREP_EXAMS } = await import("../api/_prep.js");
+  assert.deepEqual(Object.keys(p.EXAMS).sort(), Object.keys(PREP_EXAMS).sort());
+  for (const [k, r] of Object.entries(p.REGIONS)) for (const x of r.exams) assert.ok(p.EXAMS[x], `${k}: ${x}`);
+  assert.ok(Object.values(p.EXAMS).every((e) => [...e.fixed, ...e.subjects].every((s) => /^[A-Za-z][A-Za-z0-9 .,'&()-]{1,59}$/.test(s))));
+  assert.equal(p.regionOf("ke"), "ea");
+  assert.equal(p.regionOf(""), "intl");
+  assert.equal(p.examGrade("nsc", 72), "Level 6");
+  assert.equal(p.examGrade("leaving", 91), "H1");
+  assert.equal(p.examGrade("alevel", 91), ""); // boundaries change every year: no grade
+  assert.ok(p.isCredit("Level 4", "nsc") && !p.isCredit("Level 3", "nsc"));
+  assert.deepEqual(p.mockShape("sat", ["Reading and Writing", "Math"], false), { counts: { "Reading and Writing": 54, Math: 44 }, minutes: 134 });
+  assert.deepEqual(p.mockShape("alevel", ["Physics", "Chemistry"], true), { counts: { Physics: 20 }, minutes: 30 });
+  const sat = { exam: "sat", kind: "mock", subjects: ["Reading and Writing", "Math"], qs: [...qs("Reading and Writing", 4), ...qs("Math", 4)] };
+  const satR = p.markTest(sat, sat.qs.map((q, k) => (q.subject === "Math" && k % 2 ? 3 : 0))); // 100% and 50%
+  assert.deepEqual([satR.utme, satR.outOf], [1300, 1600]);
+  const { guessCountry } = await import("../region.js");
+  assert.deepEqual(["Africa/Lagos", "Europe/London", "America/Chicago", "America/Toronto", "Asia/Kolkata", "Mars/Base"].map(guessCountry), ["ng", "uk", "us", "ca", "in", ""]);
 
   assert.equal(p.calc("(12+3)×4÷5"), 12);
   assert.equal(p.calc("-2+50%"), -1.5);

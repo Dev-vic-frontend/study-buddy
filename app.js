@@ -2426,7 +2426,7 @@ function challengeFriends(score) {
     cache: { get: () => s.challenge, set: (c) => { s.challenge = c; if (state === s) save(); } },
   });
 }
-/* ---------------- exam prep: JAMB, WAEC, NECO, GCE, Post-UTME ---------------- */
+/* ---------------- exam prep: the exams before university, around the world (prep.js) ---------------- */
 let prepChallenge = null;
 const prepPage = new PrepPage($("view-prep"), {
   syncNote: sync.note,

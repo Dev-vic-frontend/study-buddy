@@ -324,7 +324,7 @@ export class Hub {
       : this.pickCard("practice");
     this.root.replaceChildren(this.head("practice", "Test yourself until you're exam-ready."), mine,
       el("div", { className: "card hb-sec" }, el("h2", { textContent: "Exam prep" }),
-        el("div", { className: "hb-grid" }, this.tile("🎯", "JAMB, WAEC, NECO and Post-UTME", "CBT-style practice, mock exams and a daily challenge", () => this.o.openPrep()))));
+        el("div", { className: "hb-grid" }, this.tile("🎯", "Exam prep: JAMB, WAEC, A Levels, SAT and more", "Practice for the exam before university, wherever you are", () => this.o.openPrep()))));
   }
 
   /* ---------- Study Together ---------- */
