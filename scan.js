@@ -114,7 +114,7 @@ export async function readPages(count, getPage, { title, fetcher, onProgress = (
             body: JSON.stringify({ title, images }),
           });
           const body = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try fewer at a time." : "The server sent an unexpected answer. Please try again." }));
-          if (!res.ok || body.error) throw Object.assign(new Error(body.error || "Something went wrong."), { body, status: res.status });
+          if (!res.ok || body.error) throw Object.assign(new Error(body.error || "That didn't work this time. Please try again."), { body, status: res.status });
           pages = body.pages;
         } catch (err) {
           if (!aiUnavailable(err)) throw err; // e.g. not signed in, or a bad picture

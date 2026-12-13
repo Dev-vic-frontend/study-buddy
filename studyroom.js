@@ -124,7 +124,7 @@ export class StudyRoom {
 
   async rpc(name, args) {
     try { return await this.o.rpc(name, { r: this.id, ...args }); }
-    catch (e) { this.o.toast(e.message || "Something went wrong."); throw e; }
+    catch (e) { this.o.toast(e.message || "That didn't work this time. Please try again."); throw e; }
   }
 
   async poll() {

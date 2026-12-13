@@ -154,7 +154,7 @@ export class PastPapers {
     this.busy = false;
     if (!res?.ok || data.error) {
       if (this.o.onNeedSignIn(data)) return this.renderSetup("Please sign in first, then try again.");
-      return this.renderSetup(data.error || "Something went wrong. Please try again.");
+      return this.renderSetup(data.error || "That didn't work this time. Please try again in a moment.");
     }
     const entry = { name: name.slice(0, 120), at: Date.now(), questions: data.questions, practice: data.practice || [], ...(data.demo ? { demo: true } : {}), ...(cut ? { cut: true } : {}) };
     this.papers.unshift(entry);
@@ -208,7 +208,7 @@ export class PastPapers {
         body: JSON.stringify({ title: this.o.getState().title, question: q.question, steps: q.steps, answer: q.answer, images }),
       });
       data = await res.json().catch(() => ({ error: res.status === 413 ? "These photos are too big. Try one photo at a time." : "The server sent an unexpected answer. Please try again." }));
-      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+      if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
     } catch (e) {
       data = { error: e?.message === "heic" ? "This phone photo format (HEIC) can't be opened here. Change your camera to JPG, or take a screenshot of the photo." : e?.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : "This photo couldn't be opened. Try a JPG or PNG photo." };
     }

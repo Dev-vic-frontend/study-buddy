@@ -262,6 +262,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 let limits = null; // daily allowance, from the server
+/** The free allowance, read from the server (it decides the limits), so every place shows the same numbers. */
+const freeLine = () => (limits ? `Free account: ${limits.study} AI study sets and ${limits.chat} tutor questions every day.` : "Free account: AI study sets and tutor questions every day.");
 let version = null; // the live version when this page was opened
 
 /* A page left open keeps running its old code. Before each upload (and when the student comes back
@@ -289,6 +291,7 @@ const ready = fetch("/api/status").then((r) => r.json()).then((s) => {
   useFish(s.voice === "fish" && (s.voices || true), auth.authFetch); // Nora's real voice when Fish Audio is set up
   $("demo-banner").hidden = !s.demo;
   limits = s.limits || null;
+  if (!dlg.open) $("auth-sub").textContent = freeLine(); // the panel shows the real numbers
   version = s.version || null;
   auth.configure(s.auth);
   const link = s.auth ? auth.takeLinkSession() : null;
@@ -379,7 +382,7 @@ function setMode(m) {
 }
 function openAuth(m = "signup", why = "") {
   setMode(m);
-  $("auth-sub").textContent = why || "Free account: 5 AI study sets and 30 tutor questions every day.";
+  $("auth-sub").textContent = why || freeLine();
   if (!dlg.open) dlg.showModal();
   if (MODES[m].seg) renderGoogleButton();
   (m === "newpw" ? $("auth-pw") : $("auth-email")).focus();
@@ -679,7 +682,7 @@ async function handleFiles(files, preset = null) {
       set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
       if (!res.ok || set.error) {
         if (handleAuthError(set)) return uploadError("Please sign in first, then upload again.");
-        throw new Error(set.error || "Something went wrong. Please try again.");
+        throw new Error(set.error || "That didn't work this time. Please try again in a moment.");
       }
     } catch (err) {
       return uploadError(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message);
@@ -764,7 +767,7 @@ async function requestSet(title, text) {
   const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
   if (!res.ok || set.error) {
     if (handleAuthError(set)) throw new Error("Please sign in first, then try again.");
-    throw new Error(set.error || "Something went wrong. Please try again.");
+    throw new Error(set.error || "That didn't work this time. Please try again in a moment.");
   }
   renderAccount();
   return set;
@@ -915,7 +918,7 @@ async function askAIAgain({ quiet = false } = {}) {
   const set = await res.json().catch(() => ({ error: "The server sent an unexpected answer." }));
   if (!res.ok || set.error) {
     if (!quiet && handleAuthError(set)) throw new Error("Please sign in first.");
-    throw new Error(set.error || "Something went wrong.");
+    throw new Error(set.error || "That didn't work this time. Please try again.");
   }
   if (set.backup || set.limited) return null;
   return set;
@@ -1777,7 +1780,7 @@ const talkTutor = new TalkTutor({
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (handleAuthError(body)) throw new Error("Please sign in to talk with your tutor. It's free.");
-      throw new Error(body.error || "Something went wrong.");
+      throw new Error(body.error || "That didn't work this time. Please try again.");
     }
     return body.text || "";
   },
@@ -1876,7 +1879,7 @@ const chat = {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         if (handleAuthError(body)) throw new Error("Please sign in to ask the AI tutor. It's free.");
-        throw new Error(body.error || "Something went wrong.");
+        throw new Error(body.error || "That didn't work this time. Please try again.");
       }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -1981,7 +1984,7 @@ const mic = {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (handleAuthError(body)) throw new Error("Please sign in to send voice notes to the AI tutor. It's free.");
-        throw new Error(body.error || "Something went wrong.");
+        throw new Error(body.error || "That didn't work this time. Please try again.");
       }
       said.textContent = `“${body.text}”`;
       said.classList.remove("pending");
@@ -2315,7 +2318,7 @@ async function readPicturesWithAI(files, body, what) {
   const data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
   if (!res.ok || data.error) {
     if (handleAuthError(data)) throw new Error("Please sign in first, then try again.");
-    throw new Error(data.error || "Something went wrong. Please try again.");
+    throw new Error(data.error || "That didn't work this time. Please try again in a moment.");
   }
   if (!data.demo) renderAccount();
   return data;
@@ -2523,7 +2526,7 @@ var roomsPage = new RoomsPage($("view-rooms"), {
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       if (handleAuthError(body)) throw new Error("Please sign in to ask Study Buddy. It's free.");
-      throw new Error(body.error || "Something went wrong. Please try again.");
+      throw new Error(body.error || "That didn't work this time. Please try again in a moment.");
     }
     const answer = await res.text();
     renderAccount();

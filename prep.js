@@ -479,7 +479,7 @@ export class PrepPage {
             if (!data.demo) this.o.onUsed?.();
             return data;
           }
-          lastError = data.error || "Something went wrong. Please try again.";
+          lastError = data.error || "That didn't work this time. Please try again in a moment.";
           if (this.o.onNeedSignIn(data)) { needSignIn = true; lastError = "Please sign in first, then try again."; }
           if (res.status === 400 || res.status === 429) return null; // asking again won't help
         } catch {

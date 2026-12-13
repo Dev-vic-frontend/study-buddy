@@ -64,7 +64,7 @@ function friendly(d) {
   if (/email.*invalid|invalid.*email/i.test(msg)) return "That doesn't look like a valid email address.";
   if (/rate limit|too many/i.test(msg)) return "Too many tries. Please wait a few minutes and try again.";
   if (/not confirmed/i.test(msg)) return "Please confirm your email first. Check your inbox.";
-  return msg || "Something went wrong. Please try again.";
+  return msg || "That didn't work this time. Please try again in a moment.";
 }
 
 export async function signIn(email, password) {

@@ -162,7 +162,7 @@ export class SummaryViews {
           body: JSON.stringify({ mode, title: st.title, text: st.text || "", ...(mode === "local" ? { language: lang } : {}) }),
         });
         data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-        if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+        if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
       } catch {
         data = { error: "Couldn't reach the server. Check your internet connection." };
       }
@@ -373,7 +373,7 @@ class Explainer {
         body: JSON.stringify({ mode: "explain", title: st.title, text: (st.text || "").slice(0, MAX_TEXT), passage: text, ...(lang !== "english" ? { language: lang } : {}) }),
       });
       data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+      if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
     } catch {
       data = { error: "Couldn't reach the server. Check your internet connection." };
     }

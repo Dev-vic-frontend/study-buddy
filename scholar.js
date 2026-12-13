@@ -242,7 +242,7 @@ export class ScholarPage {
           body: JSON.stringify({ mode: "essay", essay: text.value, question: question.value || undefined, scholarship: s ? `${s.name} (${s.provider})` : undefined, level: s?.level }),
         });
         data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-        if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+        if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
       } catch {
         data = { error: "Couldn't reach the server. Check your internet connection." };
       }

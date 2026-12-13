@@ -2898,3 +2898,35 @@ span.rm-badge.ok { cursor: default; }
   .bd-bubble { order: -1; border-radius: 18px 18px 6px 18px; }
   .side-nav { padding-bottom: 12px; }
 }
+
+/* ---------- Dashboard: daily briefing, learning journey, recent activity ---------- */
+.hb-welcome p .hb-date::after { content: " · "; }
+.hb-brief { color: var(--ink); }
+.jr { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.jr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.jr-title { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.jr-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; position: relative; }
+/* the fine gold line of the learning path, behind the step dots */
+.jr-steps::before { content: ""; position: absolute; left: 14px; right: 14px; top: 13px; height: 1px; background: var(--accent-3, #b89a63); opacity: .7; }
+.jr-step { position: relative; display: grid; gap: 8px; align-content: start; }
+.jr-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700;
+  background: var(--card); color: var(--muted); border: 1px solid var(--line-2); transition: background .2s, color .2s, border-color .2s; }
+.jr-step.doing .jr-dot { border-color: var(--accent-3, #b89a63); color: var(--ink); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 9px color-mix(in srgb, var(--accent-3, #b89a63) 35%, transparent); }
+.jr-step.done .jr-dot { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.jr-step.next .jr-dot { border-color: var(--accent-3, #b89a63); border-width: 2px; color: var(--ink); }
+.jr-txt { display: grid; gap: 2px; }
+.jr-txt b { font-size: .92rem; }
+.jr-txt small { color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.jr-go { justify-self: start; min-height: 34px; padding: 6px 14px; }
+.hb-activity h2 { margin: 0 0 10px; }
+.act-list { list-style: none; margin: 0; padding: 0 0 0 18px; position: relative; display: grid; gap: 12px; }
+.act-list::before { content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1px; background: var(--accent-3, #b89a63); opacity: .6; }
+.act-list li { position: relative; display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.act-list li::before { content: ""; position: absolute; left: -18px; top: .45em; width: 9px; height: 9px; border-radius: 50%; background: var(--card); border: 1px solid var(--accent-3, #b89a63); }
+.act-list time { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+@media (max-width: 640px) {
+  .jr-steps { grid-template-columns: 1fr; gap: 14px; }
+  .jr-steps::before { left: 13px; right: auto; top: 14px; bottom: 14px; width: 1px; height: auto; }
+  .jr-step { grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; }
+}
+[data-theme="dark"] .jr-step.done .jr-dot { color: #0d1422; }

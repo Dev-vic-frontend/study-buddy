@@ -299,7 +299,7 @@ export class LecturePage {
         body: JSON.stringify({ text: read.text, course, ...opts }),
       });
       data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+      if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
     } catch {
       data = { error: "Couldn't reach the server. Check your internet connection." };
     }
@@ -448,7 +448,7 @@ export class LecturePage {
         body: JSON.stringify({ text: this.noteSource(s), course: { code: s.course.code, title: s.course.title, level: s.course.level }, counts: setup.counts, difficulty: setup.difficulty }),
       });
       data = await res.json().catch(() => ({ error: "The server sent an unexpected answer. Please try again." }));
-      if (!res.ok && !data.error) data.error = "Something went wrong. Please try again.";
+      if (!res.ok && !data.error) data.error = "That didn't work this time. Please try again in a moment.";
     } catch {
       data = { error: "Couldn't reach the server. Check your internet connection." };
     }

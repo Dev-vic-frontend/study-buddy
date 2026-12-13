@@ -1777,3 +1777,32 @@ test("sections: nine of them, every study tab in one, exams counted down and tod
   const fresh = todayGoals({ hasSet: false, streak: 0, studiedToday: false, due: 0, plan: null, challenge: { next: null, doneCount: 3 }, exam: null });
   assert.deepEqual(fresh.map((g) => [g.id, g.done]), [["streak", false], ["challenge", true]]);
 });
+
+test("dashboard: the learning journey, briefing and recent activity show only real data", async () => {
+  const { journeyOf, briefing, whenAgo, recentActivity } = await import("../hub.js");
+  assert.deepEqual(journeyOf(null), []);
+  const fresh = journeyOf({ set: {}, map: { branches: [1, 2, 3, 4] } });
+  assert.deepEqual(fresh.map((x) => x.state), ["todo", "todo", "todo", "todo"], "nothing done yet");
+  assert.ok(fresh[0].next, "the first unfinished step is next");
+  const mid = journeyOf({ set: {}, map: { branches: [1, 2, 3, 4] }, mapProgress: { explored: { 0: true, 2: true } }, best: 64, srs: { 0: {}, 1: {} } }, 3);
+  assert.deepEqual(mid.map((x) => x.state), ["doing", "done", "doing", "doing"]);
+  assert.equal(mid[0].note, "2 of 4 topics explored");
+  assert.equal(mid[2].note, "3 cards due");
+  assert.equal(mid[3].note, "Best score 64%");
+  const all = journeyOf({ set: {}, map: { branches: [1] }, mapProgress: { explored: { 0: true } }, best: 90, srs: { 0: {} } }, 0);
+  assert.ok(all.every((x) => x.state === "done") && !all.some((x) => x.next), "no Next when everything is done");
+
+  assert.equal(briefing({ due: 12, title: "Biology" }), 'You have 12 flashcards to review, and "Biology" to continue.');
+  assert.equal(briefing({ due: 1 }), "You have 1 flashcard to review.");
+  assert.equal(briefing({ title: "Biology" }), "You're all caught up. Ready for a quick review?");
+  assert.match(briefing(), /Choose a course to begin/);
+
+  const now = new Date(2026, 11, 13, 15, 0).getTime();
+  assert.equal(whenAgo(now - 20000, now), "just now");
+  assert.equal(whenAgo(now - 5 * 60000, now), "5 minutes ago");
+  assert.equal(whenAgo(now - 2 * 3600000, now), "2 hours ago");
+  assert.equal(whenAgo(new Date(2026, 11, 12, 20, 0).getTime(), now), "Yesterday");
+
+  const items = recentActivity([{ kind: "day", at: 5 }, { kind: "card", times: 8, at: 4 }, { kind: "quizPass", note: "Passed a quiz", at: 3 }]);
+  assert.deepEqual(items.map((x) => x.text), ["Reviewed 8 flashcards", "Passed a quiz"], "the daily visit itself isn't an activity");
+});

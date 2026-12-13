@@ -101,6 +101,62 @@ export function todayGoals(info) {
  *   dueAcross(): Promise<{ due, top }>, userName(): Promise<string>, signedIn(), addNotes(), sample(),
  *   openPrep(), openBattles(tab), openRooms(), openStudyRoom(), openCgpa(tab), openScholar(), openLecturer() }
  */
+/* ---------- the learning journey: Understand, Practise, Remember, Grow ----------
+   Each step reads only what the app has really recorded for the open course. These are activity
+   milestones, not claims of mastery. state: "todo" (not started), "doing" (in progress) or "done". */
+export function journeyOf(st, due = 0) {
+  if (!st) return [];
+  const topics = st.map?.branches?.length || 0;
+  const explored = Object.values(st.mapProgress?.explored || {}).filter(Boolean).length;
+  const reviewed = Object.keys(st.srs || {}).length;
+  const best = st.best ?? null;
+  const tried = best != null || (st.exams || []).length > 0;
+  const steps = [
+    { id: "understand", name: "Understand", line: "Explore your summary and topic map.",
+      state: topics && explored >= topics ? "done" : explored ? "doing" : "todo",
+      note: topics ? `${explored} of ${plural(topics, "topic")} explored` : "Not started" },
+    { id: "practise", name: "Practise", line: "Try a quiz or mock exam.",
+      state: tried ? "done" : "todo", note: tried ? "Quiz taken" : "Not started" },
+    { id: "remember", name: "Remember", line: "Review your flashcards.",
+      state: !reviewed ? "todo" : due ? "doing" : "done",
+      note: !reviewed ? "Not started" : due ? `${plural(due, "card")} due` : "All caught up" },
+    { id: "grow", name: "Grow", line: "See how your results improve.",
+      state: best == null ? "todo" : best >= 80 ? "done" : "doing",
+      note: best == null ? "Not started" : `Best score ${best}%` },
+  ];
+  const next = steps.find((x) => x.state !== "done");
+  if (next) next.next = true;
+  return steps;
+}
+
+/** One short line under the greeting, built from real numbers only. */
+export function briefing({ due = 0, title = "" } = {}) {
+  if (due && title) return `You have ${plural(due, "flashcard")} to review, and "${title}" to continue.`;
+  if (due) return `You have ${plural(due, "flashcard")} to review.`;
+  if (title) return "You're all caught up. Ready for a quick review?";
+  return "Your next learning session starts here. Choose a course to begin.";
+}
+
+/** "just now", "5 minutes ago", "2 hours ago", "Yesterday", "Monday", then a date. */
+export function whenAgo(at, now = Date.now()) {
+  const min = Math.floor((now - at) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${plural(min, "minute")} ago`;
+  const days = daysBetween(dayKey(new Date(at)), dayKey(new Date(now)));
+  if (days === 0) return `${plural(Math.floor(min / 60), "hour")} ago`;
+  if (days === 1) return "Yesterday";
+  if (days < 7) return new Date(at).toLocaleDateString("en-GB", { weekday: "long" });
+  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/** The last few real study actions from the XP history, as short lines. */
+export function recentActivity(log = [], n = 4) {
+  return log.filter((e) => e && e.kind !== "day" && e.kind !== "streak").slice(0, n).map((e) => ({
+    at: e.at,
+    text: e.kind === "card" ? `Reviewed ${plural(e.times || 1, "flashcard")}` : e.note || "Studied",
+  }));
+}
+
 export class Hub {
   constructor(root, o) {
     this.root = root;
@@ -139,6 +195,7 @@ export class Hub {
     const hello = el("h1", { className: "hb-hello", textContent: `${greeting()}.` });
     this.o.userName?.().then((n) => { if (n && this.at === "home") hello.textContent = `${greeting()}, ${n.split(" ")[0]}.`; }).catch(() => {});
     const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const brief = el("span", { className: "hb-brief", textContent: briefing({ due: st ? this.o.dueHere() : 0, title: st?.title || "" }) });
     const goalsBox = el("div", { className: "card hb-goals" });
     const drawGoals = (due = null) => {
       const s = this.o.streak();
@@ -166,7 +223,7 @@ export class Hub {
         })));
     };
     drawGoals();
-    this.o.dueAcross().then((d) => { if (this.at === "home") drawGoals(d); }).catch(() => {});
+    this.o.dueAcross().then((d) => { if (this.at !== "home") return; drawGoals(d); brief.textContent = briefing({ due: d?.due || 0, title: st?.title || "" }); }).catch(() => {});
 
     const go = (sec, tab) => () => this.o.go(sec, tab);
     const cont = st
@@ -174,7 +231,8 @@ export class Hub {
         el("span", { className: "kicker", textContent: "Continue studying" }),
         el("h2", { textContent: st.title || "Your study set" }),
         el("div", { className: "hb-quick" },
-          this.quick("📖", "Learn", "Lessons, map, video", go("learn")), this.quick("✅", "Practise", "Cards, quiz, exam", go("practice")), this.quick("💬", "Ask my tutor", "Any question", go("tutor"))))
+          this.quick("📖", "Learn", "Lessons, map, video", go("learn")), this.quick("✅", "Practise", "Cards, quiz, exam", go("practice")), this.quick("💬", "Ask my tutor", "Any question", go("tutor"))),
+        this.journey(st))
       : el("div", { className: "card hb-start" },
         el("span", { className: "hb-big-ico", textContent: "📚", ariaHidden: "true" }),
         el("h2", { textContent: "Add your first notes" }),
@@ -191,8 +249,33 @@ export class Hub {
     }).catch(() => {});
 
     this.root.replaceChildren(
-      el("div", { className: "hb-welcome" }, hello, el("p", { textContent: `${today} · Here's your space to make today count.` })),
-      cont, goalsBox, this.o.checkin || "", recent);
+      el("div", { className: "hb-welcome" }, hello, el("p", {}, el("span", { className: "hb-date", textContent: today }), brief)),
+      cont, goalsBox, this.activity(), this.o.checkin || "", recent);
+  }
+  /** The four-step journey for the open course, joined by a fine gold line. */
+  journey(st) {
+    const steps = journeyOf(st, this.o.dueHere());
+    const to = { understand: () => this.o.go("learn", "tab-map"), practise: () => this.o.go("practice", "tab-quiz"), remember: () => this.o.go("practice", "tab-cards"), grow: () => this.o.go("progress") };
+    const word = { todo: "Not started", doing: "In progress", done: "Done" };
+    const done = steps.filter((x) => x.state === "done").length;
+    return el("div", { className: "jr" },
+      el("div", { className: "jr-head" }, el("span", { className: "jr-title", textContent: "Your learning journey" }), el("span", { className: "hb-count", textContent: `${done} of 4 steps` })),
+      el("ol", { className: "jr-steps" }, ...steps.map((x, i) => {
+        const li = el("li", { className: `jr-step ${x.state}${x.next ? " next" : ""}` },
+          el("span", { className: "jr-dot", ariaHidden: "true", textContent: x.state === "done" ? "✓" : String(i + 1) }),
+          el("span", { className: "jr-txt" }, el("b", { textContent: x.name }), el("small", { textContent: x.state === "todo" ? x.line : x.note })),
+          el("span", { className: "sr-only", textContent: `${word[x.state]}.` }));
+        if (x.next) { const b = this.btn("Next", to[x.id]); b.classList.add("jr-go"); b.setAttribute("aria-label", `Next: ${x.name}. ${x.line}`); li.append(b); }
+        return li;
+      })));
+  }
+  /** The last few things the student really did. Hidden when there's nothing yet. */
+  activity() {
+    const items = recentActivity(xp.load().log);
+    if (!items.length) return "";
+    return el("div", { className: "card hb-activity" },
+      el("h2", { textContent: "Recent activity" }),
+      el("ol", { className: "act-list" }, ...items.map((x) => el("li", {}, el("span", { textContent: x.text }), el("time", { dateTime: new Date(x.at).toISOString(), textContent: whenAgo(x.at) })))));
   }
   quick(icon, title, sub, fn) {
     const b = el("button", { type: "button", className: "hb-q" }, el("span", { className: "hb-q-ico", textContent: icon, ariaHidden: "true" }), el("b", { textContent: title }), el("small", { textContent: sub }));
