@@ -1806,3 +1806,26 @@ test("dashboard: the learning journey, briefing and recent activity show only re
   const items = recentActivity([{ kind: "day", at: 5 }, { kind: "card", times: 8, at: 4 }, { kind: "quizPass", note: "Passed a quiz", at: 3 }]);
   assert.deepEqual(items.map((x) => x.text), ["Reviewed 8 flashcards", "Passed a quiz"], "the daily visit itself isn't an activity");
 });
+
+test("tutor sources and quiz recap", async () => {
+  const { splitSource } = await import("../tutor.js");
+  assert.deepEqual(splitSource("Plants make food.\n\nSource: page 6"), { text: "Plants make food.", source: "page 6", fromNotes: true });
+  assert.equal(splitSource("Answer.\n**Source:** pages 6 and 7.").source, "pages 6 and 7");
+  assert.equal(splitSource("Answer.\nSource: general knowledge, not your notes").fromNotes, false);
+  assert.equal(splitSource("No source here.").source, "");
+  assert.equal(splitSource("The source: of energy is the sun, it says.").source, "", "only a closing line on its own counts");
+
+  const { quizRecap } = await import("../hub.js");
+  const qs = [
+    { question: "What does the mitochondria make?", options: ["ATP", "DNA", "Fat", "Salt"], answer_index: 0 },
+    { question: "Where does photosynthesis happen?", options: ["Chloroplast", "Root", "Nucleus", "Wall"], answer_index: 0 },
+    { question: "Which gas do plants take in?", options: ["Oxygen", "Carbon dioxide", "Helium", "Neon"], answer_index: 1 },
+  ];
+  const r = quizRecap({ questions: qs, picks: [0, 0, 0], terms: ["Mitochondria", "Photosynthesis", "Carbon dioxide", "Osmosis"] });
+  assert.equal(r.right, 2);
+  assert.deepEqual(r.strong, ["Mitochondria", "Photosynthesis"]);
+  assert.deepEqual(r.weak, ["Carbon dioxide"]);
+  assert.equal(r.next.id, "cards", "67%: review the flashcards");
+  assert.equal(quizRecap({ questions: qs, picks: [0, 0, 1] }).next.id, "exam");
+  assert.equal(quizRecap({ questions: qs, picks: [1, 1, 1] }).next.id, "cards", "low score: flashcards, the same advice Nora gives");
+});

@@ -26,7 +26,7 @@ import { shareChallenge, ChallengePage } from "./challenge.js";
 import { BattleHub } from "./duel.js";
 import { StudyRoom } from "./studyroom.js";
 import { LearnMap } from "./learnmap.js";
-import { Hub, STUDY_TABS, sectionOfTab } from "./hub.js";
+import { Hub, STUDY_TABS, quizRecap, sectionOfTab } from "./hub.js";
 import * as sync from "./sync.js";
 import { buddy, mentor } from "./buddy.js";
 import * as tutor from "./tutor.js";
@@ -157,6 +157,17 @@ async function saveToLibrary() {
 
 /* ---------------- My study sets ---------------- */
 const dateFmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+function filterLibrary() {
+  const q = $("lib-q").value.trim().toLowerCase();
+  let shown = 0;
+  for (const li of $("lib-list").children) {
+    const hit = !q || li.dataset.find?.includes(q);
+    li.hidden = !hit;
+    if (hit) shown++;
+  }
+  $("lib-none").hidden = !q || shown > 0;
+}
+$("lib-q").addEventListener("input", filterLibrary);
 function whenText(iso) {
   const d = new Date(iso);
   const days = Math.floor((Date.now() - d) / 86400000);
@@ -204,12 +215,16 @@ async function renderLibrary() {
     $("due-sub").textContent = sets > 1 ? `Across ${sets} study sets. Start with "${top.r.title}" (${top.n}).` : `In "${top.r.title}".`;
     $("due-go").onclick = () => openSaved(top.r.id, $("due-go"), "tab-cards");
   }
+  // Many courses: a search box (the list is already sorted by the one studied most recently).
+  const find = $("lib-find");
+  find.hidden = rows.length < 5;
+  if (find.hidden) find.querySelector("input").value = "";
   listEl.replaceChildren(...withDue.map(({ r, n }) => {
     const openBtn = el("button", { type: "button", className: "lib-open" },
       el("span", { className: "lib-ico", textContent: "📄", ariaHidden: "true" }),
       el("span", { className: "lib-txt" },
         el("b", { textContent: r.title }),
-        el("small", { textContent: [r.files?.length > 1 ? `📚 ${r.files.length} files` : null, `${r.pages} page${r.pages === 1 ? "" : "s"}`, examText(r.exam_date) || whenText(r.updated_at), r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
+        el("small", { textContent: [r.files?.length > 1 ? `📚 ${r.files.length} files` : null, `${r.pages} page${r.pages === 1 ? "" : "s"}`, examText(r.exam_date) || `last studied ${whenText(r.updated_at)}`, r.quick ? "⚡ quick version" : null].filter(Boolean).join(" · ") })),
       n ? el("span", { className: "lib-due", textContent: `🃏 ${n} due`, title: `${n} flashcard${n === 1 ? "" : "s"} to review today` }) : "",
       onDevice && !onDevice.has(r.id) ? el("span", { className: "lib-away", textContent: "Needs internet", title: "Not opened on this device yet, so it isn't saved here for offline use" }) : "");
     if (onDevice && !onDevice.has(r.id)) openBtn.classList.add("lib-off");
@@ -228,8 +243,11 @@ async function renderLibrary() {
         toast(e.message, "⚠️");
       }
     });
-    return el("li", { className: "lib-item" }, openBtn, del);
+    const li = el("li", { className: "lib-item" }, openBtn, del);
+    li.dataset.find = [r.title, ...(r.files || []).map((f) => f?.name || f)].join(" ").toLowerCase();
+    return li;
   }));
+  filterLibrary();
 }
 
 async function openSaved(id, btn, tab, question = "") {
@@ -1607,6 +1625,7 @@ const quiz = {
     root.replaceChildren(el("div", { className: "score" },
       ring,
       el("h2", { textContent: `${pct}%: ${msg}` }),
+      recapBox(this.qs, this.picks),
       el("div", { className: "hero-actions", style: "justify-content:center" }, ...(wrong.length ? [retry, retake] : [retake])),
       full ? el("div", { className: "ch-after" }, el("span", { textContent: `Think your friends can beat ${pct}%?` }), el("div", { className: "ch-after-btns" }, battleBtn(), challengeBtn(pct))) : "",
       el("div", { className: "review" }, ...review)));
@@ -1689,6 +1708,24 @@ function remember(fn) {
   tutor.save(d);
   renderTutor();
   return out;
+}
+/** "Session complete": what went well, what to revisit, and one next step. */
+function recapBox(questions, picks) {
+  const r = quizRecap({ questions, picks, terms: (state.set?.summary?.key_terms || []).map((t) => t.term) });
+  const go = { exam: () => openSection("practice", "tab-exam"), cards: () => openSection("practice", "tab-cards") }[r.next.id];
+  const nextBtn = el("button", { type: "button", className: "btn btn-sm", textContent: `${r.next.text} →` });
+  nextBtn.addEventListener("click", go);
+  return el("div", { className: "recap", role: "group", ariaLabel: "Session recap" },
+    el("span", { className: "recap-kicker", textContent: "Session complete" }),
+    el("p", { className: "recap-line", textContent: `You got ${r.right} of ${r.total} right.` }),
+    r.strong.length ? el("p", {}, el("b", { textContent: "You did well on: " }), r.strong.join(", ")) : "",
+    r.weak.length ? el("p", {}, el("b", { textContent: "Worth another look: " }), r.weak.join(", ")) : "",
+    el("div", { className: "recap-next" }, el("small", { textContent: r.next.why }), nextBtn));
+}
+/** The small label under a tutor answer: which page of the notes it came from, or that it's general knowledge. */
+function sourceTag({ source, fromNotes }) {
+  const text = fromNotes ? (/^your notes$/i.test(source) ? "From your notes" : `From your notes · ${source.replace(/^pages?/i, (w) => w.toLowerCase())}`) : "General knowledge, not from your notes";
+  return el("p", { className: `msg-src${fromNotes ? "" : " general"}`, textContent: text, title: fromNotes ? "Check this page in your notes" : "Your notes don't cover this, so check it with your lecturer or textbook" });
 }
 function quizTopic(q) {
   const t = q.question.replace(/\s+/g, " ").trim();
@@ -1805,6 +1842,7 @@ const chat = {
     renderTutor();
     for (const m of state.chat) {
       const b = m.voice ? this.voiceBubble(null, m.seconds, m.content) : this.bubble(m.role, m.content);
+      if (m.role !== "user" && m.source) b.append(sourceTag(tutor.splitSource(`x\nSource: ${m.source}`)));
       if (m.role !== "user") this.listenButton(b, m.content);
     }
   },
@@ -1891,8 +1929,11 @@ const chat = {
         $("msgs").scrollTop = $("msgs").scrollHeight;
       }
       const read = tutor.readNotes(answer);
-      answer = read.text;
+      const src = tutor.splitSource(read.text);
+      answer = src.text;
       bot.innerHTML = renderMarkdown(answer);
+      this.source = src.source;
+      if (src.source) bot.append(sourceTag(src));
       this.notes = read.notes;
     } catch (err) {
       answer = `⚠️ ${err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet connection." : err.message}`;
@@ -1906,7 +1947,8 @@ const chat = {
       return;
     }
     bot.classList.remove("typing");
-    state.chat.push({ role: "assistant", content: answer || "…" });
+    state.chat.push(this.source ? { role: "assistant", content: answer || "…", source: this.source } : { role: "assistant", content: answer || "…" });
+    this.source = "";
     this.listenButton(bot, answer);
     for (const n of this.notes || []) {
       const it = remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : win(d, n.topic)));

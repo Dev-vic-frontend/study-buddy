@@ -2930,3 +2930,21 @@ span.rm-badge.ok { cursor: default; }
   .jr-step { grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; }
 }
 [data-theme="dark"] .jr-step.done .jr-dot { color: #0d1422; }
+
+/* Quiz recap: a calm summary under the score */
+.recap { max-width: 520px; margin: 4px auto 18px; padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); text-align: left; display: grid; gap: 6px; }
+.recap p { margin: 0; font-size: .92rem; }
+.recap-kicker { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.recap-line { color: var(--ink); }
+.recap-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.recap-next small { color: var(--muted); flex: 1 1 220px; }
+
+/* Where the tutor's answer came from */
+.msg-src { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: .76rem; color: var(--accent-ink, #2f4a42); font-weight: 600; }
+.msg-src.general { color: var(--muted); font-weight: 500; }
+[data-theme="dark"] .msg-src { color: #9cc3b5; }
+
+/* Search in My courses */
+.lib-find { margin: 6px 0 10px; }
+.lib-find input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; }
+.lib-find input:focus-visible { outline: 3px solid var(--accent-3, #b89a63); outline-offset: 2px; }

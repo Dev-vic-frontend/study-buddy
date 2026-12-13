@@ -149,7 +149,12 @@
         <div class="lib-head"><h2 id="lib-title">My courses <span id="lib-count"></span></h2></div>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
         <p class="lib-note lib-offline" id="lib-offline" hidden>📴 You're offline. Sets you've opened on this device still work. Your progress is saved here and sent to your account when you're back online.</p>
+        <div class="lib-find" id="lib-find" hidden>
+          <label class="sr-only" for="lib-q">Search my courses</label>
+          <input type="search" id="lib-q" placeholder="Search by course or file name" autocomplete="off">
+        </div>
         <ul class="lib-list" id="lib-list"></ul>
+        <p class="lib-note" id="lib-none" hidden>No course matches that. Try another word.</p>
       </section>
     </div>
   </section>

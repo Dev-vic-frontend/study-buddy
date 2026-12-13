@@ -157,6 +157,23 @@ export function recentActivity(log = [], n = 4) {
   }));
 }
 
+/**
+ * The recap after a quiz: which key terms of the course came up in questions the student got right
+ * (and never wrong), which came up in ones they missed, and one next step. Only real answers count.
+ */
+export function quizRecap({ questions = [], picks = [], terms = [] } = {}) {
+  const right = questions.filter((q, k) => picks[k] === q.answer_index);
+  const pct = questions.length ? Math.round((right.length / questions.length) * 100) : 0;
+  const words = (q) => `${q.question} ${q.options?.[q.answer_index] || ""}`.toLowerCase();
+  const hit = (list) => terms.filter((t) => t && t.length >= 3 && list.some((q) => words(q).includes(t.toLowerCase())));
+  const weak = hit(questions.filter((q, k) => picks[k] !== q.answer_index));
+  const strong = hit(right).filter((t) => !weak.includes(t));
+  const next = pct >= 80
+    ? { id: "exam", text: "Try a mock exam", why: "You know this well. A timed exam shows if it holds under pressure." }
+    : { id: "cards", text: "Review your flashcards", why: pct >= 50 ? "A short review now makes the missed ones stick." : "Go through the flashcards, then retake the quiz." };
+  return { pct, right: right.length, total: questions.length, strong: strong.slice(0, 3), weak: weak.slice(0, 3), next };
+}
+
 export class Hub {
   constructor(root, o) {
     this.root = root;

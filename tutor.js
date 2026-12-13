@@ -75,6 +75,17 @@ const MARK = /^[ \t]*<<\s*(difficulty|understood)\s*:\s*([^>\n]{1,120}?)\s*>>[ \
  * Takes the tutor's hidden memory notes out of an answer.
  * Returns { text, notes: [{ kind, topic }] }. While streaming, a half-written note at the end is hidden too.
  */
+/**
+ * Takes the tutor's closing "Source: page 6" line off an answer, so it shows as a small label instead of
+ * text (and isn't read aloud). Returns { text, source, fromNotes }; source is "" when the answer has none.
+ */
+export function splitSource(answer = "") {
+  const m = String(answer).match(/\n[ \t]*[*_]*Source:?[*_]*:?[ \t]*([^\n]+?)[*_.]*[ \t]*$/i);
+  if (!m) return { text: answer, source: "", fromNotes: false };
+  const source = m[1].replace(/[*_]/g, "").trim();
+  return { text: answer.slice(0, m.index).trimEnd(), source, fromNotes: !/^general knowledge/i.test(source) };
+}
+
 export function readNotes(answer) {
   const notes = [];
   let text = String(answer).replace(MARK, (_, kind, topic) => { notes.push({ kind: kind.toLowerCase(), topic: topic.trim() }); return ""; });
