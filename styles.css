@@ -2885,10 +2885,5 @@ span.rm-badge.ok { cursor: default; }
 .ch-body { font-size: 1.02rem; line-height: 1.75; }
 .chapter > summary { font-weight: 600; }
 
-/* Planner tools sit under My Planner, slightly indented, so they read as part of it */
-@media (min-width: 1000px) {
-  .side-nav .sn-sub { min-height: 36px; padding: 6px 12px 6px 30px; font-size: .84rem; font-weight: 500; }
-  .side-nav .sn-sub .sn-i { width: 18px; font-size: .95rem; }
-}
 /* Room at the bottom of the menu so the mentor's portrait never covers the last item */
 @media (min-width: 1000px) { .side-nav { padding-bottom: 76px; } }
