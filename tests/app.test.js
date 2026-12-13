@@ -1039,7 +1039,7 @@ test("CGPA course finder: catalogue lookup, scanned form cleaning, and the cours
 
 test("class chat: room names, phone warning, AI context, the room AI mode and the database rules", async () => {
   const { normCode, schoolKey, roomKey, looksLikePhone, chatContext } = await import("../rooms.js");
-  assert.deepEqual(["csc201", "CSC-201", " mth 101a ", "hello", "CS 2010"].map(normCode), ["CSC 201", "CSC 201", "MTH 101A", "", ""]);
+  assert.deepEqual(["csc201", "CSC-201", " mth 101a ", "hello", "COMP1511", "math 1a", "2023", "CS 12345"].map(normCode), ["CSC 201", "CSC 201", "MTH 101A", "", "COMP 1511", "MATH 1A", "", ""]);
   assert.equal(schoolKey("University of Lagos (UNILAG)"), "UNILAG");
   assert.equal(schoolKey("University of Ghana (UG)", "gh"), "UG (GH)"); // other countries keep their own rooms
   assert.equal(schoolKey("University of Cambridge", "uk"), "UNIVERSITY OF CAMBRIDGE (UK)");
@@ -1946,4 +1946,27 @@ test("home page figures match the app's own data", async () => {
   assert.equal(figure("languages"), LANGS.length);
   assert.equal(figure("universities"), unis);
   assert.match(html, new RegExp(`in ${others.length + 1} countries`));
+});
+
+test("study levels fit each country", async () => {
+  const { levelsFor, levelName } = await import("../region.js");
+  assert.deepEqual(levelsFor("ng").slice(0, 2), [["100", "100 level"], ["200", "200 level"]]);
+  assert.equal(levelName("y1", "us"), "Freshman (Year 1)");
+  assert.equal(levelName("y2", "uk"), "Year 2");
+  assert.equal(levelName("masters", "gh"), "Master's");
+});
+
+test("class chat: a class group per course of study and level, with Nigeria's required courses", async () => {
+  const { RoomsPage } = await import("../rooms.js").then((m) => ({ RoomsPage: Object.values(m).find((v) => typeof v === "function" && v.prototype?.classRoom) }));
+  const { readFileSync } = await import("node:fs");
+  const cat = JSON.parse(readFileSync(new URL("../data/ccmas.json", import.meta.url), "utf8"));
+  const page = Object.create(RoomsPage.prototype);
+  page.o = { loadCatalogue: async () => cat };
+  page.s = { school: "UNN", country: "ng", prog: "mathematics", progName: "Mathematics", level: "100", extra: [] };
+  assert.deepEqual(page.classRoom(), { room: "UNN · MATHEMATICS 100L", name: "Mathematics · 100 level" });
+  const req = await page.required();
+  assert.ok(req.size >= 4 && req.has("GST 111"), "core and general courses for 100 level");
+  page.s = { school: "CAMBRIDGE (UK)", country: "uk", prog: "", progName: "Computer Science", level: "y1", extra: [] };
+  assert.equal(page.classRoom().room, "CAMBRIDGE (UK) · COMPUTER SCIENCE Y1");
+  assert.equal(await page.required(), null); // no invented course lists outside Nigeria
 });

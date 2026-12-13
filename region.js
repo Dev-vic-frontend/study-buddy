@@ -19,3 +19,27 @@ export function guessCountry(zone) {
   try { zone ||= Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { zone = ""; }
   return ZONES.find(([re]) => re.test(zone))?.[1] || "";
 }
+
+/**
+ * The years of study at a university in this country, as [[value, label]]: "100 level" in Nigeria,
+ * Freshman to Senior in the US and Canada, Year 1 and up elsewhere; then postgraduate.
+ */
+export function levelsFor(country = "ng") {
+  const post = [["masters", "Master's"], ["phd", "PhD"]];
+  if (country === "ng") return [...["100", "200", "300", "400", "500", "600"].map((l) => [l, `${l} level`]), ...post];
+  if (country === "us" || country === "ca") {
+    return [["y1", "Freshman (Year 1)"], ["y2", "Sophomore (Year 2)"], ["y3", "Junior (Year 3)"], ["y4", "Senior (Year 4)"], ["y5", "Year 5"], ...post];
+  }
+  return [...[1, 2, 3, 4, 5, 6].map((n) => [`y${n}`, `Year ${n}`]), ...post];
+}
+/** The label for a level value ("100" → "100 level", "y2" → "Year 2"). */
+export function levelName(value, country = "ng") {
+  return levelsFor(country).find(([v]) => v === value)?.[1] || (/^\d{3}$/.test(value) ? `${value} level` : String(value || ""));
+}
+
+/** Common courses of study, to pick from when a country has no course list of its own (any other can be typed). */
+export const PROGRAMMES = ["Accounting", "Agriculture", "Anatomy", "Architecture", "Biochemistry", "Biology", "Business Administration",
+  "Chemical Engineering", "Chemistry", "Civil Engineering", "Computer Engineering", "Computer Science", "Dentistry", "Economics", "Education",
+  "Electrical Engineering", "English", "Environmental Science", "Finance", "Geography", "Geology", "History", "Information Technology", "Law",
+  "Marketing", "Mass Communication", "Mathematics", "Mechanical Engineering", "Medicine and Surgery", "Microbiology", "Nursing", "Pharmacy",
+  "Philosophy", "Physics", "Physiology", "Political Science", "Psychology", "Public Health", "Sociology", "Statistics", "Veterinary Medicine"];

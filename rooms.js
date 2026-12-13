@@ -1,7 +1,8 @@
 // Class chat rooms: one room per course per school ("UNILAG · CSC 201"), open to every signed-in student.
 // Messages live in Supabase (supabase/rooms.sql). New messages are checked every few seconds while a room is open.
 import * as auth from "./auth.js";
-import { guessCountry } from "./region.js";
+import { guessCountry, levelName, levelsFor, PROGRAMMES } from "./region.js";
+import { catalogueCourses } from "./cgpa.js";
 import { renderMarkdown } from "./markdown.js";
 import { Battle } from "./battle.js";
 import { toQuizQuestions } from "./challenge.js";
@@ -20,7 +21,7 @@ const db = (path, opts = {}) => auth.rest(path, { ...ERR, ...opts });
 
 /** "csc201", "CSC-201" → "CSC 201"; "" if it isn't a course code. */
 export function normCode(s) {
-  const m = String(s || "").toUpperCase().replace(/\s+/g, " ").trim().match(/^([A-Z]{2,5})\s*-?\s*(\d{3}[A-Z]?)$/);
+  const m = String(s || "").toUpperCase().replace(/\s+/g, " ").trim().match(/^([A-Z]{2,6})\s*-?\s*(\d{1,4}[A-Z]{0,2})$/);
   return m ? `${m[1]} ${m[2]}` : "";
 }
 /** "University of Lagos (UNILAG)" → "UNILAG"; a school without a short name keeps its full name. */
@@ -125,7 +126,7 @@ export class RoomsPage {
   load() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-    return { school: s.school || "", country: s.country || "", extra: Array.isArray(s.extra) ? s.extra : [], blocked: Array.isArray(s.blocked) ? s.blocked : [], seen: s.seen || {} };
+    return { school: s.school || "", country: s.country || "", uniName: s.uniName || "", prog: s.prog || "", progName: s.progName || "", level: s.level || "", extra: Array.isArray(s.extra) ? s.extra : [], blocked: Array.isArray(s.blocked) ? s.blocked : [], seen: s.seen || {} };
   }
   save() { localStorage.setItem(KEY, JSON.stringify(this.s)); }
 
@@ -183,7 +184,7 @@ export class RoomsPage {
     if (!this.myName) return this.nameForm();
     const ex = this.pendingExam;
     if (ex) return this.openRoom(ex.label, { room: ex.room, back: ex.back });
-    if (!this.s.school) return this.schoolForm();
+    if (!this.s.school || !this.s.progName || !this.s.level) return this.schoolForm(); // course of study and level came later: ask once
     this.roomList();
   }
 
@@ -223,44 +224,91 @@ export class RoomsPage {
     input.focus();
   }
 
-  /** Country first, then the university: the same lists as the CGPA page, for every country it covers. */
+  /** Country, university, course of study and level: the same lists as the CGPA page, for every country it covers. */
   async schoolForm() {
     const f = this.cgpa().find || {};
-    let cc = this.s.country || f.country || (f.uni ? "ng" : guessCountry() || "ng");
+    const st = this.s;
+    let cc = st.country || f.country || (f.uni ? "ng" : guessCountry() || "ng");
     let world = null, cat = null;
+    let prog = st.prog || f.prog || "", progName = st.progName || f.progName || "", level = st.level || f.level || "";
     const country = el("select", { className: "cg-input", ariaLabel: "Your country" });
-    const input = el("input", { className: "cg-input", value: f.uni || "", ariaLabel: "Your university", autocomplete: "off" });
+    const input = el("input", { className: "cg-input", value: st.uniName || f.uni || "", ariaLabel: "Your university", autocomplete: "off" });
     input.setAttribute("list", "rm-unis");
     const list = el("datalist", { id: "rm-unis" });
+    const progSel = el("select", { className: "cg-input", ariaLabel: "Your course of study" });
+    const progIn = el("input", { className: "cg-input", value: progName, placeholder: "e.g. Computer Science", ariaLabel: "Your course of study", autocomplete: "off", maxLength: 60 });
+    progIn.setAttribute("list", "rm-progs");
+    const progList = el("datalist", { id: "rm-progs" }, ...PROGRAMMES.map((p) => el("option", { value: p })));
+    const levelSel = el("select", { className: "cg-input", ariaLabel: "Your level", required: true });
+    const field = (label, x) => el("label", { className: "cg-field" }, el("span", { textContent: label }), x);
+    const progSelField = field("Your course of study", progSel);
+    const progInField = field(cc === "ng" ? "Type your course of study" : "Your course of study", progIn);
+    const err = el("p", { className: "xm-err", role: "alert", hidden: true });
     const save = el("button", { type: "submit", className: "btn", textContent: "Continue" });
     const draw = () => {
       const countries = world?.countries || { ng: { name: "Nigeria" } };
       if (world && !countries[cc]) cc = "ng";
+      const ng = cc === "ng";
       country.replaceChildren(...Object.entries(countries).map(([k, c]) => el("option", { value: k, textContent: c.name, selected: k === cc })));
-      const unis = cc === "ng" ? cat?.universities || [] : countries[cc]?.universities || [];
+      const unis = ng ? cat?.universities || [] : countries[cc]?.universities || [];
       list.replaceChildren(...unis.map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
       input.placeholder = unis.length ? `Type to search, e.g. ${unis[0][1] || unis[0][0]}` : "Type your university's full name";
+      // Nigeria: the national course list (with its required courses); elsewhere: typed, with common ones to pick from
+      const progs = Object.entries(cat?.programmes || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
+      progSel.replaceChildren(el("option", { value: "", textContent: "Choose your course of study" }),
+        ...progs.map(([k, p]) => el("option", { value: k, textContent: p.name, selected: prog === k })),
+        el("option", { value: "other", textContent: "Another course (type it)", selected: prog === "other" || (!!progName && !cat?.programmes?.[prog]) }));
+      progSelField.hidden = !ng;
+      progInField.hidden = ng && progSel.value !== "other";
+      progInField.querySelector("span").textContent = ng ? "Type your course of study" : "Your course of study";
+      const levels = levelsFor(cc);
+      if (!levels.some(([v]) => v === level)) level = "";
+      levelSel.replaceChildren(el("option", { value: "", textContent: "Choose your level" }), ...levels.map(([v, l]) => el("option", { value: v, textContent: l, selected: v === level })));
     };
-    country.addEventListener("change", () => { cc = country.value; input.value = ""; draw(); input.focus(); });
+    country.addEventListener("change", () => { cc = country.value; input.value = ""; prog = ""; progName = ""; progIn.value = ""; level = ""; draw(); input.focus(); });
+    progSel.addEventListener("change", () => { prog = progSel.value; draw(); if (!progInField.hidden) progIn.focus(); });
+    levelSel.addEventListener("change", () => { level = levelSel.value; });
     const form = el("form", { className: "rm-form" },
-      el("label", { className: "cg-field" }, el("span", { textContent: "Your country" }), country),
-      el("label", { className: "cg-field" }, el("span", { textContent: "Your university" }), input), list, save);
+      field("Your country", country), field("Your university", input), list, progSelField, progInField, progList, field("Your level", levelSel), err, save);
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const key = schoolKey(input.value, cc);
-      if (key.length < 2) return input.focus();
-      this.s.school = key;
-      this.s.country = cc;
+      const ng = cc === "ng";
+      const known = ng && cat?.programmes?.[progSel.value];
+      const name = known ? known.name : progIn.value.trim().replace(/\s+/g, " ").replace(/·/g, "-");
+      const say = (m, x) => { err.textContent = `⚠️ ${m}`; err.hidden = false; x.focus(); };
+      if (key.length < 2) return say("Type or pick your university.", input);
+      if (name.length < 2) return say("Pick or type your course of study.", ng && !known && progInField.hidden ? progSel : progIn);
+      if (!levelSel.value) return say("Pick your level.", levelSel);
+      Object.assign(st, { school: key, country: cc, uniName: input.value.trim(), prog: known ? progSel.value : "", progName: name, level: levelSel.value });
       this.save();
       this.renderHome();
     });
-    this.frame(el("div", { className: "card rm-card" }, el("h2", { textContent: "Which school are you in?" }),
-      el("p", { className: "cg-sub", textContent: "Pick your country, then your university from the list, so you land in the same rooms as your classmates. Not on the list? Type its full name." }), form));
+    this.frame(el("div", { className: "card rm-card" }, el("h2", { textContent: "Which class are you in?" }),
+      el("p", { className: "cg-sub", textContent: "Your country, university, course of study and level put you in the same rooms as your classmates. Pick from the lists where you can; anything not listed can be typed." }), form));
     draw();
     const [w, c] = await Promise.allSettled([fetch("data/universities.json").then((r) => (r.ok ? r.json() : null)), this.o.loadCatalogue()]);
     world = w.value || null;
     cat = c.value || null;
     if (this.root.contains(form)) draw();
+  }
+
+  /** The room for everyone in the student's course of study and level at their school. */
+  classRoom() {
+    const st = this.s;
+    const tag = /^\d{3}$/.test(st.level) ? `${st.level}L` : st.level === "masters" ? "MSC" : st.level.toUpperCase();
+    return { room: roomKey(st.school, `${st.progName.toUpperCase().slice(0, 40)} ${tag}`), name: `${st.progName} · ${levelName(st.level, st.country)}` };
+  }
+
+  /** The required (core) courses for the student's course of study and level, where the app has the list: Nigeria's CCMAS. */
+  async required() {
+    const st = this.s;
+    if (st.country !== "ng" || !st.prog || !/^\d{3}$/.test(st.level)) return null;
+    try {
+      const cat = await this.o.loadCatalogue();
+      const both = [...catalogueCourses(cat, st.prog, st.level, "1").courses, ...catalogueCourses(cat, st.prog, st.level, "2").courses];
+      return new Map(both.map((c) => [normCode(c.code), c.title]).filter(([code]) => code));
+    } catch { return null; }
   }
 
   /** Course codes for the rooms list: the CGPA page's courses, then rooms the student added. */
@@ -275,30 +323,66 @@ export class RoomsPage {
   }
 
   async roomList() {
-    const codes = this.codes();
-    const list = el("div", { className: "rm-rooms" });
-    const add = el("input", { className: "cg-input", placeholder: "Course code, e.g. CSC 201", ariaLabel: "Course code", maxLength: 12 });
-    const addBtn = el("button", { type: "submit", className: "btn", textContent: "Open room" });
+    const st = this.s;
+    const required = (await this.required()) || new Map();
+    if (!this.visible || this.room) return; // they moved on while the course list loaded
+    const mine = new Map([...this.codes()].filter(([code]) => !required.has(code) && !st.extra.includes(code)));
+    const optional = st.extra.filter((code) => !required.has(code));
+    const all = el("div", { className: "rm-rooms" });
+    const add = el("input", { className: "cg-input", placeholder: "Course code, e.g. CSC 205", ariaLabel: "Course code", maxLength: 14 });
+    const addBtn = el("button", { type: "submit", className: "btn", textContent: "Add room" });
     const addErr = el("p", { className: "xm-err", role: "alert", hidden: true });
     const addForm = el("form", { className: "rm-add" }, add, addBtn);
     addForm.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const code = normCode(add.value);
-      if (!code) { addErr.textContent = "⚠️ Type a course code like CSC 201."; addErr.hidden = false; return; }
-      if (!codes.has(code)) { this.s.extra.push(code); this.save(); }
+      if (!code) { addErr.textContent = "⚠️ Type a course code like CSC 205 or COMP 1511."; addErr.hidden = false; return; }
+      if (!required.has(code) && !st.extra.includes(code)) { st.extra.push(code); this.save(); }
       this.openRoom(code);
     });
     const link = (text, fn) => { const b = el("button", { type: "button", className: "linkish", textContent: text }); b.addEventListener("click", fn); return b; };
-    const blocked = this.s.blocked.length;
+    const blocked = st.blocked.length;
+    const row = (code, title, removable) => {
+      const b = el("button", { type: "button", className: "rm-room" },
+        el("span", { className: "rm-room-code", textContent: code }),
+        el("span", { className: "rm-room-title", textContent: title || "Course room" }),
+        el("span", { className: "rm-room-note" }));
+      b.dataset.room = roomKey(st.school, code);
+      b.addEventListener("click", () => this.openRoom(code));
+      if (!removable) return el("div", { className: "rm-room-row" }, b);
+      const x = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: `Remove ${code} from your list`, title: "Remove from your list" });
+      x.addEventListener("click", () => { st.extra = st.extra.filter((c) => c !== code); this.save(); this.roomList(); });
+      return el("div", { className: "rm-room-row" }, b, x);
+    };
+    const group = (label, rows, empty) => el("div", { className: "rm-group" }, el("p", { className: "rm-label", textContent: label }),
+      rows.length ? el("div", { className: "rm-group-list" }, ...rows) : el("p", { className: "cg-sub", textContent: empty }));
+    // the class group: everyone in the same course of study and level at this school
+    const cls = this.classRoom();
+    const clsBtn = el("button", { type: "button", className: "rm-room rm-class" },
+      el("span", { className: "rm-room-code", textContent: "Class" }),
+      el("span", { className: "rm-room-title", textContent: cls.name }),
+      el("span", { className: "rm-room-note" }));
+    clsBtn.dataset.room = cls.room;
+    clsBtn.addEventListener("click", () => this.openRoom(cls.name, { room: cls.room, sub: `${st.school} · everyone in ${cls.name}` }));
+    const ngList = st.country === "ng" && st.prog && /^\d{3}$/.test(st.level);
+    all.append(
+      group("Your class group", [el("div", { className: "rm-room-row" }, clsBtn)], ""),
+      group("Required courses", [...required].map(([code, title]) => row(code, title, false)),
+        ngList ? "We don't have the required courses for this level yet. Add your courses below."
+          : st.country === "ng" ? "Your course of study isn't in the national course list yet, so add your courses below, or on the CGPA page."
+            : "We don't have course lists for universities in this country yet, so nothing is guessed. Add your courses below, or on the CGPA page."),
+      mine.size ? group("From your CGPA page", [...mine].map(([code, title]) => row(code, title, false)), "") : "",
+      group("Optional courses you added", optional.map((code) => row(code, "", true)), "Taking an elective, or a course not listed above? Add its room below."));
     this.frame(
       el("div", { className: "card rm-card" },
         el("div", { className: "rm-who" },
-          el("span", {}, "You're ", el("b", { textContent: this.myName }), " at ", el("b", { textContent: this.s.school })),
-          link("Change name", () => this.nameForm(true)), link("Change school", () => { this.s.school = ""; this.save(); this.schoolForm(); }),
-          blocked ? link(`Unblock ${blocked} ${blocked > 1 ? "people" : "person"}`, () => { if (confirm("Show messages from everyone you blocked again?")) { this.s.blocked = []; this.save(); this.roomList(); } }) : ""),
-        el("h2", { textContent: "Your course rooms" }),
-        codes.size ? list : el("p", { className: "cg-sub", textContent: "Add your courses on the CGPA page and their rooms appear here, or open a room by course code below." }),
-        el("p", { className: "rm-label", textContent: "Open another course's room" }), addForm, addErr),
+          el("span", {}, "You're ", el("b", { textContent: this.myName }), " in ", el("b", { textContent: cls.name }), " at ", el("b", { textContent: st.school })),
+          link("Change name", () => this.nameForm(true)), link("Change class", () => this.schoolForm()),
+          blocked ? link(`Unblock ${blocked} ${blocked > 1 ? "people" : "person"}`, () => { if (confirm("Show messages from everyone you blocked again?")) { st.blocked = []; this.save(); this.roomList(); } }) : ""),
+        el("h2", { textContent: "Your rooms" }),
+        all,
+        el("p", { className: "rm-label", textContent: "Add an optional course" }), addForm, addErr,
+        ngList && required.size ? el("p", { className: "sv-note", textContent: "Required courses come from the NUC core curriculum (CCMAS). Your department may add its own; add those as optional courses." }) : ""),
       el("div", { className: "card rm-card rm-rules" },
         el("h2", { textContent: "Room rules" }),
         el("ul", {},
@@ -306,33 +390,17 @@ export class RoomsPage {
           el("li", { textContent: "Don't share exam leaks, other people's work to copy, or anything you wouldn't show your lecturer." }),
           el("li", { textContent: "Keep phone numbers and personal details out of rooms: everyone at your school can read them." }),
           el("li", { textContent: "Report messages that break these rules. A message reported by 3 people is hidden." }))));
-    if (!codes.size) return;
-    const rows = [...codes].map(([code, title]) => {
-      const b = el("button", { type: "button", className: "rm-room" },
-        el("span", { className: "rm-room-code", textContent: code }),
-        el("span", { className: "rm-room-title", textContent: title || "Course room" }),
-        el("span", { className: "rm-room-note" }));
-      b.dataset.room = roomKey(this.s.school, code);
-      b.addEventListener("click", () => this.openRoom(code));
-      if (this.s.extra.includes(code)) {
-        const x = el("button", { type: "button", className: "cg-del", textContent: "✕", ariaLabel: `Remove ${code} from your list`, title: "Remove from your list" });
-        x.addEventListener("click", () => { this.s.extra = this.s.extra.filter((c) => c !== code); this.save(); this.roomList(); });
-        return el("div", { className: "rm-room-row" }, b, x);
-      }
-      return el("div", { className: "rm-room-row" }, b);
-    });
-    list.replaceChildren(...rows);
     // Latest activity in each room, for "new messages" dots.
     try {
-      const keys = [...codes.keys()].map((c) => roomKey(this.s.school, c));
+      const keys = [...all.querySelectorAll(".rm-room")].map((b) => b.dataset.room);
       const recent = await db(`room_messages?select=room,id,created_at&room=in.${enc(inList(keys))}&order=id.desc&limit=300`);
       const latest = new Map();
       for (const r of recent || []) if (!latest.has(r.room)) latest.set(r.room, r);
-      for (const b of list.querySelectorAll(".rm-room")) {
+      for (const b of all.querySelectorAll(".rm-room")) {
         const r = latest.get(b.dataset.room);
         const note = b.querySelector(".rm-room-note");
         if (!r) { note.textContent = "No messages yet. Start it!"; continue; }
-        const fresh = r.id > (this.s.seen[b.dataset.room] || 0);
+        const fresh = r.id > (st.seen[b.dataset.room] || 0);
         note.replaceChildren(fresh ? el("span", { className: "rm-dot", ariaHidden: "true" }) : "", `${fresh ? "New messages · " : "Last message "}${when(r.created_at)}`);
       }
     } catch {}
@@ -375,7 +443,7 @@ export class RoomsPage {
     this.battleBar = el("div", { className: "bt-live", hidden: true });
     this.matBox = el("div", { className: "rm-mats", hidden: true });
     this.root.replaceChildren(el("div", { className: "rm-room-head" }, back,
-      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: x.room ? `Students preparing for ${code} everywhere` : `${this.s.school} · everyone at your school taking ${code}` }))),
+      el("div", { className: "rm-room-name" }, el("h1", { textContent: code }), el("p", { className: "cg-sub", textContent: x.sub || (x.room ? `Students preparing for ${code} everywhere` : `${this.s.school} · everyone at your school taking ${code}`) }))),
     el("div", { className: "rm-tools-row" }, predBtn, battleBtn, lectBtn),
     this.predBox,
     this.battleBar,

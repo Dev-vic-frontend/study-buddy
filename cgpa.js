@@ -4,7 +4,7 @@
 //  - Exam timetable: a revision timetable across all courses up to the last exam, giving more
 //    time to courses with more units, that are less ready, or whose exam is sooner.
 import { addDays, dayKey, daysBetween, niceDate } from "./plan.js";
-import { guessCountry } from "./region.js";
+import { guessCountry, levelName, levelsFor, PROGRAMMES } from "./region.js";
 
 let worldList = null; // data/universities.json, loaded once
 const loadWorld = () => (worldList ||= fetch("data/universities.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { worldList = null; throw e; }));
@@ -430,11 +430,12 @@ export class CgpaPage {
       const countries = world?.countries || { ng: { name: "Nigeria", scale: "5" }, ...(f.country !== "ng" ? { [f.country]: { name: "…", universities: [] } } : {}) };
       if (world && !countries[f.country]) f.country = "ng";
       const ng = f.country === "ng";
+      const field = (label, input) => el("label", { className: "cg-field" }, el("span", { textContent: label }), input);
       const country = el("select", { className: "cg-input", ariaLabel: "Country" },
         ...Object.entries(countries).map(([k, c]) => el("option", { value: k, textContent: c.name, selected: k === f.country })));
       country.addEventListener("change", () => {
         f.country = country.value;
-        f.uni = "";
+        f.uni = ""; f.prog = ""; f.progName = ""; f.level = "";
         const sc = countries[f.country]?.scale;
         const scale = /^\d+$/.test(sc) ? Number(sc) : sc;
         if (SCALES[scale] && scale !== d.scale) {
@@ -455,12 +456,17 @@ export class CgpaPage {
       const prog = el("select", { className: "cg-input", ariaLabel: "Programme" },
         el("option", { value: "", textContent: "Choose your course of study" }),
         ...progs.map(([k, p]) => el("option", { value: k, textContent: p.name, selected: f.prog === k })),
-        el("option", { value: "other", textContent: "Other (I'll scan or type my courses)", selected: f.prog === "other" }));
+        el("option", { value: "other", textContent: "Another course (type it)", selected: f.prog === "other" }));
+      // a course of study with no list: typed (with common ones to pick from)
+      const progList = el("datalist", { id: "cg-progs" }, ...PROGRAMMES.map((p) => el("option", { value: p })));
+      const progName = el("input", { className: "cg-input", value: f.progName || "", placeholder: "e.g. Computer Science", ariaLabel: "Course of study", autocomplete: "off", maxLength: 60 });
+      progName.setAttribute("list", "cg-progs");
+      progName.addEventListener("change", () => { f.progName = progName.value.trim().replace(/\s+/g, " "); this.save(); });
       const levelsOf = () => LEVELS.filter((l) => cat?.programmes?.[prog.value]?.levels?.[l] || cat?.general?.[l]);
       const level = el("select", { className: "cg-input", ariaLabel: "Level" });
       const fillLevels = () => {
-        const ls = prog.value && prog.value !== "other" ? levelsOf() : LEVELS;
-        level.replaceChildren(el("option", { value: "", textContent: "Level" }), ...ls.map((l) => el("option", { value: l, textContent: `${l} level`, selected: f.level === l })));
+        const ls = !ng ? levelsFor(f.country).map(([v]) => v) : prog.value && prog.value !== "other" ? levelsOf() : levelsFor("ng").map(([v]) => v);
+        level.replaceChildren(el("option", { value: "", textContent: "Level" }), ...ls.map((l) => el("option", { value: l, textContent: levelName(l, f.country), selected: f.level === l })));
       };
       fillLevels();
       const sem = el("select", { className: "cg-input", ariaLabel: "Semester" }, el("option", { value: "", textContent: "Semester" }),
@@ -471,7 +477,9 @@ export class CgpaPage {
         this.save();
         go.disabled = !prog.value || prog.value === "other" || !level.value || !sem.value;
       };
-      prog.addEventListener("change", () => { fillLevels(); sync(); });
+      const progOther = field("Your course of study", progName);
+      progOther.hidden = prog.value !== "other";
+      prog.addEventListener("change", () => { fillLevels(); sync(); progOther.hidden = prog.value !== "other"; if (!progOther.hidden) progName.focus(); });
       level.addEventListener("change", sync);
       sem.addEventListener("change", sync);
       sync();
@@ -512,21 +520,20 @@ export class CgpaPage {
           scan.textContent = "📷 Scan my course registration form";
         }
       });
-      const field = (label, input) => el("label", { className: "cg-field" }, el("span", { textContent: label }), input);
       if (!ng) {
         box.replaceChildren(
           el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses" }),
-          uniList,
-          el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni)),
+          uniList, progList,
+          el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", progName), field("Level", level)),
           el("div", { className: "cg-find-btns" }, scan, file),
           status,
-          el("p", { className: "sv-note", textContent: "Scan your course registration form, timetable or transcript and the courses and their credits are filled in for you, or type them below. Scanning uses 1 of today's AI questions. Not on the list? Type your university's name. Grading differs between universities, so check the scale in step 1 against your student handbook." }));
+          el("p", { className: "sv-note", textContent: "We don't have course lists for universities in this country yet, so nothing is guessed: scan your course registration form, timetable or transcript and the courses and their credits are filled in for you, or type them below. Scanning uses 1 of today's AI questions. Not on the list? Type your university's name. Grading differs between universities, so check the scale in step 1 against your student handbook." }));
         return;
       }
       box.replaceChildren(
         el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses automatically" }),
-        uniList,
-        el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", prog), field("Level", level), field("Semester", sem)),
+        uniList, progList,
+        el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", prog), progOther, field("Level", level), field("Semester", sem)),
         el("div", { className: "cg-find-btns" }, go, el("span", { className: "cg-or", textContent: "or" }), scan, file),
         status,
         el("p", { className: "sv-note", textContent: "Courses come from the NUC core curriculum (CCMAS) that every Nigerian university follows, and the general courses (GST, ENT). Your department may add electives or use different codes or units, so check them against your course form. You can edit, add or remove any course. Scanning your form uses 1 of today's AI questions." }));

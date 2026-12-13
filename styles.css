@@ -3042,3 +3042,11 @@ span.rm-badge.ok { cursor: default; }
 .chat-lang .lp-btn { min-height: 34px; padding: 4px 10px; font-size: .86rem; }
 .xp-langs .lp-btn { min-height: 34px; padding: 4px 10px; font-size: .86rem; }
 .lang-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* class chat: the class group, required courses and optional ones */
+.rm-group { display: grid; gap: 8px; margin-top: 14px; }
+.rm-group:first-child { margin-top: 4px; }
+.rm-group-list { display: grid; gap: 8px; }
+.rm-group .cg-sub { margin: 0; }
+.rm-class { border-color: color-mix(in srgb, var(--accent-3, #b89a63) 70%, var(--line)); }
+.rm-class .rm-room-code { color: var(--accent-ink, var(--ink)); }
