@@ -328,8 +328,8 @@ async function renderAccount() {
   const studyLimit = limits?.study ?? q.study_limit;
   const chatLimit = limits?.chat ?? q.chat_limit;
   const left = Math.max(0, studyLimit - q.studies);
-  chip.textContent = `${left} / ${studyLimit} sets left`;
-  chip.title = `Study sets left today: ${left} of ${studyLimit}. Tutor questions left today: ${Math.max(0, chatLimit - q.chats)} of ${chatLimit}`;
+  chip.textContent = left ? `${left} / ${studyLimit} sets left` : `0 / ${studyLimit} sets left · new ones at midnight`;
+  chip.title = `Study sets left today: ${left} of ${studyLimit}. They reset at midnight. Tutor questions left today: ${Math.max(0, chatLimit - q.chats)} of ${chatLimit}`;
   chip.hidden = false;
 }
 auth.onChange(() => {

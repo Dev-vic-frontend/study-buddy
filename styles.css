@@ -2887,3 +2887,14 @@ span.rm-badge.ok { cursor: default; }
 
 /* Room at the bottom of the menu so the mentor's portrait never covers the last item */
 @media (min-width: 1000px) { .side-nav { padding-bottom: 76px; } }
+
+/* Honest, quiet notes where AI writes for the student */
+.ai-note { margin: 6px 0 0; font-size: .76rem; color: var(--faint); flex-basis: 100%; }
+.chat .ai-note { margin: 8px 4px 0; text-align: center; }
+
+/* On computers the mentor lives in the bottom-right corner, so she never covers the menu */
+@media (min-width: 1000px) {
+  .buddy { left: auto; right: 22px; bottom: 22px; }
+  .bd-bubble { order: -1; border-radius: 18px 18px 6px 18px; }
+  .side-nav { padding-bottom: 12px; }
+}

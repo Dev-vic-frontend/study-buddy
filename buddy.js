@@ -81,6 +81,8 @@ class Buddy {
     this.root = root;
     this.bubble = root.querySelector(".bd-bubble");
     root.querySelector(".bd-x").addEventListener("click", () => this.hide());
+    // Escape closes a message, unless a dialog is open (Escape belongs to the dialog then).
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.bubble.hidden && !document.querySelector("dialog[open]")) this.hide(); });
     // Don't close a message while someone is reading it.
     this.bubble.addEventListener("pointerenter", () => clearTimeout(this.timer));
     this.bubble.addEventListener("pointerleave", () => { if (this.ms && !this.bubble.hidden) this.timer = setTimeout(() => this.hide(), 4000); });
@@ -287,7 +289,7 @@ class Buddy {
     mark("welcomed");
     const h = new Date().getHours();
     const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    this.say(`${hi}! How are you feeling about studying today? Pick one on your Home page, and I'll plan today's session around it.`, { mood: "wave", ms: 9000 });
+    this.say(`${hi}! How are you feeling about studying today? Pick a mood on your Home page and I'll plan today around it.`, { mood: "wave", ms: 7000 });
   }
 
   /** Right after a student signs in. */
