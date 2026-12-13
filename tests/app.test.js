@@ -1041,6 +1041,11 @@ test("class chat: room names, phone warning, AI context, the room AI mode and th
   const { normCode, schoolKey, roomKey, looksLikePhone, chatContext } = await import("../rooms.js");
   assert.deepEqual(["csc201", "CSC-201", " mth 101a ", "hello", "CS 2010"].map(normCode), ["CSC 201", "CSC 201", "MTH 101A", "", ""]);
   assert.equal(schoolKey("University of Lagos (UNILAG)"), "UNILAG");
+  assert.equal(schoolKey("University of Ghana (UG)", "gh"), "UG (GH)"); // other countries keep their own rooms
+  assert.equal(schoolKey("University of Cambridge", "uk"), "UNIVERSITY OF CAMBRIDGE (UK)");
+  assert.equal(schoolKey("University of Lagos (UNILAG)", "ng"), "UNILAG"); // Nigerian rooms keep their names
+  assert.ok(!schoolKey("A · B", "us").includes("·")); // the room name's separator can't appear in a school
+  assert.ok(roomKey(schoolKey("x".repeat(200), "us"), "CSC 201").length <= 120);
   assert.equal(schoolKey("Federal University of Technology, Babura"), "FEDERAL UNIVERSITY OF TECHNOLOGY, BABURA");
   assert.equal(roomKey("UNILAG", "CSC 201"), "UNILAG · CSC 201");
   for (const t of ["call me 08031234567", "+234 803 123 4567", "0803-123-4567"]) assert.ok(looksLikePhone(t), t);

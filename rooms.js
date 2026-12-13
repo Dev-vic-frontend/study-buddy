@@ -1,6 +1,7 @@
 // Class chat rooms: one room per course per school ("UNILAG · CSC 201"), open to every signed-in student.
 // Messages live in Supabase (supabase/rooms.sql). New messages are checked every few seconds while a room is open.
 import * as auth from "./auth.js";
+import { guessCountry } from "./region.js";
 import { renderMarkdown } from "./markdown.js";
 import { Battle } from "./battle.js";
 import { toQuizQuestions } from "./challenge.js";
@@ -23,11 +24,17 @@ export function normCode(s) {
   return m ? `${m[1]} ${m[2]}` : "";
 }
 /** "University of Lagos (UNILAG)" → "UNILAG"; a school without a short name keeps its full name. */
-export function schoolKey(uni) {
-  const t = String(uni || "").trim().replace(/\s+/g, " ");
+/**
+ * The room name for a university: its short name ("UNILAG"), or its full name. Outside Nigeria the country
+ * is added ("UG (GH)"), so two schools with the same short name in different countries never share rooms.
+ */
+export function schoolKey(uni, country = "ng") {
+  const t = String(uni || "").trim().replace(/\s+/g, " ").replace(/·/g, "-");
   if (!t) return "";
   const m = t.match(/\(([A-Za-z0-9-]{2,15})\)$/);
-  return (m ? m[1] : t).toUpperCase().slice(0, 80);
+  const key = (m ? m[1] : t).toUpperCase().slice(0, 80);
+  const cc = String(country || "ng").toLowerCase();
+  return cc === "ng" || !/^[a-z]{2,5}$/.test(cc) ? key : `${key} (${cc.toUpperCase()})`;
 }
 export const roomKey = (school, code) => `${school} · ${code}`;
 /** True if the text seems to contain a phone number (Nigerian or any long run of digits). */
@@ -118,7 +125,7 @@ export class RoomsPage {
   load() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-    return { school: s.school || "", extra: Array.isArray(s.extra) ? s.extra : [], blocked: Array.isArray(s.blocked) ? s.blocked : [], seen: s.seen || {} };
+    return { school: s.school || "", country: s.country || "", extra: Array.isArray(s.extra) ? s.extra : [], blocked: Array.isArray(s.blocked) ? s.blocked : [], seen: s.seen || {} };
   }
   save() { localStorage.setItem(KEY, JSON.stringify(this.s)); }
 
@@ -131,7 +138,7 @@ export class RoomsPage {
   show(code) {
     this.visible = true;
     this.pendingExam = null;
-    if (!this.s.school) this.s.school = schoolKey(this.cgpa().find?.uni);
+    if (!this.s.school) { const f = this.cgpa().find || {}; this.s.school = schoolKey(f.uni, f.country || "ng"); this.s.country = f.country || "ng"; }
     code = normCode(code);
     if (code && this.s.school && auth.user()) {
       if (!this.codes().has(code)) { this.s.extra.push(code); this.save(); }
@@ -216,26 +223,44 @@ export class RoomsPage {
     input.focus();
   }
 
+  /** Country first, then the university: the same lists as the CGPA page, for every country it covers. */
   async schoolForm() {
-    const input = el("input", { className: "cg-input", value: this.cgpa().find?.uni || "", placeholder: "Type to search, e.g. UNILAG", ariaLabel: "Your university", autocomplete: "off" });
+    const f = this.cgpa().find || {};
+    let cc = this.s.country || f.country || (f.uni ? "ng" : guessCountry() || "ng");
+    let world = null, cat = null;
+    const country = el("select", { className: "cg-input", ariaLabel: "Your country" });
+    const input = el("input", { className: "cg-input", value: f.uni || "", ariaLabel: "Your university", autocomplete: "off" });
     input.setAttribute("list", "rm-unis");
     const list = el("datalist", { id: "rm-unis" });
     const save = el("button", { type: "submit", className: "btn", textContent: "Continue" });
-    const form = el("form", { className: "rm-form" }, el("label", { className: "cg-field" }, el("span", { textContent: "Your university" }), input), list, save);
+    const draw = () => {
+      const countries = world?.countries || { ng: { name: "Nigeria" } };
+      if (world && !countries[cc]) cc = "ng";
+      country.replaceChildren(...Object.entries(countries).map(([k, c]) => el("option", { value: k, textContent: c.name, selected: k === cc })));
+      const unis = cc === "ng" ? cat?.universities || [] : countries[cc]?.universities || [];
+      list.replaceChildren(...unis.map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
+      input.placeholder = unis.length ? `Type to search, e.g. ${unis[0][1] || unis[0][0]}` : "Type your university's full name";
+    };
+    country.addEventListener("change", () => { cc = country.value; input.value = ""; draw(); input.focus(); });
+    const form = el("form", { className: "rm-form" },
+      el("label", { className: "cg-field" }, el("span", { textContent: "Your country" }), country),
+      el("label", { className: "cg-field" }, el("span", { textContent: "Your university" }), input), list, save);
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      const key = schoolKey(input.value);
+      const key = schoolKey(input.value, cc);
       if (key.length < 2) return input.focus();
       this.s.school = key;
+      this.s.country = cc;
       this.save();
       this.renderHome();
     });
     this.frame(el("div", { className: "card rm-card" }, el("h2", { textContent: "Which school are you in?" }),
-      el("p", { className: "cg-sub", textContent: "You'll join the rooms for your courses at this school. Pick it from the list so you land in the same rooms as your classmates." }), form));
-    try {
-      const cat = await this.o.loadCatalogue();
-      list.replaceChildren(...cat.universities.map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
-    } catch {}
+      el("p", { className: "cg-sub", textContent: "Pick your country, then your university from the list, so you land in the same rooms as your classmates. Not on the list? Type its full name." }), form));
+    draw();
+    const [w, c] = await Promise.allSettled([fetch("data/universities.json").then((r) => (r.ok ? r.json() : null)), this.o.loadCatalogue()]);
+    world = w.value || null;
+    cat = c.value || null;
+    if (this.root.contains(form)) draw();
   }
 
   /** Course codes for the rooms list: the CGPA page's courses, then rooms the student added. */
