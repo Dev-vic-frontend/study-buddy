@@ -37,9 +37,19 @@ export function levelName(value, country = "ng") {
   return levelsFor(country).find(([v]) => v === value)?.[1] || (/^\d{3}$/.test(value) ? `${value} level` : String(value || ""));
 }
 
-/** Common courses of study, to pick from when a country has no course list of its own (any other can be typed). */
-export const PROGRAMMES = ["Accounting", "Agriculture", "Anatomy", "Architecture", "Biochemistry", "Biology", "Business Administration",
-  "Chemical Engineering", "Chemistry", "Civil Engineering", "Computer Engineering", "Computer Science", "Dentistry", "Economics", "Education",
-  "Electrical Engineering", "English", "Environmental Science", "Finance", "Geography", "Geology", "History", "Information Technology", "Law",
-  "Marketing", "Mass Communication", "Mathematics", "Mechanical Engineering", "Medicine and Surgery", "Microbiology", "Nursing", "Pharmacy",
-  "Philosophy", "Physics", "Physiology", "Political Science", "Psychology", "Public Health", "Sociology", "Statistics", "Veterinary Medicine"];
+/** Courses of study at universities worldwide, by faculty, to pick from outside Nigeria (any other can be typed). */
+export const PROGRAMME_GROUPS = {
+  "Arts and Humanities": ["Archaeology", "Art History", "Classics", "Creative Writing", "English Language", "English Literature", "Film Studies", "Fine Art", "French", "German", "History", "Linguistics", "Modern Languages", "Music", "Philosophy", "Religious Studies", "Spanish", "Theatre and Drama", "Theology"],
+  "Business and Management": ["Accounting", "Actuarial Science", "Business Administration", "Business Analytics", "Economics", "Entrepreneurship", "Finance", "Hospitality and Tourism Management", "Human Resource Management", "International Business", "Management", "Marketing", "Public Administration", "Supply Chain Management"],
+  "Computing": ["Artificial Intelligence", "Computer Science", "Cyber Security", "Data Science", "Information Systems", "Information Technology", "Software Engineering"],
+  "Education": ["Early Childhood Education", "Education", "Physical Education", "Primary Education", "Secondary Education", "Special Education"],
+  "Engineering": ["Aerospace Engineering", "Agricultural Engineering", "Biomedical Engineering", "Chemical Engineering", "Civil Engineering", "Computer Engineering", "Electrical and Electronic Engineering", "Environmental Engineering", "Industrial Engineering", "Materials Engineering", "Mechanical Engineering", "Mechatronics Engineering", "Mining Engineering", "Petroleum Engineering"],
+  "Built Environment": ["Architecture", "Construction Management", "Interior Design", "Quantity Surveying", "Real Estate", "Urban Planning"],
+  "Health and Medicine": ["Biomedical Science", "Dentistry", "Medicine", "Midwifery", "Nursing", "Nutrition and Dietetics", "Occupational Therapy", "Optometry", "Pharmacy", "Physiotherapy", "Public Health", "Radiography", "Veterinary Medicine"],
+  "Law": ["Criminology", "Law"],
+  "Media and Communication": ["Communication Studies", "Digital Media", "Journalism", "Media Studies", "Public Relations"],
+  "Sciences": ["Agriculture", "Astronomy", "Biochemistry", "Biology", "Biotechnology", "Botany", "Chemistry", "Earth Sciences", "Environmental Science", "Food Science", "Genetics", "Geography", "Geology", "Marine Biology", "Mathematics", "Microbiology", "Neuroscience", "Physics", "Statistics", "Zoology"],
+  "Social Sciences": ["Anthropology", "Development Studies", "International Relations", "Political Science", "Psychology", "Social Work", "Sociology"],
+};
+/** Every course of study above, in one list. */
+export const PROGRAMMES = [...new Set(Object.values(PROGRAMME_GROUPS).flat())].sort();

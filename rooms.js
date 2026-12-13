@@ -2,7 +2,7 @@
 // Messages live in Supabase (supabase/rooms.sql). New messages are checked every few seconds while a room is open.
 import * as auth from "./auth.js";
 import { guessCountry, levelName, levelsFor, PROGRAMMES } from "./region.js";
-import { catalogueCourses } from "./cgpa.js";
+import { catalogueCourses, programmeOptions } from "./cgpa.js";
 import { renderMarkdown } from "./markdown.js";
 import { Battle } from "./battle.js";
 import { toQuizQuestions } from "./challenge.js";
@@ -242,7 +242,7 @@ export class RoomsPage {
     const levelSel = el("select", { className: "cg-input", ariaLabel: "Your level", required: true });
     const field = (label, x) => el("label", { className: "cg-field" }, el("span", { textContent: label }), x);
     const progSelField = field("Your course of study", progSel);
-    const progInField = field(cc === "ng" ? "Type your course of study" : "Your course of study", progIn);
+    const progInField = field("Type your course of study", progIn);
     const err = el("p", { className: "xm-err", role: "alert", hidden: true });
     const save = el("button", { type: "submit", className: "btn", textContent: "Continue" });
     const draw = () => {
@@ -253,20 +253,15 @@ export class RoomsPage {
       const unis = ng ? cat?.universities || [] : countries[cc]?.universities || [];
       list.replaceChildren(...unis.map(([name, short]) => el("option", { value: short ? `${name} (${short})` : name })));
       input.placeholder = unis.length ? `Type to search, e.g. ${unis[0][1] || unis[0][0]}` : "Type your university's full name";
-      // Nigeria: the national course list (with its required courses); elsewhere: typed, with common ones to pick from
-      const progs = Object.entries(cat?.programmes || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
-      progSel.replaceChildren(el("option", { value: "", textContent: "Choose your course of study" }),
-        ...progs.map(([k, p]) => el("option", { value: k, textContent: p.name, selected: prog === k })),
-        el("option", { value: "other", textContent: "Another course (type it)", selected: prog === "other" || (!!progName && !cat?.programmes?.[prog]) }));
-      progSelField.hidden = !ng;
-      progInField.hidden = ng && progSel.value !== "other";
-      progInField.querySelector("span").textContent = ng ? "Type your course of study" : "Your course of study";
+      // Nigeria: the national course list (with its required courses) and every other degree; elsewhere: courses by faculty
+      progSel.replaceChildren(...programmeOptions(cat, prog, progName, cc));
+      progInField.hidden = progSel.value !== "other";
       const levels = levelsFor(cc);
       if (!levels.some(([v]) => v === level)) level = "";
       levelSel.replaceChildren(el("option", { value: "", textContent: "Choose your level" }), ...levels.map(([v, l]) => el("option", { value: v, textContent: l, selected: v === level })));
     };
     country.addEventListener("change", () => { cc = country.value; input.value = ""; prog = ""; progName = ""; progIn.value = ""; level = ""; draw(); input.focus(); });
-    progSel.addEventListener("change", () => { prog = progSel.value; draw(); if (!progInField.hidden) progIn.focus(); });
+    progSel.addEventListener("change", () => { prog = progSel.value; progInField.hidden = prog !== "other"; if (!progInField.hidden) progIn.focus(); });
     levelSel.addEventListener("change", () => { level = levelSel.value; });
     const form = el("form", { className: "rm-form" },
       field("Your country", country), field("Your university", input), list, progSelField, progInField, progList, field("Your level", levelSel), err, save);
@@ -275,10 +270,11 @@ export class RoomsPage {
       const key = schoolKey(input.value, cc);
       const ng = cc === "ng";
       const known = ng && cat?.programmes?.[progSel.value];
-      const name = known ? known.name : progIn.value.trim().replace(/\s+/g, " ").replace(/·/g, "-");
+      const v = progSel.value;
+      const name = known ? known.name : v.startsWith("name:") ? v.slice(5) : progIn.value.trim().replace(/\s+/g, " ").replace(/·/g, "-");
       const say = (m, x) => { err.textContent = `⚠️ ${m}`; err.hidden = false; x.focus(); };
       if (key.length < 2) return say("Type or pick your university.", input);
-      if (name.length < 2) return say("Pick or type your course of study.", ng && !known && progInField.hidden ? progSel : progIn);
+      if (name.length < 2) return say("Pick or type your course of study.", progInField.hidden ? progSel : progIn);
       if (!levelSel.value) return say("Pick your level.", levelSel);
       Object.assign(st, { school: key, country: cc, uniName: input.value.trim(), prog: known ? progSel.value : "", progName: name, level: levelSel.value });
       this.save();
@@ -370,7 +366,7 @@ export class RoomsPage {
       group("Required courses", [...required].map(([code, title]) => row(code, title, false)),
         ngList ? "We don't have the required courses for this level yet. Add your courses below."
           : st.country === "ng" ? "Your course of study isn't in the national course list yet, so add your courses below, or on the CGPA page."
-            : "We don't have course lists for universities in this country yet, so nothing is guessed. Add your courses below, or on the CGPA page."),
+            : "Universities outside Nigeria don't share one official course list, so nothing is guessed here. Add your courses below or scan your course form on the CGPA page; rooms your classmates start show up here too."),
       mine.size ? group("From your CGPA page", [...mine].map(([code, title]) => row(code, title, false)), "") : "",
       group("Optional courses you added", optional.map((code) => row(code, "", true)), "Taking an elective, or a course not listed above? Add its room below."));
     this.frame(
@@ -390,6 +386,22 @@ export class RoomsPage {
           el("li", { textContent: "Don't share exam leaks, other people's work to copy, or anything you wouldn't show your lecturer." }),
           el("li", { textContent: "Keep phone numbers and personal details out of rooms: everyone at your school can read them." }),
           el("li", { textContent: "Report messages that break these rules. A message reported by 3 people is hidden." }))));
+    // Course rooms classmates at this school have already started: where there's no official list, students build it together.
+    try {
+      const listed = new Set([...all.querySelectorAll(".rm-room")].map((b) => b.dataset.room));
+      const rows = await db(`room_messages?select=room&room=like.${enc(`${st.school} · *`)}&order=id.desc&limit=500`);
+      const found = [...new Set((rows || []).map((r) => r.room))].filter((room) => !listed.has(room))
+        .map((room) => room.slice(st.school.length + 3)).filter((code) => normCode(code) === code).slice(0, 30);
+      if (found.length && this.visible && !this.room) {
+        all.append(group("Course rooms classmates at your school use", found.map((code) => {
+          const r = row(code, "", false);
+          const add = el("button", { type: "button", className: "btn btn-ghost btn-sm", textContent: "Add", title: `Add ${code} to your rooms` });
+          add.addEventListener("click", () => { if (!st.extra.includes(code)) { st.extra.push(code); this.save(); } this.roomList(); });
+          r.append(add);
+          return r;
+        }), ""));
+      }
+    } catch {}
     // Latest activity in each room, for "new messages" dots.
     try {
       const keys = [...all.querySelectorAll(".rm-room")].map((b) => b.dataset.room);

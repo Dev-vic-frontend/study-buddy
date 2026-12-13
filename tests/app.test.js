@@ -1970,3 +1970,14 @@ test("class chat: a class group per course of study and level, with Nigeria's re
   assert.equal(page.classRoom().room, "CAMBRIDGE (UK) · COMPUTER SCIENCE Y1");
   assert.equal(await page.required(), null); // no invented course lists outside Nigeria
 });
+
+test("courses of study: every Nigerian degree and world faculties, no duplicates", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cat = JSON.parse(readFileSync(new URL("../data/ccmas.json", import.meta.url), "utf8"));
+  const listed = Object.values(cat.programmes).map((p) => p.name);
+  const more = Object.values(cat.more_programmes.groups).flat();
+  assert.ok(more.length > 100);
+  assert.equal(new Set([...listed, ...more]).size, listed.length + more.length);
+  const { PROGRAMME_GROUPS, PROGRAMMES } = await import("../region.js");
+  assert.ok(Object.keys(PROGRAMME_GROUPS).length >= 10 && PROGRAMMES.includes("Computer Science") && PROGRAMMES.includes("Medicine"));
+});

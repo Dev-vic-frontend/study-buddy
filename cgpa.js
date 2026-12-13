@@ -4,7 +4,7 @@
 //  - Exam timetable: a revision timetable across all courses up to the last exam, giving more
 //    time to courses with more units, that are less ready, or whose exam is sooner.
 import { addDays, dayKey, daysBetween, niceDate } from "./plan.js";
-import { guessCountry, levelName, levelsFor, PROGRAMMES } from "./region.js";
+import { guessCountry, levelName, levelsFor, PROGRAMME_GROUPS, PROGRAMMES } from "./region.js";
 
 let worldList = null; // data/universities.json, loaded once
 const loadWorld = () => (worldList ||= fetch("data/universities.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("no list")))).catch((e) => { worldList = null; throw e; }));
@@ -283,6 +283,27 @@ export function catalogueCourses(cat, prog, level, sem) {
   return { courses, guessed: g.guessed || own.guessed };
 }
 
+/**
+ * The course-of-study choices for Nigeria: those with their core courses in the catalogue first (value: the key),
+ * then every other degree course by discipline (value: "name:<course>"), then "Another course (type it)".
+ */
+export function programmeOptions(cat, chosen = "", chosenName = "", country = "ng") {
+  const opt = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; o.selected = value === chosen || (value === `name:${chosenName}` && !!chosenName); return o; };
+  const group = (label, kids) => { const g = document.createElement("optgroup"); g.label = label; g.append(...kids); return g; };
+  const ng = country === "ng";
+  // outside Nigeria there are no course lists: every course of study is picked by name
+  const listed = ng ? Object.entries(cat?.programmes || {}).sort((a, b) => a[1].name.localeCompare(b[1].name)) : [];
+  const more = Object.entries(ng ? cat?.more_programmes?.groups || {} : PROGRAMME_GROUPS);
+  const known = (name) => listed.some(([, p]) => p.name === name) || more.some(([, ns]) => ns.includes(name));
+  return [opt("", "Choose your course of study"),
+    ...(listed.length ? [group("Required courses filled in", listed.map(([k, p]) => opt(k, p.name)))] : []),
+    ...more.map(([g, names]) => group(g, names.map((n) => opt(`name:${n}`, n)))),
+    opt("other", "Another course (type it)")].map((x) => {
+    if (x.value === "other" && chosenName && !known(chosenName) && !cat?.programmes?.[chosen]) x.selected = true;
+    return x;
+  });
+}
+
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
@@ -453,10 +474,7 @@ export class CgpaPage {
       const uni = el("input", { className: "cg-input", value: f.uni, placeholder: `Type to search, e.g. ${example}`, ariaLabel: "University", autocomplete: "off" });
       uni.setAttribute("list", "cg-unis");
       uni.addEventListener("change", () => { f.uni = uni.value.trim(); this.save(); });
-      const prog = el("select", { className: "cg-input", ariaLabel: "Programme" },
-        el("option", { value: "", textContent: "Choose your course of study" }),
-        ...progs.map(([k, p]) => el("option", { value: k, textContent: p.name, selected: f.prog === k })),
-        el("option", { value: "other", textContent: "Another course (type it)", selected: f.prog === "other" }));
+      const prog = el("select", { className: "cg-input", ariaLabel: "Programme" }, ...programmeOptions(cat, f.prog, f.progName, f.country));
       // a course of study with no list: typed (with common ones to pick from)
       const progList = el("datalist", { id: "cg-progs" }, ...PROGRAMMES.map((p) => el("option", { value: p })));
       const progName = el("input", { className: "cg-input", value: f.progName || "", placeholder: "e.g. Computer Science", ariaLabel: "Course of study", autocomplete: "off", maxLength: 60 });
@@ -465,17 +483,20 @@ export class CgpaPage {
       const levelsOf = () => LEVELS.filter((l) => cat?.programmes?.[prog.value]?.levels?.[l] || cat?.general?.[l]);
       const level = el("select", { className: "cg-input", ariaLabel: "Level" });
       const fillLevels = () => {
-        const ls = !ng ? levelsFor(f.country).map(([v]) => v) : prog.value && prog.value !== "other" ? levelsOf() : levelsFor("ng").map(([v]) => v);
+        const ls = !ng ? levelsFor(f.country).map(([v]) => v) : cat?.programmes?.[prog.value] ? levelsOf() : levelsFor("ng").map(([v]) => v);
         level.replaceChildren(el("option", { value: "", textContent: "Level" }), ...ls.map((l) => el("option", { value: l, textContent: levelName(l, f.country), selected: f.level === l })));
       };
       fillLevels();
       const sem = el("select", { className: "cg-input", ariaLabel: "Semester" }, el("option", { value: "", textContent: "Semester" }),
         el("option", { value: "1", textContent: "First semester", selected: f.sem === "1" }), el("option", { value: "2", textContent: "Second semester", selected: f.sem === "2" }));
       const go = el("button", { type: "button", className: "btn", textContent: "Fill in my courses" });
+      const noList = el("p", { className: "sv-note", hidden: true, textContent: "We don't have the core courses for this course of study yet, so scan your course registration form or type your courses below." });
       const sync = () => {
         f.prog = prog.value; f.level = level.value; f.sem = sem.value;
+        if (prog.value.startsWith("name:")) f.progName = prog.value.slice(5);
         this.save();
-        go.disabled = !prog.value || prog.value === "other" || !level.value || !sem.value;
+        go.disabled = !cat?.programmes?.[prog.value] || !level.value || !sem.value;
+        noList.hidden = !prog.value.startsWith("name:") && prog.value !== "other";
       };
       const progOther = field("Your course of study", progName);
       progOther.hidden = prog.value !== "other";
@@ -524,7 +545,7 @@ export class CgpaPage {
         box.replaceChildren(
           el("div", { className: "cg-find-title", textContent: "🎓 Fill in your courses" }),
           uniList, progList,
-          el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", progName), field("Level", level)),
+          el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", prog), progOther, field("Level", level)),
           el("div", { className: "cg-find-btns" }, scan, file),
           status,
           el("p", { className: "sv-note", textContent: "We don't have course lists for universities in this country yet, so nothing is guessed: scan your course registration form, timetable or transcript and the courses and their credits are filled in for you, or type them below. Scanning uses 1 of today's AI questions. Not on the list? Type your university's name. Grading differs between universities, so check the scale in step 1 against your student handbook." }));
@@ -535,6 +556,7 @@ export class CgpaPage {
         uniList, progList,
         el("div", { className: "cg-find-grid" }, field("Country", country), field("University", uni), field("Course of study", prog), progOther, field("Level", level), field("Semester", sem)),
         el("div", { className: "cg-find-btns" }, go, el("span", { className: "cg-or", textContent: "or" }), scan, file),
+        noList,
         status,
         el("p", { className: "sv-note", textContent: "Courses come from the NUC core curriculum (CCMAS) that every Nigerian university follows, and the general courses (GST, ENT). Your department may add electives or use different codes or units, so check them against your course form. You can edit, add or remove any course. Scanning your form uses 1 of today's AI questions." }));
     };
