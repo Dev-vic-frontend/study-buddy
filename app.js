@@ -60,7 +60,7 @@ function show(view) {
 
 /* ---------------- the nine sections (hub.js): side menu on computers, bottom bar + More on phones ---------------- */
 // Which section each screen belongs to, so the right menu item lights up.
-const NAV_OF = { upload: "courses", work: "courses", lecture: "courses", progress: "progress", cgpa: "planner", rooms: "together", play: "together", sroom: "together", prep: "practice", scholar: "planner" };
+const NAV_OF = { upload: "courses", work: "courses", lecture: "courses", progress: "progress", cgpa: "cgpa", rooms: "together", play: "together", sroom: "together", prep: "practice", scholar: "scholar" };
 var lastHub = "home"; // eslint-disable-line no-var -- the section a "Back" button returns to
 var studyShownFor = null; // eslint-disable-line no-var -- the study set the study screen was drawn for
 function navOf(view) {
@@ -82,6 +82,16 @@ function go(sec, tab) {
   const course = Boolean(state?.set);
   if (sec === "courses") { lastHub = "courses"; return show("upload"); }
   if (sec === "progress") return openProgress();
+  if (sec === "cgpa") { lastHub = "planner"; cgpaPage.d.tab = "cgpa"; cgpaPage.save(); return openCgpa(); }
+  if (sec === "scholar") { lastHub = "planner"; return openScholar(); }
+  if (sec === "reminder") {
+    lastHub = "planner";
+    if (!course) { toast("Open a course first, then set a daily reminder for it.", "🔔"); return go("courses"); }
+    openSection("planner", "tab-plan");
+    setTimeout(() => document.querySelector("#view-study .rm-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+    for (const b of document.querySelectorAll("#side-nav [data-go], #more-sheet [data-go]")) if (b.dataset.go === "reminder") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    return;
+  }
   if ((sec === "learn" || sec === "tutor") && course) return openSection(sec, tab);
   if ((sec === "practice" || sec === "planner") && tab) return course ? openSection(sec, tab) : go("courses");
   lastHub = sec;
