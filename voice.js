@@ -1,28 +1,20 @@
 // Voice notes for the Ask tab: record a question (the AI writes down what was said and answers
 // in writing), and an optional "Listen" button that reads an answer aloud with the device's own voice.
 import { mathToWords } from "./math.js";
-import { getGender } from "./amara-voice.js";
+import { devicePitch, getGender, pickDeviceVoice, voiceKind } from "./amara-voice.js";
 
 const W = typeof window !== "undefined" ? window : {};
 const synth = "speechSynthesis" in W ? W.speechSynthesis : null;
 export const canSpeak = !!synth;
 
-const MALE = /\b(male|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason)\b/i;
-const FEMALE = /\b(female|zira|samantha|susan|hazel|aria|jenny|libby|sonia|natasha|michelle|karen|moira|tessa|fiona|victoria|ava|emma|kate|serena|allison|ezinne|clara|nancy|sara|joanna|salli|kimberly|ivy|amy)\b/i;
-
-/** Same voice as the video (the one picked there is remembered), else the best-sounding one. */
+/** Same voice as the video (the one picked there is remembered) if it suits the chosen mentor, else the best one. */
 function pickVoice() {
   const all = synth.getVoices();
   if (!all.length) return null;
   const saved = all.find((v) => v.voiceURI === localStorage.getItem("sb-voice"));
-  if (saved) return saved;
-  let pool = all.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  if (!pool.length) pool = all;
-  const sign = getGender() === "male" ? 1 : -1; // the voice the student chose: female or male
-  const score = (v) =>
-    sign * ((MALE.test(v.name) && !/female/i.test(v.name) ? 6 : 0) - (FEMALE.test(v.name) ? 6 : 0)) + (/natural|neural|online/i.test(v.name) ? 3 : 0) +
-    (/^en-(GB|US|NG)/i.test(v.lang) ? 1 : 0) + (v.default ? 0.5 : 0);
-  return [...pool].sort((a, b) => score(b) - score(a))[0];
+  const kind = saved && voiceKind(saved);
+  if (saved && (!kind || kind === getGender())) return saved;
+  return pickDeviceVoice(getGender()) || all[0];
 }
 if (synth) synth.getVoices(); // starts loading the voice list early
 
@@ -74,7 +66,7 @@ function say(text, onEnd) {
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
     const rate = Number(localStorage.getItem("sb-rate")) || 1;
-    u.rate = rate;
+    u.rate = rate; u.pitch = devicePitch(getGender(), v);
     let moved = false;
     const go = () => { if (!moved) { moved = true; clearTimeout(timer); next(); } };
     u.onend = go;

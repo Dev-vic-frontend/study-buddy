@@ -1546,6 +1546,16 @@ test("voice choice: students pick a female or male voice, from Fish Audio or the
     assert.match(pickDeviceVoice("female").name, /Female|Zira/);
     assert.match(pickDeviceVoice("male").name, /Male|David/);
     assert.doesNotMatch(pickDeviceVoice("male").name, /Female/);
+    // phones: Android voice codes and iPhone first names
+    const { devicePitch } = await import("../amara-voice.js");
+    list.splice(0, list.length, { name: "en-us-x-sfg-local", lang: "en-US" }, { name: "en-us-x-iom-local", lang: "en-US" }, { name: "Daniel", lang: "en-GB" }, { name: "Samantha", lang: "en-US" });
+    assert.match(pickDeviceVoice("male").name, /iom|Daniel/);
+    assert.match(pickDeviceVoice("female").name, /sfg|Samantha/);
+    assert.equal(devicePitch("male", pickDeviceVoice("male")), 1);
+    // a phone with only one unnamed voice: Kai speaks lower so he still sounds like a man
+    list.splice(0, list.length, { name: "English United States", lang: "en-US" });
+    assert.ok(devicePitch("male", pickDeviceVoice("male")) < 0.8);
+    assert.ok(devicePitch("female", pickDeviceVoice("female")) > 1);
   } finally {
     delete globalThis.speechSynthesis;
   }

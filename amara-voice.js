@@ -27,18 +27,39 @@ export function useFish(on, fetcher) {
 // Errors that won't fix themselves this visit: stop asking and use the device voice.
 const GIVE_UP = new Set([401, 402, 501]);
 
-const MALE = /\b(male|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason)\b/i;
-const FEMALE = /\b(female|zira|samantha|susan|hazel|aria|jenny|libby|sonia|natasha|michelle|karen|moira|tessa|fiona|victoria|ava|emma|kate|serena|allison|ezinne|clara|nancy|sara|joanna|salli|kimberly|ivy|amy)\b/i;
+// Device voices by name. Laptops say the name ("Microsoft David"); iPhones use first names (Daniel, Gordon);
+// Android phones often only give a code ("en-us-x-iom-local") or just the language ("English United States").
+const MALE = /\b(male|man|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason|gordon|martin|reed|rocko|eddy|grandpa|albert|ralph|junior|nathan|evan|malcolm|ravi|prabhat|steffan|connor|mitchell|prakash)\b/i;
+const FEMALE = /\b(female|woman|zira|samantha|susan|hazel|aria|jenny|libby|sonia|natasha|michelle|karen|moira|tessa|fiona|victoria|ava|emma|kate|serena|allison|ezinne|clara|nancy|sara|joanna|salli|kimberly|ivy|amy|nicky|catherine|martha|sandy|shelley|flo|grandma|kathy|vicki|stephanie|zoe|heera|neerja|sally|olivia|isla|maisie)\b/i;
+// Google's Android voices: the letters after "x-" say which speaker it is.
+const ANDROID_MALE = /-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|end|ene|ahp-male)\b/i;
+const ANDROID_FEMALE = /-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|aua|auc|afh|ena|enc|ahp)\b/i;
+
+/** "male", "female" or "" (can't tell) for a device voice, from its name and id. */
+export function voiceKind(v) {
+  const id = `${v?.name || ""} ${v?.voiceURI || ""}`;
+  if (/\bfemale\b/i.test(id) || ANDROID_FEMALE.test(id)) return "female";
+  if (ANDROID_MALE.test(id)) return "male";
+  if (FEMALE.test(id)) return "female";
+  if (MALE.test(id)) return "male";
+  return "";
+}
 
 /** The best device voice of the chosen kind: a Nigerian English voice first, natural-sounding ones next. */
 export function pickDeviceVoice(gender = getGender()) {
   const all = (globalThis.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang));
   if (!all.length) return null;
-  const want = gender === "male" ? MALE : FEMALE, avoid = gender === "male" ? FEMALE : MALE;
-  const score = (v) => (/en-NG/i.test(v.lang) ? 8 : 0) + (/natural|online|neural/i.test(v.name) ? 3 : 0)
-    + (want.test(v.name) && !(gender === "male" && /female/i.test(v.name)) ? 5 : 0) - (avoid.test(v.name) ? 5 : 0)
-    + (/^en-(GB|NG)/i.test(v.lang) ? 1 : 0);
+  const score = (v) => { const k = voiceKind(v);
+    return (k === gender ? 10 : k ? -10 : 0) + (/en-NG/i.test(v.lang) ? 4 : 0) + (/natural|online|neural|network/i.test(v.name + v.voiceURI) ? 3 : 0)
+      + (/^en-(GB|NG)/i.test(v.lang) ? 1 : 0); };
   return all.slice().sort((a, b) => score(b) - score(a))[0];
+}
+
+/** How high the device voice speaks. Many phones only have a woman's voice: for Kai it then speaks much lower,
+ *  so he still sounds like a man. */
+export function devicePitch(gender = getGender(), v = null) {
+  if (gender !== "male") return 1.05;
+  return voiceKind(v) === "male" ? 1 : 0.7;
 }
 
 /** Fetches Nora saying `text` (or a home-page line: { line: 0..4 }). Resolves to an object URL for an <audio>. */

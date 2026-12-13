@@ -4,7 +4,7 @@
 // gives gentle reminders and marks milestones. Calm by design: one short message at
 // a time, and one tap turns off her voice or her messages.
 
-import { fish, fetchVoice, getGender, pickDeviceVoice, playVoice, setGender } from "./amara-voice.js";
+import { devicePitch, fish, fetchVoice, getGender, pickDeviceVoice, playVoice, setGender } from "./amara-voice.js";
 
 export const NAME = "Nora"; // the default mentor; use mentor().name for the one the student has
 const VOICE = "sb-buddy-voice"; // "off" turns her voice off
@@ -179,7 +179,7 @@ class Buddy {
     const u = new SpeechSynthesisUtterance(text);
     const v = this.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.rate = 0.98; u.pitch = getGender() === "male" ? 1 : 1.05;
+    u.rate = 0.98; u.pitch = devicePitch(getGender(), v);
     u.onstart = () => this.root.classList.add("speaking");
     u.onend = u.onerror = () => { if (this.utter === u) { this.utter = null; this.root.classList.remove("speaking"); } };
     this.utter = u;

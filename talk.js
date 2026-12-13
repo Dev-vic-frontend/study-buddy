@@ -4,7 +4,7 @@
 // available), the tutor's answer streams from /api/chat, and each sentence is spoken as soon as it arrives.
 // Tap (or press Space) to interrupt her at any time; with "Talk over her" on, just start speaking.
 import { art, buddy, mentor } from "./buddy.js";
-import { fish, fetchVoice, getGender, playVoice, setGender } from "./amara-voice.js";
+import { devicePitch, fish, fetchVoice, getGender, playVoice, setGender } from "./amara-voice.js";
 import * as voice from "./voice.js";
 import { STYLES, readNotes } from "./tutor.js";
 import { isEcho, joinHeard, oralProgress, oralVerdict, readScore, takeSentences } from "./talk-core.js";
@@ -82,7 +82,7 @@ class Speaker {
     const u = new SpeechSynthesisUtterance(words);
     const v = buddy.pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.rate = 0.98 * this.rate; u.pitch = getGender() === "male" ? 1 : 1.05;
+    u.rate = 0.98 * this.rate; u.pitch = devicePitch(getGender(), v);
     let moved = false, timer = 0;
     const go = () => { if (moved || gen !== this.gen) return; moved = true; clearTimeout(timer); this.next(); };
     u.onend = u.onerror = go;
