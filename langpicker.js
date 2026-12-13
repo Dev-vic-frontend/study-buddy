@@ -5,7 +5,7 @@ import { guessCountry } from "./region.js";
 
 /** [key, name in the language itself, name in English] by group. */
 export const LANGUAGE_GROUPS = [
-  ["", [["english", "English", "English"]]],
+  ["English", [["english", "English", "English"]]],
   ["Nigerian languages", [["pidgin", "Naijá", "Pidgin"], ["yoruba", "Yorùbá", "Yoruba"], ["igbo", "Igbo", "Igbo"], ["hausa", "Hausa", "Hausa"]]],
   ["African languages", [["swahili", "Kiswahili", "Swahili"], ["amharic", "አማርኛ", "Amharic"], ["zulu", "isiZulu", "Zulu"], ["afrikaans", "Afrikaans", "Afrikaans"], ["twi", "Twi", "Twi (Akan)"], ["somali", "Soomaali", "Somali"]]],
   ["World languages", [["french", "Français", "French"], ["spanish", "Español", "Spanish"], ["portuguese", "Português", "Portuguese"], ["arabic", "العربية", "Arabic"],
@@ -14,6 +14,13 @@ export const LANGUAGE_GROUPS = [
 ];
 const ALL = LANGUAGE_GROUPS.flatMap(([, list]) => list);
 const BY_KEY = Object.fromEntries(ALL.map((l) => [l[0], l]));
+/** The speech code each language is heard and spoken in (speech recognition and device voices). */
+export const SPEECH = {
+  english: "en-NG", pidgin: "en-NG", yoruba: "yo-NG", igbo: "ig-NG", hausa: "ha-NG",
+  swahili: "sw-KE", amharic: "am-ET", zulu: "zu-ZA", afrikaans: "af-ZA", twi: "ak-GH", somali: "so-SO",
+  french: "fr-FR", spanish: "es-ES", portuguese: "pt-BR", arabic: "ar-SA", hindi: "hi-IN", urdu: "ur-PK", bengali: "bn-IN",
+  chinese: "zh-CN", indonesian: "id-ID", turkish: "tr-TR", german: "de-DE", russian: "ru-RU", japanese: "ja-JP", korean: "ko-KR", vietnamese: "vi-VN",
+};
 /** [[key, English name]] for every language. */
 export const LANGS = ALL.map(([k, , en]) => [k, en === "Yoruba" ? "Yorùbá" : en]);
 export const LANG_NAME = Object.fromEntries(LANGS);

@@ -102,7 +102,7 @@ export async function POST(request) {
   if (body.mood != null && !Object.hasOwn(MOODS, body.mood)) return fail("Unknown mood.");
   if (body.talk != null && (room || !TALK_MODES.includes(body.talk))) return fail("Unknown voice mode.");
   if (body.topic != null && (typeof body.topic !== "string" || body.topic.length > 200)) return fail("Invalid topic.");
-  const rule = languageRule(body.language);
+  const rule = languageRule(body.language, { spoken: Boolean(body.talk) });
   const talk = body.talk ? `\n\n${talkBlock(body.talk, { questions: body.questions, topic: body.topic })}` : "";
   const tutor = room ? "" : `\n\n${tutorBlock(body.style, cleanMemory(body.memory), body.mood)}${talk}`;
   const instructions = `${room ? ROOM_INSTRUCTIONS : `${INSTRUCTIONS}${body.talk ? "" : `\n${SOURCE_RULE}`}`}${tutor}${rule ? `\n${rule}` : ""}`;

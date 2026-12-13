@@ -2,6 +2,7 @@
 // in writing), and an optional "Listen" button that reads an answer aloud with the device's own voice.
 import { mathToWords } from "./math.js";
 import { devicePitch, getGender, pickDeviceVoice, voiceKind } from "./amara-voice.js";
+import { SPEECH } from "./langpicker.js";
 
 const W = typeof window !== "undefined" ? window : {};
 const synth = "speechSynthesis" in W ? W.speechSynthesis : null;
@@ -11,10 +12,12 @@ export const canSpeak = !!synth;
 function pickVoice() {
   const all = synth.getVoices();
   if (!all.length) return null;
+  // answers come in the tutor's language: read them with a voice that speaks it
+  const code = SPEECH[localStorage.getItem("sb-chat-lang")] || "en-NG";
   const saved = all.find((v) => v.voiceURI === localStorage.getItem("sb-voice"));
   const kind = saved && voiceKind(saved);
-  if (saved && (!kind || kind === getGender())) return saved;
-  return pickDeviceVoice(getGender()) || all[0];
+  if (saved && (!kind || kind === getGender()) && saved.lang.slice(0, 2) === code.slice(0, 2)) return saved;
+  return pickDeviceVoice(getGender(), code) || all[0];
 }
 if (synth) synth.getVoices(); // starts loading the voice list early
 

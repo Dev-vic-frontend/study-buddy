@@ -1846,13 +1846,14 @@ const talkTutor = new TalkTutor({
   }),
   params: () => ({ style: tutorMem().style, memory: tutor.forPrompt(tutorMem()), ...(mood.todayMood() ? { mood: mood.todayMood() } : {}), ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
   setStyle: (id) => setStyle(id),
+  chatLang: () => chatLang(),
   weak: () => tutor.forPrompt(tutorMem()).map((x) => x.topic),
   authError: (body) => handleAuthError(body),
   onNote: (n) => remember((d) => (n.kind === "difficulty" ? tutor.addMiss(d, n.topic, state.title) : win(d, n.topic)))?.topic || "",
   onLesson: (mode) => xpUi.earn("lesson", { note: mode === "oral" ? "Finished a mock oral exam" : mode === "explain" ? "Explained a topic out loud" : "Finished a spoken lesson" }),
-  async transcribe(blob) {
+  async transcribe(blob, language) {
     const audio = await voice.toWavBase64(blob).catch(() => { throw new Error("That recording couldn't be read. Please try again."); });
-    const res = await auth.authFetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav" }) });
+    const res = await auth.authFetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav", ...(language && language !== "english" ? { language } : {}) }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (handleAuthError(body)) throw new Error("Please sign in to talk with your tutor. It's free.");
@@ -2060,7 +2061,7 @@ const mic = {
       const res = await auth.authFetch("/api/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav" }),
+        body: JSON.stringify({ title: state.title, audio, mimeType: "audio/wav", ...(chatLang() !== "english" ? { language: chatLang() } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {

@@ -87,7 +87,7 @@ export class SummaryViews {
     const x = this.extra();
     return mode === "local" ? x.local?.[this.lang()] : x[mode];
   }
-  lang() { const l = getLang(); return l === "english" ? likelyLang() : l; }
+  lang() { return getLang(); }
   jobKey(mode) {
     const st = this.o.getState();
     return `${st.id || st.title}:${mode}${mode === "local" ? `:${this.lang()}` : ""}`;
@@ -116,7 +116,7 @@ export class SummaryViews {
   /** 🌍 My language: pick a language, then the notes explained in it. */
   renderLocal() {
     const lang = this.lang();
-    const pick = languagePicker({ value: lang, english: false, label: "Explain my notes in", onChange: (l) => { setLang(l); this.renderLocal(); } });
+    const pick = languagePicker({ value: lang, label: "Explain my notes in", onChange: (l) => { setLang(l); this.renderLocal(); } });
     const top = el("div", { className: "card lang-top no-pdf" }, pick);
     const have = this.current("local");
     if (have) return this.draw("local", have, top);
@@ -128,7 +128,7 @@ export class SummaryViews {
       el("h2", { textContent: `Your notes, explained in ${LANG_NAME[lang]}` }),
       el("p", { textContent: "Sometimes an idea only clicks in your own language. Get every main topic of your notes explained the way a friend would, with the key English terms kept so you can still write them in the exam." }),
       go,
-      el("p", { className: "sv-note", textContent: `Uses 1 of today's AI questions, and it's saved with your study set.${lang === "pidgin" ? "" : ` The AI's ${LANG_NAME[lang]} is good but not perfect: if a sentence sounds odd, ask the tutor or switch to English.`}` })));
+      el("p", { className: "sv-note", textContent: `Uses 1 of today's AI questions, and it's saved with your study set.${lang === "pidgin" || lang === "english" ? "" : ` The AI's ${LANG_NAME[lang]} is good but not perfect: if a sentence sounds odd, ask the tutor or switch to English.`}` })));
   }
 
   waiting(mode) {

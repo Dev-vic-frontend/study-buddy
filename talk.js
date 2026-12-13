@@ -4,7 +4,8 @@
 // available), the tutor's answer streams from /api/chat, and each sentence is spoken as soon as it arrives.
 // Tap (or press Space) to interrupt her at any time; with "Talk over her" on, just start speaking.
 import { art, buddy, mentor } from "./buddy.js";
-import { devicePitch, fish, fetchVoice, getGender, playVoice, setGender } from "./amara-voice.js";
+import { devicePitch, fish, fetchVoice, getGender, pickDeviceVoice, playVoice, setGender, voicesFor } from "./amara-voice.js";
+import { LANG_NAME, SPEECH, isLang, languagePicker } from "./langpicker.js";
 import * as voice from "./voice.js";
 import { STYLES, readNotes } from "./tutor.js";
 import { isEcho, joinHeard, oralProgress, oralVerdict, readScore, takeSentences } from "./talk-core.js";
@@ -35,7 +36,7 @@ const PATIENCE = { talk: 1500, explain: 2600, oral: 2800 }; // how long a pause 
 // With Fish Audio on, each sentence's audio is fetched as soon as it arrives, so the next one is
 // usually ready by the time the current one ends. Any sentence that can't be fetched uses the device voice.
 class Speaker {
-  constructor(onState) { this.onState = onState; this.gen = 0; this.reset(); }
+  constructor(onState) { this.onState = onState; this.gen = 0; this.lang = "english"; this.reset(); }
   reset() { this.stop(); this.spoken = ""; }
   get rate() { return Number(pref("sb-talk-rate", "1")) || 1; }
   push(text) {
@@ -80,8 +81,9 @@ class Speaker {
     const words = voice.toSpeech(text);
     if (!words || !synth) return this.next();
     const u = new SpeechSynthesisUtterance(words);
-    const v = buddy.pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+    const code = SPEECH[this.lang] || "en-NG";
+    const v = pickDeviceVoice(getGender(), code);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = code;
     u.rate = 0.98 * this.rate; u.pitch = devicePitch(getGender(), v);
     let moved = false, timer = 0;
     const go = () => { if (moved || gen !== this.gen) return; moved = true; clearTimeout(timer); this.next(); };
@@ -110,9 +112,9 @@ class Speaker {
  * barge: while she is speaking, a function giving what she is saying; the listener waits until it hears
  * words that aren't her own voice, calls onBarge(), and from then on listens as normal.
  */
-function listen({ patience, barge, onBarge, onText, onDone, onError }) {
+function listen({ patience, barge, onBarge, onText, onDone, onError, lang = "en-NG" }) {
   const r = new SR();
-  r.lang = "en-NG";
+  r.lang = lang;
   r.continuous = true;
   r.interimResults = true;
   let finals = [], interim = "", base = 0, over = false, barging = !!barge, timer = 0;
@@ -170,7 +172,7 @@ const LISTEN_ERRORS = {
   "service-not-allowed": "This browser won't let me listen right now. Try Chrome or Edge, or type below.",
   "audio-capture": "No microphone was found. Plug one in, or type below.",
   network: "Speech recognition needs the internet. Check your connection, or type below.",
-  "language-not-supported": "Your browser can't listen in this language. Type below instead.",
+  "language-not-supported": "Your browser can't listen live in this language. Tap the button to record your answer instead, or type below.",
 };
 
 /* ---------- the screen ---------- */
@@ -203,6 +205,7 @@ export class TalkTutor {
         <div class="talk-modes" role="radiogroup" aria-label="Way to practise"></div>
         <div class="talk-setup"></div>
         <div class="talk-voice"><span class="talk-field-l">Voice</span><div class="talk-chips" role="radiogroup" aria-label="Voice"></div></div>
+        <div class="talk-lang"><span class="talk-field-l">Language</span><div class="talk-lang-box"></div><p class="talk-lang-note"></p></div>
         <button type="button" class="btn talk-start">Start talking</button>
         <p class="talk-note"></p>
       </section>
@@ -284,7 +287,11 @@ export class TalkTutor {
   }
 
   get handsFree() { return pref("sb-talk-hands", "1") === "1"; }
-  get bargeIn() { return canListen && pref("sb-talk-barge", "0") === "1"; }
+  get bargeIn() { return this.live && pref("sb-talk-barge", "0") === "1"; }
+  /** Live listening (speech recognition), unless this browser can't do it in the chosen language. */
+  get live() { return canListen && !this.recordOnly; }
+  /** The language the student and the mentor speak in this session. */
+  get lang() { const l = pref("sb-talk-lang", ""); return isLang(l) ? l : this.ctx.chatLang?.() || "english"; }
 
   /** Opens the voice tutor. mode: "talk" | "explain" | "oral" to preselect one. */
   open(mode) {
@@ -315,9 +322,10 @@ export class TalkTutor {
     }));
     this.renderSetup();
     this.renderVoice();
+    this.renderLang();
     this.ui.note.textContent = !canTalk
       ? "This browser can't speak or listen. Open Study Buddy in Chrome or Edge to talk with your tutor."
-      : canListen ? `Tip: ${mentor().name} listens until you pause. Tap the big button or press Space to interrupt ${mentor().her} any time.`
+      : this.live ? `Tip: ${mentor().name} listens until you pause. Tap the big button or press Space to interrupt ${mentor().her} any time.`
         : "Your browser can't listen live, so you'll record each answer: tap to start, tap again when you're done.";
     this.dlg.querySelector(".talk-start").disabled = !canTalk;
   }
@@ -365,9 +373,26 @@ export class TalkTutor {
     }));
   }
 
+  /** The language for the conversation: the mentor listens, thinks and speaks in it. */
+  renderLang() {
+    const box = this.dlg.querySelector(".talk-lang-box");
+    const note = this.dlg.querySelector(".talk-lang-note");
+    const m = mentor();
+    const tell = () => {
+      const l = this.lang;
+      const noVoice = l !== "english" && l !== "pidgin" && !fish.on && synth?.getVoices().length > 0 && !voicesFor(SPEECH[l]).length;
+      note.textContent = l === "english" ? `Speak in any language and ${m.name} answers in the same one.`
+        : `${m.name} listens and answers in ${LANG_NAME[l]}. Switch language mid-conversation and ${m.she} follows you.`
+          + (noVoice ? ` This device has no ${LANG_NAME[l]} voice, so ${m.she} may read with an English accent: the words are shown on screen too.` : "");
+    };
+    box.replaceChildren(languagePicker({ value: this.lang, label: "Speak in", onChange: (l) => { setPref("sb-talk-lang", l); this.recordOnly = false; tell(); } }));
+    tell();
+  }
+
   /* ---------- a session ---------- */
   start() {
     if (!this.ctx.doc()) return;
+    this.speaker.lang = this.lang;
     this.msgs = [];
     this.ended = false;
     this.credited = false;
@@ -436,6 +461,9 @@ export class TalkTutor {
     };
     try {
       const body = { ...this.ctx.params(), talk: this.mode, messages: this.msgs.slice(-40) };
+      // the session's own language (the tutor tab's language is only the starting choice)
+      delete body.language;
+      if (this.lang !== "english") body.language = this.lang;
       if (this.mode === "oral") body.questions = this.questions;
       if (this.mode === "explain" && this.topic) body.topic = this.topic;
       const res = await this.ctx.send(body, ctrl.signal);
@@ -534,12 +562,18 @@ export class TalkTutor {
       if (!t) { this.setPhase("idle", "I didn't catch that. Tap the button and try again."); return; }
       this.reply(t, { interrupted });
     };
-    if (canListen) {
+    if (this.live) {
       this.listener = listen({
+        lang: SPEECH[this.lang] || "en-NG",
         patience: PATIENCE[this.mode],
         onText: (t) => { this.ui.caption.textContent = `“${t}”`; },
         onDone: got,
-        onError: (code) => { this.listener = null; this.setPhase("idle", LISTEN_ERRORS[code] || "I couldn't hear you. Tap the button to try again, or type below."); },
+        onError: (code) => {
+          this.listener = null;
+          // this browser can't listen live in this language: record each answer and have the AI write it down
+          if (code === "language-not-supported" && voice.canRecord) this.recordOnly = true;
+          this.setPhase("idle", LISTEN_ERRORS[code] || "I couldn't hear you. Tap the button to try again, or type below.");
+        },
       });
       return;
     }
@@ -557,7 +591,7 @@ export class TalkTutor {
     this.transcribing = true;
     let words = "";
     try {
-      words = await this.ctx.transcribe(note.blob);
+      words = await this.ctx.transcribe(note.blob, this.lang);
     } catch (e) {
       this.transcribing = false;
       return this.setPhase("idle", e.message);
@@ -597,7 +631,7 @@ export class TalkTutor {
     u.live.dataset.phase = p;
     const labels = {
       idle: ["Tap to talk", "🎤", message || (this.mode === "oral" ? "Your turn. Tap the button and give your answer." : "Your turn. Tap the button and speak.")],
-      listening: [canListen ? "I'm done" : "Stop recording", "■", canListen ? "Listening… I'll answer when you pause." : "Recording… tap the button when you're done."],
+      listening: [this.live ? "I'm done" : "Stop recording", "■", this.live ? "Listening… I'll answer when you pause." : "Recording… tap the button when you're done."],
       thinking: ["Stop", "■", message || `${mentor().name} is thinking…`],
       speaking: ["Interrupt", "✋", this.bargeIn ? `${mentor().name} is speaking. Just start talking, or tap to interrupt.` : `${mentor().name} is speaking. Tap or press Space to interrupt.`],
       ended: ["", "", message || ""],

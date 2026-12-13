@@ -1153,6 +1153,12 @@ test("languages: explain in Nigerian, African and world languages", async () => 
   assert.deepEqual(Object.keys(LANGUAGES).slice(0, 4), ["pidgin", "yoruba", "igbo", "hausa"]);
   assert.match(languageRule("french"), /friendly tutor/);
   assert.match(languageRule("yoruba"), /Nigerian student/);
+  assert.match(languageRule("french", { spoken: true }), /unless the student talks to you in another language/);
+  assert.equal((await POST(post({ mode: "local", language: "english", title: "Bio", text }))).status, 200); // notes in simple English too
+  const tr = (await import("../api/transcribe.js")).POST;
+  const audio = "A".repeat(400);
+  assert.equal((await tr(post({ audio, language: "french" }))).status, 200);
+  assert.equal((await tr(post({ audio, language: "elvish" }))).status, 400);
   // the picker in the browser offers exactly the languages the server knows (plus English)
   const lp = await import("../langpicker.js");
   assert.deepEqual(lp.LANGS.map(([k]) => k).filter((k) => k !== "english").sort(), Object.keys(LANGUAGES).sort());
@@ -1595,6 +1601,10 @@ test("voice choice: students pick a female or male voice, from Fish Audio or the
     assert.match(pickDeviceVoice("male").name, /iom|Daniel/);
     assert.match(pickDeviceVoice("female").name, /sfg|Samantha/);
     assert.equal(devicePitch("male", pickDeviceVoice("male")), 1);
+    // other languages: a voice that speaks it, or English when the device has none
+    list.splice(0, list.length, { name: "Microsoft David", lang: "en-US" }, { name: "Microsoft Hortense", lang: "fr-FR" }, { name: "Microsoft Paul", lang: "fr-FR" });
+    assert.equal(pickDeviceVoice("female", "fr-FR").name, "Microsoft Hortense");
+    assert.equal(pickDeviceVoice("male", "sw-KE").name, "Microsoft David");
     // a phone with only one unnamed voice: Kai speaks lower so he still sounds like a man
     list.splice(0, list.length, { name: "English United States", lang: "en-US" });
     assert.ok(devicePitch("male", pickDeviceVoice("male")) < 0.8);

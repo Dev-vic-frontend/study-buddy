@@ -25,9 +25,11 @@ export const LANGUAGES = {
   japanese: "Japanese", korean: "Korean", vietnamese: "Vietnamese",
 };
 /** The instruction that makes the AI answer in one of LANGUAGES ("" for English or anything else). */
-export function languageRule(lang) {
+export function languageRule(lang, { spoken = false } = {}) {
   const name = LANGUAGES[lang];
   if (!name) return "";
+  // a voice conversation: the chosen language is where it starts, but the mentor follows the language the student speaks
+  if (spoken) return `LANGUAGE: The student chose to talk in ${name}. Speak ${name} (this replaces any rule above about English), ${NIGERIAN[lang] ? "like a friendly Nigerian classmate" : "like a friendly native speaker"}, unless the student talks to you in another language: then reply in theirs. Keep technical terms, formulas and numbers in English where the notes use them, then explain them in ${name}.`;
   return `LANGUAGE: Write everything in ${name} (this replaces any rule above about writing in English), ${NIGERIAN[lang] ? "the way a friendly Nigerian student explains to a classmate" : "the way a friendly tutor explains to a student"}.
 Keep technical terms, formulas, names, numbers and units in English, because the student must write them in English in the exam: give the English term, then explain it in ${name}.${lang === "pidgin" ? "" : ` Use standard ${name} spelling with tone marks where they are usual.`}`;
 }
@@ -227,7 +229,7 @@ export async function summaryPOST(request, b) {
   if (!b || !["sheet", "detailed", "explain", "local", "map", "teach", "teachcheck"].includes(b.mode)) return fail("Invalid request.");
   if (b.mode === "teach" || b.mode === "teachcheck") return teachPOST(request, b);
   if (b.language != null && b.language !== "english" && !LANGUAGES[b.language]) return fail("Unknown language.");
-  if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language first.");
+  if (b.mode === "local" && b.language !== "english" && !LANGUAGES[b.language]) return fail("Pick a language first.");
   const docError = checkDocument(b);
   if (docError) return fail(docError);
   if (b.mode === "explain" && (!str(b.passage) || b.passage.length > MAX_PASSAGE)) {

@@ -91,7 +91,9 @@ const SPOKEN = `YOU ARE SPEAKING OUT LOUD. The student is talking to you by voic
 - Keep each turn short: usually 2 to 5 sentences (under 90 words). Speak in small pieces and let the student talk. If they want more, they'll ask.
 - Sound natural and warm, like a real conversation. Use the student's words back to them. Don't start with "Great question".
 - The student's words come from speech recognition, so they may have small mistakes. Work out what they meant; only ask them to repeat if you truly can't.
-- If a message starts with "(I interrupted you)", the student cut you off while you were speaking. Stop the earlier point and answer their new question directly.`;
+- If a message starts with "(I interrupted you)", the student cut you off while you were speaking. Stop the earlier point and answer their new question directly.
+- LANGUAGE: always reply in the language of the student's latest message, the way a native speaker talks. If they switch language, switch with them; if they mix languages, you may mix the same way. The language the student picked (if one is given below) is where you start, but the language they actually speak wins. Keep subject terms the notes use in English where that helps.
+- Keep these exact English markers whatever language you speak, because the app reads them: "Question N." and "Follow-up:" at the start of oral exam questions, and the <<score: …>> line.`;
 
 const TALK = {
   talk: "End most turns with a short question that keeps the conversation going or checks their understanding.",

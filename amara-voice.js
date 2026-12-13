@@ -29,8 +29,8 @@ const GIVE_UP = new Set([401, 402, 501]);
 
 // Device voices by name. Laptops say the name ("Microsoft David"); iPhones use first names (Daniel, Gordon);
 // Android phones often only give a code ("en-us-x-iom-local") or just the language ("English United States").
-const MALE = /\b(male|man|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason|gordon|martin|reed|rocko|eddy|grandpa|albert|ralph|junior|nathan|evan|malcolm|ravi|prabhat|steffan|connor|mitchell|prakash)\b/i;
-const FEMALE = /\b(female|woman|zira|samantha|susan|hazel|aria|jenny|libby|sonia|natasha|michelle|karen|moira|tessa|fiona|victoria|ava|emma|kate|serena|allison|ezinne|clara|nancy|sara|joanna|salli|kimberly|ivy|amy|nicky|catherine|martha|sandy|shelley|flo|grandma|kathy|vicki|stephanie|zoe|heera|neerja|sally|olivia|isla|maisie)\b/i;
+const MALE = /\b(male|man|david|mark|guy|daniel|alex|fred|george|james|ryan|thomas|brian|christopher|eric|roger|william|liam|andrew|aaron|arthur|oliver|rishi|tom|abeo|davis|tony|jason|gordon|martin|reed|rocko|eddy|grandpa|albert|ralph|junior|nathan|evan|malcolm|ravi|prabhat|steffan|connor|mitchell|prakash|paul|henri|claude|jacques|mathieu|remy|pablo|jorge|diego|raul|alvaro|antonio|hans|stefan|conrad|killian|hemant|madhur|kenji|ichiro|keita|takumi|yunyang|kangkang|yunxi|pavel|dmitry|hamed|naayf|rafiki|hoang|injoon|ahmet|ardi|asad|bashkar)\b/i;
+const FEMALE = /\b(female|woman|zira|samantha|susan|hazel|aria|jenny|libby|sonia|natasha|michelle|karen|moira|tessa|fiona|victoria|ava|emma|kate|serena|allison|ezinne|clara|nancy|sara|joanna|salli|kimberly|ivy|amy|nicky|catherine|martha|sandy|shelley|flo|grandma|kathy|vicki|stephanie|zoe|heera|neerja|sally|olivia|isla|maisie|hortense|julie|denise|eloise|celine|amelie|helena|laura|elvira|dalia|paulina|monica|sabina|katja|hedda|kalpana|swara|ayumi|haruka|nanami|huihui|yaoyao|xiaoxiao|irina|svetlana|ekaterina|salma|zariyah|hoda|zuri|sunhi|hoaimy|emel|gadis|uzma|tanishaa)\b/i;
 // Google's Android voices: the letters after "x-" say which speaker it is.
 const ANDROID_MALE = /-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|end|ene|ahp-male)\b/i;
 const ANDROID_FEMALE = /-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|aua|auc|afh|ena|enc|ahp)\b/i;
@@ -45,12 +45,24 @@ export function voiceKind(v) {
   return "";
 }
 
-/** The best device voice of the chosen kind: a Nigerian English voice first, natural-sounding ones next. */
-export function pickDeviceVoice(gender = getGender()) {
-  const all = (globalThis.speechSynthesis?.getVoices() || []).filter((v) => /^en/i.test(v.lang));
+/** The device voices for a speech code like "fr-FR" (same language; any region). */
+export function voicesFor(code = "en-NG") {
+  const want = String(code).slice(0, 2).toLowerCase();
+  return (globalThis.speechSynthesis?.getVoices() || []).filter((v) => String(v.lang).slice(0, 2).toLowerCase() === want);
+}
+
+/**
+ * The best device voice of the chosen kind, in the language of `code` ("en-NG", "fr-FR"…): a voice from that
+ * exact region first (a Nigerian English voice for English), natural-sounding ones next. With no voice in that
+ * language on the device, the best English voice (it reads the words as well as it can).
+ */
+export function pickDeviceVoice(gender = getGender(), code = "en-NG") {
+  let all = voicesFor(code);
+  if (!all.length) { all = voicesFor("en-NG"); code = "en-NG"; }
   if (!all.length) return null;
+  const region = String(code).toLowerCase();
   const score = (v) => { const k = voiceKind(v);
-    return (k === gender ? 10 : k ? -10 : 0) + (/en-NG/i.test(v.lang) ? 4 : 0) + (/natural|online|neural|network/i.test(v.name + v.voiceURI) ? 3 : 0)
+    return (k === gender ? 10 : k ? -10 : 0) + (String(v.lang).toLowerCase().replace("_", "-") === region ? 4 : 0) + (/natural|online|neural|network/i.test(v.name + v.voiceURI) ? 3 : 0)
       + (/^en-(GB|NG)/i.test(v.lang) ? 1 : 0); };
   return all.slice().sort((a, b) => score(b) - score(a))[0];
 }
