@@ -308,6 +308,7 @@ async function renderAccount() {
   btn.hidden = !auth.enabled();
   const u = auth.user();
   btn.textContent = u ? "Sign out" : "Sign in";
+  btn.classList.toggle("acct-quiet", Boolean(u));
   btn.title = u ? `Signed in as ${u.email}` : "";
   const chip = $("quota");
   chip.hidden = true;
@@ -317,8 +318,8 @@ async function renderAccount() {
   const studyLimit = limits?.study ?? q.study_limit;
   const chatLimit = limits?.chat ?? q.chat_limit;
   const left = Math.max(0, studyLimit - q.studies);
-  chip.textContent = `📄 ${left} of ${studyLimit} study sets left today`;
-  chip.title = `Tutor questions left today: ${Math.max(0, chatLimit - q.chats)} of ${chatLimit}`;
+  chip.textContent = `${left} / ${studyLimit} sets left`;
+  chip.title = `Study sets left today: ${left} of ${studyLimit}. Tutor questions left today: ${Math.max(0, chatLimit - q.chats)} of ${chatLimit}`;
   chip.hidden = false;
 }
 auth.onChange(() => {

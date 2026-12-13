@@ -136,8 +136,8 @@ export class Hub {
   /* ---------- Home: welcome and today's goals ---------- */
   home() {
     const st = this.course();
-    const hello = el("h1", { className: "hb-hello", textContent: `${greeting()}!` });
-    this.o.userName?.().then((n) => { if (n && this.at === "home") hello.textContent = `${greeting()}, ${n.split(" ")[0]}!`; }).catch(() => {});
+    const hello = el("h1", { className: "hb-hello", textContent: `${greeting()}.` });
+    this.o.userName?.().then((n) => { if (n && this.at === "home") hello.textContent = `${greeting()}, ${n.split(" ")[0]}.`; }).catch(() => {});
     const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     const goalsBox = el("div", { className: "card hb-goals" });
     const drawGoals = (due = null) => {
@@ -191,7 +191,7 @@ export class Hub {
     }).catch(() => {});
 
     this.root.replaceChildren(
-      el("div", { className: "hb-welcome" }, hello, el("p", { textContent: `${today}. Here's what to do today.` })),
+      el("div", { className: "hb-welcome" }, hello, el("p", { textContent: `${today} · Here's your space to make today count.` })),
       cont, goalsBox, this.o.checkin || "", recent);
   }
   quick(icon, title, sub, fn) {

@@ -3,7 +3,7 @@
    Loaded only by index.html, after styles.css, so the app keeps its own look.
    ========================================================= */
 body.landing {
-  --bg: #f5f2ea;
+  --bg: #f4f0e6;
   --bg-2: #ece7db;
   --card: #fbf9f4;
   --glass: rgba(245, 242, 234, .88);
@@ -21,7 +21,7 @@ body.landing {
   --hl: #e3d3ae;          /* highlighter yellow: buttons and marked words */
   --mark: #b89a63;        /* coral: small markers */
   --band: #101c2c;        /* deep green bands */
-  --band-ink: #f5f2ea;
+  --band-ink: #f4f0e6;
   --night: #0b131f;       /* near-black band */
   --shadow-sm: none;
   --shadow: 0 1px 0 rgba(29, 28, 24, .04), 0 14px 30px -18px rgba(29, 28, 24, .25);
@@ -30,22 +30,22 @@ body.landing {
   font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="dark"] body.landing {
-  --bg: #0b131f;
-  --bg-2: #101c2c;
-  --card: #132234;
+  --bg: #0d1422;
+  --bg-2: #111b2c;
+  --card: #152439;
   --glass: rgba(11, 19, 31, .88);
-  --ink: #f5f2ea;
-  --muted: #b5b9c0;
+  --ink: #f4f0e6;
+  --muted: #aab4c2;
   --faint: #858c97;
-  --line: #1f2d40;
-  --line-2: #2a3a50;
-  --accent: #c9ad78;
-  --accent-2: #c9ad78;
-  --accent-3: #c9ad78;
+  --line: #26354a;
+  --line-2: #35445a;
+  --accent: #c5a66a;
+  --accent-2: #c5a66a;
+  --accent-3: #c5a66a;
   --accent-soft: #1b2c33;
   --accent-ink: #d8c194;
-  --grad: #c9ad78;
-  --band: #132234;
+  --grad: #c5a66a;
+  --band: #152439;
   --night: #070d16;
   --shadow: 0 14px 30px -18px rgba(0, 0, 0, .7);
   --shadow-lg: 0 30px 60px -30px rgba(0, 0, 0, .8);
@@ -252,8 +252,8 @@ body.landing::before { content: ""; position: fixed; inset: 0; z-index: -1; poin
 [data-theme="dark"] body.landing::before { opacity: .35; filter: invert(1); }
 
 /* A pen stroke under the hero's second line, slightly uneven like a real one */
-body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c60-7 130-10 200-8s120 6 192 1M30 20c80-5 190-6 300-2' fill='none' stroke='%23b89a63' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; padding-bottom: .1em; }
-[data-theme="dark"] body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c60-7 130-10 200-8s120 6 192 1M30 20c80-5 190-6 300-2' fill='none' stroke='%23c9ad78' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; }
+body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c70-6 140-8 210-6s116 5 182 1' fill='none' stroke='%23b89a63' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; padding-bottom: .1em; }
+[data-theme="dark"] body.landing .hero3 h1 .serif { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15c70-6 140-8 210-6s116 5 182 1' fill='none' stroke='%23c5a66a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .28em no-repeat; }
 
 /* Margin notes, as if written in pen */
 body.landing .hand { font-family: var(--hand); font-weight: 600; color: var(--mark); letter-spacing: 0; text-transform: none; line-height: 1.1; }
@@ -263,13 +263,19 @@ body.landing .hand-inline { display: inline-block; margin-left: 10px; font-size:
 @media (max-width: 640px) { body.landing .hand-inline { display: block; margin: 6px 0 0; } }
 body.landing .maker-sign { font-family: var(--hand) !important; font-style: normal !important; font-weight: 600; font-size: 2.6rem !important; transform: rotate(-3deg); transform-origin: left; display: inline-block; }
 
-/* Not every card the same: staggered, with a mix of corner shapes */
-@media (min-width: 961px) {
-  body.landing .ways .tool:nth-child(even) { margin-top: 28px; }
-}
-body.landing .ways .tool:nth-child(1) { border-radius: 22px 6px 22px 22px; }
-body.landing .ways .tool:nth-child(2) { border-radius: 6px 22px 22px 22px; }
-body.landing .ways .tool:nth-child(3) { border-radius: 22px 22px 6px 22px; }
-body.landing .ways .tool:nth-child(4) { border-radius: 22px 22px 22px 6px; background: var(--band); color: var(--band-ink); border-color: var(--band); }
-body.landing .ways .tool:nth-child(4) p, body.landing .ways .tool:nth-child(4) .tool-tag { color: color-mix(in srgb, var(--band-ink) 75%, transparent); }
-[data-theme="dark"] body.landing .ways .tool:nth-child(4) { background: var(--bg-2); border-color: var(--mark); }
+/* Four cards as one family: aligned, equal height, numbered */
+body.landing .ways { gap: 16px; align-items: stretch; }
+body.landing .ways .tool { border-radius: 16px; padding: 24px; }
+body.landing .ways .tool h3 { font-size: 1.22rem; line-height: 1.25; }
+body.landing .ways .tool p { font-size: .95rem; line-height: 1.6; }
+body.landing .ways .tool-go { margin-top: auto; padding-top: 14px; }
+body.landing .tool-tag i { font-style: normal; margin-right: 10px; color: var(--faint); }
+
+/* Hero: calmer proportions and spacing */
+body.landing .hero3 h1 { font-size: clamp(2.8rem, 6.2vw, 5rem); line-height: 1.02; margin: 16px 0 22px; }
+body.landing .hero3 .lead { font-size: 1.15rem; line-height: 1.6; max-width: 31em; margin-bottom: 30px; }
+body.landing .hero-eyebrow { margin-top: clamp(28px, 6vw, 64px); }
+
+/* Small gold text needs a deeper gold on ivory to stay readable */
+body.landing .kicker, body.landing .hand { color: #7a5f30; }
+[data-theme="dark"] body.landing .kicker, [data-theme="dark"] body.landing .hand { color: var(--mark); }

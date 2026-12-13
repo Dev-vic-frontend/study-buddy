@@ -2,7 +2,7 @@
    Study Buddy design system
    ========================================================= */
 :root {
-  --bg: #f5f2ea;
+  --bg: #f4f0e6;
   --bg-2: #ece7db;
   --card: #fbf9f4;
   --glass: rgba(251, 249, 244, .82);
@@ -31,18 +31,18 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #0b131f;
-  --bg-2: #101c2c;
-  --card: #132234;
-  --glass: rgba(19, 34, 52, .78);
-  --ink: #f5f2ea;
-  --muted: #b5b9c0;
+  --bg: #0d1422;
+  --bg-2: #111b2c;
+  --card: #152439;
+  --glass: rgba(13, 20, 34, .82);
+  --ink: #f4f0e6;
+  --muted: #aab4c2;
   --faint: #858c97;
-  --line: #1f2d40;
-  --line-2: #2a3a50;
+  --line: #26354a;
+  --line-2: #35445a;
   --accent: #4f7a6c;
   --accent-2: #6f9486;
-  --accent-3: #c9ad78;
+  --accent-3: #c5a66a;
   --accent-soft: #1b2c33;
   --accent-ink: #a9c9bc;
   --good: #34d399;
@@ -2787,7 +2787,7 @@ span.rm-badge.ok { cursor: default; }
    one solid button colour, gentle motion and clear focus rings.
    ========================================================= */
 :root { --shadow-sm: 0 1px 2px rgba(16, 28, 44, .05); --shadow: 0 1px 2px rgba(16, 28, 44, .04), 0 10px 28px -14px rgba(16, 28, 44, .16); --shadow-lg: 0 24px 56px -28px rgba(16, 28, 44, .28); --gold: #b89a63; }
-[data-theme="dark"] { --gold: #c9ad78; }
+[data-theme="dark"] { --gold: #c5a66a; }
 .aurora i { display: none; }
 .aurora::after { opacity: .25; }
 .btn { background: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(16, 28, 44, .12); border-radius: 12px; font-weight: 600; letter-spacing: .005em; }
@@ -2797,3 +2797,90 @@ span.rm-badge.ok { cursor: default; }
 ::selection { background: color-mix(in srgb, var(--gold) 40%, transparent); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 .doc-ico { color: #fff; box-shadow: none; }
+
+/* =========================================================
+   Art direction pass: dashboard and study page
+   ========================================================= */
+/* Top bar: quiet utilities */
+.quota-chip { font-size: .78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.install-btn { background: transparent; }
+#account-btn.acct-quiet { background: transparent; border-color: transparent; color: var(--muted); font-weight: 600; }
+#account-btn.acct-quiet:hover { color: var(--ink); border-color: var(--line-2); }
+
+/* Side menu: grouped, full height, its own quiet scroll */
+@media (min-width: 1000px) {
+  .side-nav { width: 220px; top: 92px; bottom: 16px; max-height: none; align-content: start; gap: 2px; padding: 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .side-nav::-webkit-scrollbar { width: 6px; } .side-nav::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 6px; }
+  .side-nav button { min-height: 42px; padding: 8px 12px; font-size: .9rem; font-weight: 600; border-radius: 12px; }
+  .side-nav button:nth-child(n) { margin-top: 0; }
+  .side-nav button[aria-current="page"] { background: var(--accent); box-shadow: none; }
+  .sn-label { display: block; margin: 14px 12px 4px; font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .app-main { margin-left: calc(max(12px, (100vw - 1400px) / 2) + 244px); }
+}
+.sn-label { display: none; }
+@media (min-width: 1000px) { .side-nav .sn-label { display: block; } }
+
+/* Welcome: a serif greeting with one quiet line under it */
+.hb-hello { font-family: var(--serif); font-weight: 400; font-size: clamp(1.8rem, 3.4vw, 2.15rem); letter-spacing: -.01em; }
+.hb-welcome p { font-size: .9rem; }
+
+/* Continue studying: the main card, one filled action, two outlined */
+.hb-continue { padding: 26px; border-radius: 16px; }
+.hb-continue h2 { font-family: var(--serif); font-weight: 400; font-size: 1.55rem !important; }
+.hb-quick { gap: 12px; }
+.hb-q { min-height: 48px; padding: 14px 10px; border-radius: 12px; background: transparent; border: 1px solid var(--line-2); box-shadow: none; }
+.hb-q:hover { transform: none; border-color: var(--accent); box-shadow: none; }
+.hb-q:first-child { background: var(--accent); border-color: var(--accent); }
+.hb-q-ico { font-size: 1.3rem; }
+
+/* Today's goals: one panel, rows divided by thin lines instead of boxes */
+.hb-goals { padding: 22px 24px; border-radius: 16px; }
+.hb-goals-head h2 { font-size: 1.2rem; }
+.hb-goal-list { gap: 0; }
+.hb-goal-list li + li .hb-goal { border-top: 1px solid var(--line); }
+.hb-goal { border: 0; border-radius: 0; background: transparent; padding: 12px 2px; }
+.hb-goal:hover { background: transparent; }
+.hb-goal:hover b { color: var(--accent-ink); }
+.hb-g-txt b { font-size: .92rem; font-weight: 600; }
+.hb-g-txt small { font-size: .8rem; }
+
+/* Mood check-in: compact, same family as the other cards */
+.checkin { padding: 16px 20px; border-radius: 16px; background: var(--card) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+.checkin h2 { font-family: var(--serif) !important; font-weight: 400 !important; font-size: 1.25rem !important; }
+.ci-kicker { color: var(--muted) !important; }
+.ci-mood { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; padding: 7px 14px !important; }
+.ci-mood:hover { border-color: var(--accent) !important; }
+
+/* Other courses: compact, two across */
+.hb-recent .hb-tile { padding: 12px 14px; border-radius: 14px; border-width: 1px; }
+@media (min-width: 700px) { .hb-recent { grid-template-columns: 1fr 1fr; } .hb-recent .hb-row-head { grid-column: 1 / -1; } }
+
+/* Mentor: a smaller, framed portrait */
+@media (min-width: 561px) { .bd-btn { width: 60px; height: 64px; } }
+
+/* Study page header: compact, title first, details as one quiet line */
+.doc-head { padding: 18px 22px; border-radius: 16px; box-shadow: none; }
+.doc-ico { width: 46px; height: 46px; border-radius: 12px; font-size: 22px; }
+.doc-head h1 { font-size: clamp(1.2rem, 2.2vw, 1.4rem); letter-spacing: -.015em; }
+.doc-head .meta { gap: 0 14px; }
+.doc-head .meta > * { background: none !important; border: 0 !important; padding: 0 !important; font-size: .8rem; color: var(--muted); }
+
+/* Tabs: one segmented control */
+.tabs { padding: 4px; border-radius: 14px; box-shadow: none; }
+.tab { min-height: 42px; padding: 9px 14px; border-radius: 11px; font-weight: 600; font-size: .92rem; transition: background .2s, color .2s; }
+.tab[aria-selected="true"] { background: var(--accent); box-shadow: none; }
+
+/* Summary controls: a labelled format switch, one main action */
+.sum-label { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-right: -4px; }
+.sum-mode button { font-weight: 600; }
+.sum-actions .sum-main { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sum-actions .sum-second { background: transparent; color: var(--ink); border: 1px solid var(--line-2); }
+.sum-actions .btn { min-height: 42px; border-radius: 11px; }
+.sum-hint { font-size: .8rem; }
+
+/* The summary reads like a well set book page */
+#p-summary .card { box-shadow: none; border-radius: 16px; }
+.overview, .ch-body { max-width: 72ch; }
+.overview { font-size: 1.06rem; line-height: 1.75; }
+.ch-body { font-size: 1.02rem; line-height: 1.75; }
+.chapter > summary { font-weight: 600; }

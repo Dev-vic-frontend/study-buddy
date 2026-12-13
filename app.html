@@ -31,17 +31,14 @@
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <script src="/icons.js"></script>
-<script src="/today.js" defer></script>
 <script src="pwa.js" defer></script>
 </head>
 <body class="app-page">
-<div class="datebar" data-datebar></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top">
   <div class="wrap top-inner">
     <a class="brand" href="index.html" aria-label="Study Buddy home"><img class="logo" src="favicon.svg" alt="" width="34" height="34"><span class="brand-word"> Study Buddy</span></a>
     <nav class="nav" aria-label="Main">
-      <a class="link hide-sm" href="index.html#how">How it works</a>
       <span class="quota-chip hide-sm" id="quota" hidden></span>
       <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
@@ -55,11 +52,13 @@
 <!-- computers: the nine sections down the side -->
 <nav class="side-nav" id="side-nav" aria-label="Sections">
   <button type="button" data-go="home"><span class="sn-i" aria-hidden="true">🏠</span>Home</button>
+  <span class="sn-label" aria-hidden="true">Study</span>
   <button type="button" data-go="tutor"><span class="sn-i" aria-hidden="true">💬</span>My Tutor</button>
   <button type="button" data-go="courses"><span class="sn-i" aria-hidden="true">📚</span>My Courses</button>
   <button type="button" data-go="learn"><span class="sn-i" aria-hidden="true">📖</span>Learn</button>
   <button type="button" data-go="practice"><span class="sn-i" aria-hidden="true">✅</span>Practice</button>
   <button type="button" data-go="together"><span class="sn-i" aria-hidden="true">👥</span>Study Together<i class="sn-dot" id="chat-new" title="New messages in your class chat" hidden></i></button>
+  <span class="sn-label" aria-hidden="true">Your activity</span>
   <button type="button" data-go="progress"><span class="sn-i" aria-hidden="true">📊</span>My Progress</button>
   <button type="button" data-go="achieve"><span class="sn-i" aria-hidden="true">🏆</span>Achievements</button>
   <button type="button" data-go="planner"><span class="sn-i" aria-hidden="true">📅</span>My Planner</button>
@@ -223,14 +222,15 @@
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
       <div class="sum-top">
+        <span class="sum-label" aria-hidden="true">Summary format</span>
         <div class="sum-mode" id="sum-mode" role="radiogroup" aria-label="Summary length">
-          <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1">📄 1-page sheet</button>
-          <button type="button" role="radio" data-mode="normal" aria-checked="true">📘 Normal</button>
+          <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1">📄 One-page</button>
+          <button type="button" role="radio" data-mode="normal" aria-checked="true">📘 Standard</button>
           <button type="button" role="radio" data-mode="detailed" aria-checked="false" tabindex="-1">📚 Detailed</button>
           <button type="button" role="radio" data-mode="local" aria-checked="false" tabindex="-1">🌍 My language</button>
         </div>
-        <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-primary btn-sm" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
-        <p class="sum-hint">💡 Don't understand something? Highlight it and tap <b>Explain this</b>.</p>
+        <div class="sum-actions"><button class="btn btn-sm read-btn sum-main" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-ghost btn-sm sum-second" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
+        <p class="sum-hint"><b>Tip:</b> highlight anything you don't understand and tap <b>Explain this</b>.</p>
       </div>
       <div class="sum-alt" id="sum-alt" hidden></div>
       <div class="sum-normal" id="sum-normal">
