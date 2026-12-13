@@ -1912,3 +1912,33 @@ test("source pages read as paragraphs, not PDF line breaks", async () => {
     "The Calvin cycle takes place in the stroma and does not need light directly.\n4. What plants do\nGlucose is used for energy.");
   assert.equal(reflow("One.\n\n\nTwo."), "One.\n\nTwo.");
 });
+
+test("interface language: English until a checked translation exists", async () => {
+  const { t, useDictionary, uiLang, UI_LANGS } = await import("../i18n.js");
+  assert.equal(uiLang(), "english");
+  assert.deepEqual(Object.keys(UI_LANGS), ["english"]); // a language is listed only once a native speaker has checked it
+  assert.equal(t("quiz.start", "Start quiz"), "Start quiz");
+  assert.equal(t("due", "{n} cards due", { n: 12 }), "12 cards due");
+  useDictionary({ "quiz.start": "Commencer le quiz", due: "{n} cartes à revoir" });
+  assert.equal(t("quiz.start", "Start quiz"), "Commencer le quiz");
+  assert.equal(t("due", "{n} cards due", { n: 3 }), "3 cartes à revoir");
+  assert.equal(t("missing", "Still English"), "Still English");
+  useDictionary({});
+});
+
+test("home page figures match the app's own data", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const { EXAMS, REGIONS } = await import("../prep.js");
+  const { LANGS } = await import("../langpicker.js");
+  const world = JSON.parse(readFileSync(new URL("../data/universities.json", import.meta.url), "utf8")).countries;
+  const ng = JSON.parse(readFileSync(new URL("../data/ccmas.json", import.meta.url), "utf8")).universities.length;
+  const others = Object.entries(world).filter(([k, v]) => k !== "other" && k !== "ng" && (v.universities || []).length);
+  const unis = others.reduce((a, [, v]) => a + v.universities.length, ng);
+  const figure = (label) => Number(html.match(new RegExp(`<b>(\\d+)</b><span[^>]*>${label}`))?.[1]);
+  assert.equal(figure("exams to practise for"), Object.keys(EXAMS).length);
+  assert.match(html, new RegExp(`in ${Object.keys(REGIONS).length} regions`));
+  assert.equal(figure("languages"), LANGS.length);
+  assert.equal(figure("universities"), unis);
+  assert.match(html, new RegExp(`in ${others.length + 1} countries`));
+});

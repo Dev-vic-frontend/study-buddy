@@ -33,6 +33,7 @@
 <script src="/icons.js"></script>
 <script src="pwa.js" defer></script>
 <script src="reel.js" defer></script>
+<script type="module" src="i18n.js"></script>
 </head>
 <body class="landing">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -41,8 +42,8 @@
   <div class="wrap top-inner">
     <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
     <nav class="nav" aria-label="Main">
-      <a class="link hide-sm" href="#ways">Features</a>
-      <a class="link hide-sm" href="#how">How it works</a>
+      <a class="link hide-sm" href="#ways" data-i18n="nav.features">Features</a>
+      <a class="link hide-sm" href="#how" data-i18n="nav.how">How it works</a>
       <a class="link hide-sm" href="#lecturers">For lecturers</a>
       <a class="link hide-sm" href="#maker">About</a>
       <a class="link hide-sm" href="#faq">FAQ</a>
@@ -60,7 +61,7 @@
     <div class="hero-copy">
       <span class="kicker hero-eyebrow reveal">A study companion made with students in mind</span>
       <h1 class="reveal">Studying shouldn't feel like <em class="serif">starting all over again.</em></h1>
-      <p class="lead reveal">Turn your lecture notes into simple explanations, flashcards and practice questions. Study at your own pace, and understand what you're reading before exam day.</p>
+      <p class="lead reveal" data-i18n="hero.lead">Turn your notes into clear summaries, flashcards and exam practice, and ask your tutor anything in the language you think in.</p>
       <p class="hand hand-hero reveal" aria-hidden="true">start here, it takes about a minute <svg viewBox="0 0 60 40" width="46" height="30"><path d="M4 6c14 2 30 8 40 24M44 30l-9-2M44 30l1-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
       <div class="hero-actions reveal">
         <a class="btn btn-lg" href="app.html">Upload a PDF <span aria-hidden="true">→</span></a>
@@ -86,14 +87,19 @@
     </div>
   </section>
 
-  <!-- FEATURE REEL: plays like a video, one feature after another (reel.js) -->
-  <section class="section wrap band" id="tour">
-    <div class="center-head">
-      <span class="kicker">See it in action</span>
-      <h2>Here's everything it does.</h2>
-      <p class="sub" style="margin:14px auto 30px">Sit back and watch, or tap ‹ › to move at your own pace.</p>
-    </div>
-    <div class="reel reveal" id="reel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Every feature of Study Buddy"></div>
+  <dialog class="ft-zoom" id="ft-zoom" aria-label="Screenshot">
+    <form method="dialog"><button class="btn btn-ghost btn-sm ft-close" aria-label="Close">✕</button></form>
+    <img alt="">
+  </dialog>
+
+  <!-- REACH: real counts from the app's own data -->
+  <section class="wrap reach" aria-label="Where Study Buddy works">
+    <ul class="reach-list">
+      <li><b>29</b><span data-i18n="reach.exams">exams to practise for</span><small data-i18n="reach.exams.line">in 10 regions, from JAMB and KCSE to A Levels and the SAT</small></li>
+      <li><b>26</b><span data-i18n="reach.langs">languages</span><small data-i18n="reach.langs.line">for the AI tutor and note explanations</small></li>
+      <li><b>328</b><span data-i18n="reach.unis">universities</span><small data-i18n="reach.unis.line">in 23 countries in the CGPA calculator</small></li>
+    </ul>
+    <p class="reach-note" data-i18n="reach.note">The app's menus and buttons are in English for now.</p>
   </section>
 
   <!-- TRY IT LIVE -->
@@ -126,24 +132,40 @@
     </div>
   </section>
 
-  <!-- WAYS: everything grouped into four, so a first visit isn't a wall of features -->
-  <section class="section wrap" id="ways">
-    <span class="kicker">What it does</span>
-    <h2>Four ways it helps. <span class="hand hand-inline" aria-hidden="true">start with what you need today</span></h2>
-    <p class="sub">There's a lot inside, but you don't need all of it on day one. Start with whatever you need this week.</p>
-    <div class="tools4 ways">
-      <a class="tool reveal" href="app.html"><span class="tool-tag"><i>01</i>Learn</span><h3>When the lecture went too fast</h3><p>Turn your lecture notes into simple explanations, organised summaries and a tutor you can ask questions at any time.</p><span class="tool-go">Start learning →</span></a>
-      <a class="tool reveal" href="app.html#sample"><span class="tool-tag"><i>02</i>Practise</span><h3>When you think you know it</h3><p>Test yourself with flashcards and quizzes that help you remember what you've studied and show where you need more practice.</p><span class="tool-go">Try a quiz →</span></a>
-      <a class="tool reveal" href="app.html#cgpa"><span class="tool-tag"><i>03</i>Prepare</span><h3>When exam day gets closer</h3><p>Organise your revision with study plans, timed mock exams and tools to keep track of your academic progress.</p><span class="tool-go">Plan my revision →</span></a>
-      <a class="tool reveal" href="app.html#lecturer"><span class="tool-tag"><i>04</i>Teach</span><h3>When you're the one teaching</h3><p>Turn rough notes into clear lecture materials, exam papers and marking schemes.</p><span class="tool-go">For lecturers →</span></a>
+  <!-- FEATURE REEL: plays like a video, one feature after another (reel.js) -->
+  <section class="section wrap band" id="tour">
+    <div class="center-head">
+      <span class="kicker">See it in action</span>
+      <h2>Here's everything it does.</h2>
+      <p class="sub" style="margin:14px auto 30px">Sit back and watch, or tap ‹ › to move at your own pace.</p>
     </div>
-    <p class="ways-together">Studying with friends? Class chat, study rooms and live quiz battles are in <b>Study Together</b> inside the app.</p>
+    <div class="reel reveal" id="reel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Every feature of Study Buddy"></div>
+  </section>
+
+  <!-- JOURNEY: the same four steps as the dashboard, joined by a gold line -->
+  <section class="section wrap" id="ways">
+    <span class="kicker">How it helps</span>
+    <h2>Understand, practise, remember, grow. <span class="hand hand-inline" aria-hidden="true">the same four steps you'll see in the app</span></h2>
+    <p class="sub" data-i18n="journey.sub">Every course you add follows the same journey. Start wherever you are this week.</p>
+    <ol class="tools4 ways ways-jr">
+      <li><a class="tool reveal" href="app.html"><span class="tool-tag"><i>01</i>Understand</span><h3 data-i18n="journey.understand.title">Make sense of your notes</h3><p data-i18n="journey.understand.line">Clear summaries, topic maps and explanations, made from the notes you upload.</p><span class="tool-go" data-i18n="journey.understand.go">Start learning →</span></a></li>
+      <li><a class="tool reveal" href="app.html#sample"><span class="tool-tag"><i>02</i>Practise</span><h3 data-i18n="journey.practise.title">Test what you've learned</h3><p data-i18n="journey.practise.line">Quizzes, timed mock exams and exam-style questions that explain every mistake.</p><span class="tool-go" data-i18n="journey.practise.go">Try a quiz →</span></a></li>
+      <li><a class="tool reveal" href="app.html#sample"><span class="tool-tag"><i>03</i>Remember</span><h3 data-i18n="journey.remember.title">Keep it for exam day</h3><p data-i18n="journey.remember.line">Flashcards that come back just before you'd forget them, plus a one-page revision sheet.</p><span class="tool-go" data-i18n="journey.remember.go">Try the flashcards →</span></a></li>
+      <li><a class="tool reveal" href="app.html"><span class="tool-tag"><i>04</i>Grow</span><h3 data-i18n="journey.grow.title">See yourself improve</h3><p data-i18n="journey.grow.line">Track your scores, plan your revision and work out the grades you need.</p><span class="tool-go" data-i18n="journey.grow.go">Plan my revision →</span></a></li>
+    </ol>
+    <p class="ways-together">Studying with friends? Class chat, study rooms and live quiz battles are in <b>Study Together</b> inside the app. Teaching a class? <a href="#lecturers">See the lecturer tools</a>.</p>
   </section>
 
   <!-- FEATURES: real screenshots, for students and for lecturers -->
   <section class="section wrap" id="features">
-    <span class="kicker">Features</span>
-    <h2>What you get from one PDF</h2>
+    <span id="how" class="anchor" aria-hidden="true"></span>
+    <span class="kicker">From one PDF</span>
+    <h2>One PDF in. A full study set out.</h2>
+    <div class="steps2 steps-in">
+      <div class="step2 reveal"><span class="num">01</span><h3>Upload your PDF</h3><p>Notes, slides saved as PDF, or a book chapter. The text is read right in your browser.</p></div>
+      <div class="step2 reveal"><span class="num">02</span><h3>AI builds your study set</h3><p>The AI reads it and writes your summary, flashcards, quiz and a practice exam.</p></div>
+      <div class="step2 reveal"><span class="num">03</span><h3>Study your way</h3><p>Flip cards, take exams, follow your plan and ask questions until it clicks. Your sets are saved to your account.</p></div>
+    </div>
     <p class="sub">No random internet answers. Everything is made from the notes, slides or past papers you upload. These are real screenshots of the app.</p>
     <div class="ft-switch" role="tablist" aria-label="Who the features are for">
       <button type="button" role="tab" id="ft-t-students" aria-controls="ft-students" aria-selected="true">For students</button>
@@ -195,22 +217,6 @@
     </div>
   </section>
 
-  <dialog class="ft-zoom" id="ft-zoom" aria-label="Screenshot">
-    <form method="dialog"><button class="btn btn-ghost btn-sm ft-close" aria-label="Close">✕</button></form>
-    <img alt="">
-  </dialog>
-
-  <!-- HOW -->
-  <section class="section wrap" id="how">
-    <span class="kicker">How it works</span>
-    <h2>Three steps. That's it.</h2>
-    <div class="steps2">
-      <div class="step2 reveal"><span class="num">01</span><h3>Upload your PDF</h3><p>Notes, slides saved as PDF, or a book chapter. The text is read right in your browser.</p></div>
-      <div class="step2 reveal"><span class="num">02</span><h3>AI builds your study set</h3><p>The AI reads it and writes your summary, flashcards, quiz and a practice exam.</p></div>
-      <div class="step2 reveal"><span class="num">03</span><h3>Study your way</h3><p>Flip cards, take exams, follow your plan and ask questions until it clicks. Your sets are saved to your account.</p></div>
-    </div>
-  </section>
-
   <!-- FOR LECTURERS -->
   <section class="section wrap" id="meet-buddy">
     <div class="mb-grid">
@@ -251,27 +257,6 @@
         <li>Exam questions with a full marking scheme</li>
         <li>A list of anything you should double-check</li>
       </ul>
-    </div>
-  </section>
-
-  <!-- INSTALL -->
-  <section class="section wrap" id="install">
-    <div class="install-band reveal">
-      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
-      <div>
-        <span class="kicker">On your phone</span>
-        <h2>Low on data? Install it.</h2>
-        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
-        <div class="install-cta">
-          <button class="btn btn-lg" type="button" data-install hidden>Install Study Buddy</button>
-          <p class="install-installed" data-installed hidden>✅ Study Buddy is installed on this device.</p>
-        </div>
-        <ul class="install-how">
-          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
-          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
-          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
-        </ul>
-      </div>
     </div>
   </section>
 
@@ -416,6 +401,27 @@
       <details><summary>Can it work out my CGPA?</summary><p>Yes. Open <b>My Planner</b> in the app, pick your university, course and level, and your courses fill in (check them against your course form). Then pick grades to see your GPA, CGPA and the grades you need. It works on the 5-point and 4-point scales and stays on your device.</p></details>
       <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. <b>Study Together</b> has a chat room for each course at your school, study rooms with a shared timer, and live quiz battles. Your email is never shown, and you can report or block anyone.</p></details>
       <details><summary>Can I trust the answers?</summary><p>Answers come from your own notes, but AI can still get things wrong. Double-check important facts with your lecturer or textbook.</p></details>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="section wrap" id="install">
+    <div class="install-band reveal">
+      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
+      <div>
+        <span class="kicker">On your phone</span>
+        <h2>Low on data? Install it.</h2>
+        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
+        <div class="install-cta">
+          <button class="btn btn-lg" type="button" data-install hidden>Install Study Buddy</button>
+          <p class="install-installed" data-installed hidden>✅ Study Buddy is installed on this device.</p>
+        </div>
+        <ul class="install-how">
+          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
+        </ul>
+      </div>
     </div>
   </section>
 

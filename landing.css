@@ -289,3 +289,37 @@ body.landing .step2 .num { color: #7a5f30; }
 [data-theme="dark"] body.landing #tc-yes { color: #7fe0b5; }
 [data-theme="dark"] .g-btn { color: #aab4c2; }
 footer a { display: inline-flex; align-items: center; min-height: 32px; }
+
+/* ---------- reach strip: real counts, right under the hero ---------- */
+body.landing .reach { margin-top: 8px; margin-bottom: 8px; }
+body.landing .reach-list { list-style: none; margin: 0; padding: 18px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+body.landing .reach-list li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; padding: 4px 22px; }
+body.landing .reach-list li + li { border-left: 1px solid var(--line); }
+body.landing .reach-list b { grid-row: span 2; min-width: 2.2ch; font-family: var(--serif); font-weight: 400; font-size: 2.3rem; line-height: 1; color: var(--ink); }
+body.landing .reach-list span { font-weight: 600; font-size: .95rem; }
+body.landing .reach-list small { color: var(--muted); font-size: .84rem; line-height: 1.4; }
+body.landing .reach-note { margin: 10px 0 0; text-align: center; color: var(--faint); font-size: .82rem; }
+@media (max-width: 760px) {
+  body.landing .reach-list { grid-template-columns: minmax(0, 1fr); padding: 6px 0; }
+  body.landing .reach-list li { padding: 12px 4px; }
+  body.landing .reach-list li + li { border-left: 0; border-top: 1px solid var(--line); }
+  body.landing .reach-list b { font-size: 2rem; }
+}
+
+/* ---------- the journey: the dashboard's four steps, joined by a fine gold line ---------- */
+body.landing .ways-jr { list-style: none; padding: 0; position: relative; }
+body.landing .ways-jr > li { display: flex; position: relative; }
+body.landing .ways-jr > li > .tool { flex: 1; }
+body.landing .ways-jr .tool-tag { display: flex; align-items: center; }
+body.landing .ways-jr .tool-tag i { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%;
+  border: 1.5px solid var(--mark); color: var(--ink); font-size: .74rem; font-weight: 700; letter-spacing: 0; background: var(--card); }
+@media (min-width: 961px) {
+  /* a fine gold line joins each card to the next, level with the step numbers */
+  body.landing .ways-jr > li + li::before { content: ""; position: absolute; left: -17px; width: 16px; top: 38px; height: 1px; background: var(--mark); }
+}
+body.landing .ways-together a { color: var(--ink); font-weight: 600; }
+
+/* ---------- from one PDF: the three steps lead into the screenshots ---------- */
+body.landing .steps-in { margin: 28px 0 34px; }
+body.landing .anchor { display: block; position: relative; top: -90px; visibility: hidden; }
