@@ -1137,7 +1137,7 @@ test("predicted grades: from practice exams to a predicted GPA", async () => {
   assert.deepEqual([sem.units, sem.points, sem.gpa, sem.used], [9, 29, 3.22, 3]);
 });
 
-test("local languages: explain in Pidgin, Yoruba, Igbo or Hausa", async () => {
+test("languages: explain in Nigerian, African and world languages", async () => {
   const { POST } = await import("../api/explain.js");
   const { cleanLocal, languageRule, LANGUAGES } = await import("../api/_summary.js");
   const text = "Photosynthesis is how plants make food from light. ".repeat(20);
@@ -1146,10 +1146,16 @@ test("local languages: explain in Pidgin, Yoruba, Igbo or Hausa", async () => {
   const d = await res.json();
   assert.ok(d.local.sections.length >= 1 && d.demo);
   assert.equal((await POST(post({ mode: "local", title: "Bio", text }))).status, 400); // must pick a language
-  assert.equal((await POST(post({ mode: "local", language: "french", title: "Bio", text }))).status, 400);
+  assert.equal((await POST(post({ mode: "local", language: "french", title: "Bio", text }))).status, 200);
+  assert.equal((await POST(post({ mode: "local", language: "elvish", title: "Bio", text }))).status, 400);
   res = await POST(post({ mode: "explain", language: "yoruba", title: "Bio", text, passage: "plants make food" }));
   assert.equal(res.status, 200);
-  assert.equal(Object.keys(LANGUAGES).join(), "pidgin,yoruba,igbo,hausa");
+  assert.deepEqual(Object.keys(LANGUAGES).slice(0, 4), ["pidgin", "yoruba", "igbo", "hausa"]);
+  assert.match(languageRule("french"), /friendly tutor/);
+  assert.match(languageRule("yoruba"), /Nigerian student/);
+  // the picker in the browser offers exactly the languages the server knows (plus English)
+  const lp = await import("../langpicker.js");
+  assert.deepEqual(lp.LANGS.map(([k]) => k).filter((k) => k !== "english").sort(), Object.keys(LANGUAGES).sort());
   assert.match(languageRule("hausa"), /Hausa/);
   assert.match(languageRule("pidgin"), /Keep technical terms/);
   assert.equal(languageRule("english"), "");

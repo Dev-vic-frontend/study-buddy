@@ -22,6 +22,12 @@
     "🃏": "cards", "🖼": "image", "🌙": "moon", "😴": "moon", "📨": "mail", "📧": "mail", "🔎": "search",
     "💰": "wallet", "💸": "wallet", "🔧": "wrench", "🎁": "gift", "🧩": "puzzle", "☁": "cloud",
     "⌨": "keyboard", "⬜": "square", "⬇": "download", "ℹ": "info", "🆕": "sparkles",
+    "⏳": "hourglass", "⌛": "hourglass", "📈": "trend", "🗺": "map", "🤫": "volume-x", "❓": "help", "🎙": "mic",
+    "🗓": "calendar", "🎞": "video", "🩹": "bandage", "🗂": "folder", "💯": "star", "🏅": "medal gold", "😉": "smile",
+    "✋": "hand", "❤": "heart", "🩸": "droplet", "💧": "droplet", "🦠": "microscope", "🔬": "microscope", "🫁": "heart",
+    "🧬": "dna", "☀": "sun", "🔄": "refresh", "⚗": "flask", "🧲": "magnet", "➗": "calculator", "⚖": "scale",
+    "🏛": "landmark", "💻": "laptop", "🍎": "leaf", "🪜": "trend", "📗": "book", "📙": "book", "📕": "book",
+    "📒": "notepad", "📓": "notepad", "📔": "notepad",
     "😏": "", "😩": "", "👇": "", "👉": "", "💪": "",
   };
   const keys = Object.keys(MAP).sort((a, b) => b.length - a.length)

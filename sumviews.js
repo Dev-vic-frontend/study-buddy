@@ -2,8 +2,10 @@
 //  - 📄 1-page sheet: only what matters most, for the night before the exam (made by the AI once, then kept).
 //  - 📘 Normal: the study set's own summary (app.js draws it).
 //  - 📚 Detailed: a deeper explanation of every chapter, with real-life examples, common mistakes and exam tips.
-//  - 🌍 My language: the notes explained in Pidgin, Yoruba, Igbo or Hausa (one per language, kept).
+//  - 🌍 My language: the notes explained in the student's own language (Nigerian, African and world languages; one per language, kept).
 //  - Highlight any part of the summary and tap "Explain this" to get just that part in simpler words, in any of those languages too.
+
+import { LANGS, LANG_NAME, isLang, languagePicker, likelyLang } from "./langpicker.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -23,23 +25,10 @@ const PDF_CSS = `.sheet-head h2{display:none}.sheet-head small{display:none}.she
 .sheet-defs dl>div{margin-bottom:3px}.dv-box{border:1px solid #ddd;border-radius:8px;padding:6px 10px;margin:8px 0;break-inside:avoid}.dv-tag{font-weight:700}
 .dv>h2{display:none}details>summary{list-style:none;font-weight:700;font-size:13pt;margin-top:14px}.ch-num:after{content:". "}`;
 
-/** Languages for "My language" and "Explain this" (same keys as api/_summary.js). */
-export const LANGS = [["english", "English"], ["pidgin", "Pidgin"], ["yoruba", "Yorùbá"], ["igbo", "Igbo"], ["hausa", "Hausa"]];
-const LANG_NAME = Object.fromEntries(LANGS);
-export const getLang = (fallback = "pidgin") => { const l = localStorage.getItem("sb-lang"); return LANG_NAME[l] ? l : fallback; };
+/** Languages for "My language" and "Explain this" (same keys as api/_summary.js; the list is in langpicker.js). */
+export { LANGS };
+export const getLang = (fallback = likelyLang()) => { const l = localStorage.getItem("sb-lang"); return isLang(l) ? l : fallback; };
 export const setLang = (l) => localStorage.setItem("sb-lang", l);
-
-/** A row of language buttons. */
-function langChips(current, onPick, { english = true } = {}) {
-  const row = el("div", { className: "lang-chips", role: "radiogroup", ariaLabel: "Language" });
-  for (const [k, name] of LANGS) {
-    if (!english && k === "english") continue;
-    const b = el("button", { type: "button", role: "radio", className: "lang-chip", textContent: name, ariaChecked: String(k === current) });
-    b.addEventListener("click", () => onPick(k));
-    row.append(b);
-  }
-  return row;
-}
 
 const MODES = {
   sheet: { label: "1-page revision sheet", wait: "Writing your 1-page revision sheet… about 30 seconds.", pdf: "Revision sheet" },
@@ -98,7 +87,7 @@ export class SummaryViews {
     const x = this.extra();
     return mode === "local" ? x.local?.[this.lang()] : x[mode];
   }
-  lang() { return getLang("pidgin") === "english" ? "pidgin" : getLang("pidgin"); }
+  lang() { const l = getLang(); return l === "english" ? likelyLang() : l; }
   jobKey(mode) {
     const st = this.o.getState();
     return `${st.id || st.title}:${mode}${mode === "local" ? `:${this.lang()}` : ""}`;
@@ -127,8 +116,8 @@ export class SummaryViews {
   /** 🌍 My language: pick a language, then the notes explained in it. */
   renderLocal() {
     const lang = this.lang();
-    const pick = langChips(lang, (l) => { setLang(l); this.renderLocal(); }, { english: false });
-    const top = el("div", { className: "card lang-top no-pdf" }, el("b", { textContent: "🌍 Explain my notes in:" }), pick);
+    const pick = languagePicker({ value: lang, english: false, label: "Explain my notes in", onChange: (l) => { setLang(l); this.renderLocal(); } });
+    const top = el("div", { className: "card lang-top no-pdf" }, pick);
     const have = this.current("local");
     if (have) return this.draw("local", have, top);
     if (this.pending.has(this.jobKey("local"))) { this.waiting("local"); this.o.alt.prepend(top); return; }
@@ -139,7 +128,7 @@ export class SummaryViews {
       el("h2", { textContent: `Your notes, explained in ${LANG_NAME[lang]}` }),
       el("p", { textContent: "Sometimes an idea only clicks in your own language. Get every main topic of your notes explained the way a friend would, with the key English terms kept so you can still write them in the exam." }),
       go,
-      el("p", { className: "sv-note", textContent: `Uses 1 of today's AI questions, and it's saved with your study set.${lang === "pidgin" ? "" : ` The AI's ${LANG_NAME[lang]} is good but not perfect: if a sentence sounds odd, try Pidgin or English.`}` })));
+      el("p", { className: "sv-note", textContent: `Uses 1 of today's AI questions, and it's saved with your study set.${lang === "pidgin" ? "" : ` The AI's ${LANG_NAME[lang]} is good but not perfect: if a sentence sounds odd, ask the tutor or switch to English.`}` })));
   }
 
   waiting(mode) {
@@ -343,15 +332,11 @@ class Explainer {
       this.o.askTutor(`Can you explain more about this part of my notes: "${text.length > 300 ? `${text.slice(0, 300)}…` : text}"`);
     });
     this.lang = this.lang || "english";
-    const chips = langChips(this.lang, (l) => {
-      this.lang = l;
-      for (const c of chips.children) c.setAttribute("aria-checked", String(c.textContent === LANG_NAME[l]));
-      this.ask(body, text);
-    });
+    const chips = languagePicker({ value: this.lang, label: "Explain in", onChange: (l) => { this.lang = l; this.ask(body, text); } });
     d.replaceChildren(
       el("div", { className: "xp-title", textContent: "💡 Explain this part" }),
       el("blockquote", { className: "xp-quote", textContent: text }),
-      el("div", { className: "xp-langs" }, el("span", { textContent: "Explain in:" }), chips),
+      el("div", { className: "xp-langs" }, chips),
       long ? el("p", { className: "sv-note", textContent: `Only the first ${MAX_PASSAGE} letters are explained. Highlight a smaller part for a closer look.` }) : "",
       body,
       el("div", { className: "xp-actions" }, close, more));

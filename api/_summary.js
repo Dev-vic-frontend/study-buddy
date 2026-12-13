@@ -3,7 +3,7 @@
 //   mode "sheet":    a 1-page revision sheet           -> { sheet: { must_know, topics, formulas, definitions, exam_tips } }
 //   mode "detailed": a deeper summary, chapter by chapter -> { detailed: { chapters: [...] } }
 //   mode "explain":  one highlighted part, explained simply -> { explanation, example }   (optional language)
-//   mode "local":    the whole document explained in Pidgin, Yoruba, Igbo or Hausa -> { local: { intro, sections, key_terms } }
+//   mode "local":    the whole document explained in the student's own language (see LANGUAGES) -> { local: { intro, sections, key_terms } }
 // Each uses 1 of the day's AI questions, and only when it works.
 import { MAX_DOC_CHARS, checkDocument, fail, isDemo, json, provider } from "./_lib.js";
 import { GeminiError, geminiStudySet } from "./_gemini.js";
@@ -15,13 +15,20 @@ import { CHECK_SCHEMA, TEACH_SCHEMA, checkTeach, cleanCheck, cleanTeach, teachPr
 
 export const MAX_PASSAGE = 1500;
 
-/** Nigerian languages students can get explanations in. */
-export const LANGUAGES = { pidgin: "Nigerian Pidgin English", yoruba: "Yoruba", igbo: "Igbo", hausa: "Hausa" };
+/** Languages students can get explanations in (the keys the browser sends; see langpicker.js). */
+export const NIGERIAN = { pidgin: "Nigerian Pidgin English", yoruba: "Yoruba", igbo: "Igbo", hausa: "Hausa" };
+export const LANGUAGES = {
+  ...NIGERIAN,
+  swahili: "Kiswahili (Swahili)", amharic: "Amharic", zulu: "isiZulu (Zulu)", afrikaans: "Afrikaans", twi: "Twi (Akan)", somali: "Somali",
+  french: "French", spanish: "Spanish", portuguese: "Portuguese", arabic: "Arabic", hindi: "Hindi", urdu: "Urdu", bengali: "Bengali",
+  chinese: "Simplified Chinese (Mandarin)", indonesian: "Indonesian", turkish: "Turkish", german: "German", russian: "Russian",
+  japanese: "Japanese", korean: "Korean", vietnamese: "Vietnamese",
+};
 /** The instruction that makes the AI answer in one of LANGUAGES ("" for English or anything else). */
 export function languageRule(lang) {
   const name = LANGUAGES[lang];
   if (!name) return "";
-  return `LANGUAGE: Write everything in ${name} (this replaces any rule above about writing in English), the way a friendly Nigerian student explains to a classmate.
+  return `LANGUAGE: Write everything in ${name} (this replaces any rule above about writing in English), ${NIGERIAN[lang] ? "the way a friendly Nigerian student explains to a classmate" : "the way a friendly tutor explains to a student"}.
 Keep technical terms, formulas, names, numbers and units in English, because the student must write them in English in the exam: give the English term, then explain it in ${name}.${lang === "pidgin" ? "" : ` Use standard ${name} spelling with tone marks where they are usual.`}`;
 }
 
@@ -53,7 +60,7 @@ ${COMMON}`;
 
 const LOCAL = `You explain the whole document below to a student in their own language, so the ideas finally click.
 - intro: 2-3 sentences saying what the document is about and why it matters.
-- sections: the document's main topics in order (4-10). For each: title (the topic's English title, so it matches the notes) and explanation (4-8 sentences: what it means, how it works, and a simple everyday Nigerian example where it helps).
+- sections: the document's main topics in order (4-10). For each: title (the topic's English title, so it matches the notes) and explanation (4-8 sentences: what it means, how it works, and a simple everyday example from the world of someone who speaks that language, where it helps).
 - key_terms: the 6-12 most important English terms, each with its meaning explained simply.
 ${COMMON}`;
 
@@ -220,7 +227,7 @@ export async function summaryPOST(request, b) {
   if (!b || !["sheet", "detailed", "explain", "local", "map", "teach", "teachcheck"].includes(b.mode)) return fail("Invalid request.");
   if (b.mode === "teach" || b.mode === "teachcheck") return teachPOST(request, b);
   if (b.language != null && b.language !== "english" && !LANGUAGES[b.language]) return fail("Unknown language.");
-  if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language: Pidgin, Yoruba, Igbo or Hausa.");
+  if (b.mode === "local" && !LANGUAGES[b.language]) return fail("Pick a language first.");
   const docError = checkDocument(b);
   if (docError) return fail(docError);
   if (b.mode === "explain" && (!str(b.passage) || b.passage.length > MAX_PASSAGE)) {

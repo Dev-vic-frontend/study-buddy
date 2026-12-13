@@ -6,6 +6,7 @@
 // (api/_prep.js), never presented as real past questions. Everything is kept on the device.
 
 import { guessCountry } from "./region.js";
+import { languagePicker } from "./langpicker.js";
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -478,9 +479,7 @@ export class PrepPage {
         step("3", "Mock exam", sinceMock == null ? "Sit your first mock to see where you stand" : sinceMock >= 7 ? `Your last mock was ${sinceMock} days ago. Time for another!` : "Take one mock a week, like the real exam",
           btn("Mock", "btn btn-ghost btn-sm", () => this.mockDialog()))));
 
-    const lang = el("select", { className: "cg-input pp-lang", ariaLabel: "Language for explanations" },
-      ...this.o.langs.map(([k, name]) => el("option", { value: k, textContent: name, selected: k === this.o.getLang("english") })));
-    lang.addEventListener("change", () => this.o.setLang(lang.value));
+    const lang = languagePicker({ value: this.o.getLang("english"), label: "Explain answers in", onChange: (l) => this.o.setLang(l) });
 
     const tools = el("div", { className: "pp-tools" },
       this.tool("📝", "Practise a subject", "Pick a subject, how many questions and a topic", () => this.practiceDialog()),
@@ -503,7 +502,7 @@ export class PrepPage {
         el("span", { className: "sc-ico", ariaHidden: "true", textContent: "🎓" }),
         el("span", { className: "sc-txt" }, el("b", { textContent: "Scholarships for secondary school students" }), el("small", { textContent: "And for when you get into university" })),
         el("span", { className: "sc-go", ariaHidden: "true", textContent: "→" })) : "",
-      el("div", { className: "card pp-langbox" }, el("label", { className: "cg-field" }, el("span", { textContent: "🌍 Explain answers in" }), lang)),
+      el("div", { className: "card pp-langbox" }, lang),
       rooms, hist,
       el("p", { className: "pp-sync", textContent: this.o.syncNote?.() || "" }),
       el("p", { className: "pp-honest", textContent: "ℹ️ These are multiple-choice practice questions written by AI in the style of each exam. They are not real past questions, and an AI can sometimes make a mistake. Many exams also have written papers: practise those with your teacher, and use this for the knowledge behind them. Scores and grades here are a rough guide, since real grade boundaries change from year to year. Got real past papers? Upload them on the Home page and the app solves them step by step." }));

@@ -18,6 +18,7 @@ import * as xpUi from "./xp-ui.js";
 import { PASS, improveXp } from "./xp.js";
 import { LecturePage } from "./lecture.js";
 import { SummaryViews, LANGS, getLang, setLang } from "./sumviews.js";
+import { isLang, languagePicker } from "./langpicker.js";
 import { PrepPage } from "./prep.js";
 import { ScholarPage } from "./scholar.js";
 import { CgpaPage } from "./cgpa.js";
@@ -2410,9 +2411,14 @@ function openCgpa() {
 }
 
 /* ---------------- the tutor's language ---------------- */
-const chatLang = () => $("chat-lang").value;
-$("chat-lang").value = ["english", "pidgin", "yoruba", "igbo", "hausa"].includes(localStorage.getItem("sb-chat-lang")) ? localStorage.getItem("sb-chat-lang") : "english";
-$("chat-lang").addEventListener("change", () => localStorage.setItem("sb-chat-lang", chatLang()));
+// the tutor's answer language: one picker with every language (langpicker.js)
+const chatLangPicker = languagePicker({
+  value: isLang(localStorage.getItem("sb-chat-lang")) ? localStorage.getItem("sb-chat-lang") : "english",
+  label: "Tutor answers in",
+  onChange: (l) => localStorage.setItem("sb-chat-lang", l),
+});
+$("chat-lang-box").append(chatLangPicker);
+const chatLang = () => chatLangPicker.value;
 
 /* ---------------- quiz challenges on WhatsApp ---------------- */
 function challengeFriends(score) {
