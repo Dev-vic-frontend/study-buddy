@@ -9,7 +9,7 @@ body.landing {
   --glass: rgba(245, 242, 234, .88);
   --ink: #101c2c;
   --muted: #4a5361;
-  --faint: #7b8290;
+  --faint: #5f6673;
   --line: #e2dccd;
   --line-2: #d3cbb8;
   --accent: #101c2c;
@@ -36,7 +36,7 @@ body.landing {
   --glass: rgba(11, 19, 31, .88);
   --ink: #f4f0e6;
   --muted: #aab4c2;
-  --faint: #858c97;
+  --faint: #98a0ac;
   --line: #26354a;
   --line-2: #35445a;
   --accent: #c5a66a;
@@ -279,3 +279,13 @@ body.landing .hero-eyebrow { margin-top: clamp(28px, 6vw, 64px); }
 /* Small gold text needs a deeper gold on ivory to stay readable */
 body.landing .kicker, body.landing .hand { color: #7a5f30; }
 [data-theme="dark"] body.landing .kicker, [data-theme="dark"] body.landing .hand { color: var(--mark); }
+
+/* Accessibility pass */
+body.landing #tc-no { color: #b3262e; }
+body.landing #tc-yes { color: #0b6b49; }
+body.landing .step2 .num { color: #7a5f30; }
+[data-theme="dark"] body.landing .step2 .num, body.landing[data-theme="dark"] .step2 .num { color: var(--mark); }
+[data-theme="dark"] body.landing #tc-no { color: #ff9aa0; }
+[data-theme="dark"] body.landing #tc-yes { color: #7fe0b5; }
+[data-theme="dark"] .g-btn { color: #aab4c2; }
+footer a { display: inline-flex; align-items: center; min-height: 32px; }

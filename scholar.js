@@ -168,11 +168,15 @@ export class ScholarPage {
       el("h3", { textContent: s.name }),
       el("p", { className: "sc-prov", textContent: `${s.provider} · ${LEVELS[s.level]} · ${s.where || ""}` }),
       s.gives ? el("p", { className: "sc-gives" }, el("b", { textContent: "💰 " }), s.gives) : "",
-      s.eligibility?.length ? el("details", { className: "sc-elig" }, el("summary", { textContent: "Who can apply" }), el("ul", {}, ...s.eligibility.map((x) => el("li", { textContent: x })))) : "",
+      el("dl", { className: "sc-facts" },
+        el("dt", { textContent: "Deadline" }), el("dd", { textContent: s.deadline ? niceDate(s.deadline) : s.opens || "Check the official site" })),
+      s.eligibility?.length ? el("div", { className: "sc-elig" }, el("b", { textContent: "Who can apply" }),
+        el("ul", {}, ...s.eligibility.slice(0, 2).map((x) => el("li", { textContent: x }))),
+        s.eligibility.length > 2 ? el("details", {}, el("summary", { textContent: `${s.eligibility.length - 2} more requirement${s.eligibility.length === 3 ? "" : "s"}` }), el("ul", {}, ...s.eligibility.slice(2).map((x) => el("li", { textContent: x })))) : "") : "",
       s.fields?.length && !(s.fields.length === 1 && /^any$/i.test(s.fields[0])) ? el("div", { className: "sc-fields" }, ...s.fields.map((f) => el("span", { textContent: f }))) : "",
       s.note ? el("p", { className: "sc-note", textContent: `ℹ️ ${s.note}` }) : "",
       el("div", { className: "sc-btns" }, link, star),
-      el("small", { className: "sc-checked", textContent: `Checked ${s.checked ? niceDate(s.checked) : ""}${s.confidence === "medium" ? " · some dates are from last year: confirm on the official site" : ""}` }));
+      el("small", { className: "sc-checked", textContent: `Details last checked on the official site: ${s.checked ? niceDate(s.checked) : "unknown"}${s.confidence === "medium" ? " · some dates are from last year: confirm on the official site" : ""}` }));
   }
 
   /* ---------- my applications ---------- */

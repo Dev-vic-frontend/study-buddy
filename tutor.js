@@ -86,6 +86,59 @@ export function splitSource(answer = "") {
   return { text: answer.slice(0, m.index).trimEnd(), source, fromNotes: !/^general knowledge/i.test(source) };
 }
 
+/**
+ * The pages a source line points to, from the course text the app read ("Part 2: name" and "[Page 6]" markers).
+ * Returns [{ page, part, text }] for the pages that exist; [] when there's nothing to show.
+ */
+export function notesPages(text = "", source = "") {
+  if (!text || !/\bpages?\b/i.test(source)) return [];
+  const partNo = Number(source.match(/\bpart\s+(\d+)/i)?.[1]) || null;
+  const afterPage = source.slice(source.search(/\bpages?\b/i)).replace(/,?\s*plus general knowledge.*$/i, "");
+  const nums = [];
+  for (const m of afterPage.matchAll(/(\d+)(?:\s*(?:-|–|to)\s*(\d+))?/g)) {
+    const a = Number(m[1]), b = Number(m[2] || m[1]);
+    for (let n = a; n <= Math.min(b, a + 4); n++) if (!nums.includes(n)) nums.push(n);
+  }
+  let body = text, part = "";
+  if (partNo) {
+    const at = text.search(new RegExp(`(^|\\n)Part ${partNo}: `));
+    if (at < 0) return [];
+    body = text.slice(at).replace(/^\n/, "");
+    part = body.match(/^Part \d+: ([^\n]*)/)?.[1] || "";
+    const end = body.search(/\n\nPart \d+: /);
+    if (end > 0) body = body.slice(0, end);
+  }
+  const out = [];
+  for (const n of nums.slice(0, 5)) {
+    const at = body.indexOf(`[Page ${n}]`);
+    if (at < 0) continue;
+    const rest = body.slice(at + `[Page ${n}]`.length);
+    const end = rest.search(/\[Page \d+\]|\n\nPart \d+: /);
+    const t = (end < 0 ? rest : rest.slice(0, end)).trim();
+    if (t) out.push({ page: n, part, text: t });
+  }
+  return out;
+}
+
+/**
+ * Joins the hard line breaks a PDF puts inside sentences back into paragraphs, keeping real breaks:
+ * blank lines, and new lines that start a heading, list item or new sentence after a full stop.
+ */
+export function reflow(text = "") {
+  const out = [];
+  let heading = false; // the line before was a short heading: what follows starts a new paragraph
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim();
+    if (!line) { if (out.length && out.at(-1) !== "") out.push(""); heading = false; continue; }
+    const prev = out.at(-1);
+    const startsBlock = /^(\d+[.)]|[-•*]|[A-Z][^a-z]{0,40}$)/.test(line);
+    if (prev && !heading && !startsBlock && !/[.:?!]$/.test(prev)) out[out.length - 1] = `${prev} ${line}`;
+    else out.push(line);
+    heading = startsBlock && line.length < 60 && !/[.:?!]$/.test(line);
+  }
+  return out.filter((x, i) => x || (i && out[i - 1])).join("\n").trim();
+}
+
 export function readNotes(answer) {
   const notes = [];
   let text = String(answer).replace(MARK, (_, kind, topic) => { notes.push({ kind: kind.toLowerCase(), topic: topic.trim() }); return ""; });

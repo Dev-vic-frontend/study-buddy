@@ -369,7 +369,7 @@ export class Hub {
       el("div", { className: "card hb-sec" }, el("h2", { textContent: "More planning tools" }),
         el("div", { className: "hb-grid" },
           this.tile("🧮", "CGPA calculator", "Your CGPA, and the grades you need for your target", () => this.o.openCgpa("cgpa")),
-          this.tile("🔔", "Daily reminder", "Your phone's calendar reminds you to study", () => (st ? this.o.go("planner", "tab-plan") : this.o.go("courses"))),
+          this.tile("🔔", "Daily reminder", "Your phone's calendar reminds you to study", () => this.o.go("reminder")),
           this.tile("🎓", "Scholarships", "Deadlines for secondary, undergraduate and master's scholarships", () => this.o.openScholar()))));
   }
 

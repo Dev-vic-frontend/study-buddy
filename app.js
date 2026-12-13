@@ -86,7 +86,10 @@ function go(sec, tab) {
   if (sec === "scholar") { lastHub = "planner"; return openScholar(); }
   if (sec === "reminder") {
     lastHub = "planner";
-    if (!course) { toast("Open a course first, then set a daily reminder for it.", "🔔"); return go("courses"); }
+    if (!course) {
+      $("rm-body").replaceChildren(reminderCard(null, { general: true }));
+      return $("rm-dlg").showModal();
+    }
     openSection("planner", "tab-plan");
     setTimeout(() => document.querySelector("#view-study .rm-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
     for (const b of document.querySelectorAll("#side-nav [data-go], #more-sheet [data-go]")) if (b.dataset.go === "reminder") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -147,7 +150,7 @@ async function saveToLibrary() {
   try {
     s.id = await library.add(s);
     if (state === s) save();
-    toast("Saved to My study sets", "💾");
+    toast("Saved to My courses", "💾");
   } catch (e) {
     toast(e.message, "⚠️");
   } finally {
@@ -231,7 +234,7 @@ async function renderLibrary() {
     openBtn.addEventListener("click", () => openSaved(r.id, openBtn));
     const del = el("button", { type: "button", className: "lib-del", textContent: "Delete", title: `Delete "${r.title}"`, disabled: Boolean(onDevice) });
     del.addEventListener("click", async () => {
-      if (!confirm(`Delete "${r.title}" from My study sets? This can't be undone.`)) return;
+      if (!confirm(`Delete "${r.title}" from My courses? This can't be undone.`)) return;
       del.disabled = true;
       try {
         await library.remove(r.id);
@@ -406,6 +409,8 @@ function openAuth(m = "signup", why = "") {
   (m === "newpw" ? $("auth-pw") : $("auth-email")).focus();
 }
 $("auth-close").addEventListener("click", () => dlg.close());
+$("rm-close").addEventListener("click", () => $("rm-dlg").close());
+$("rm-dlg").addEventListener("click", (e) => { if (e.target === $("rm-dlg")) $("rm-dlg").close(); });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 $("auth-seg").addEventListener("click", (e) => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
 $("auth-forgot").addEventListener("click", () => setMode("forgot"));
@@ -1377,34 +1382,50 @@ function renderPlan() {
   box.replaceChildren(head, todayCard, st.left > 0 ? reminderCard(p) : "", all);
 }
 
-/** "Daily reminder": the phone's own calendar reminds the student every day at the time they pick. */
-function reminderCard(p) {
+/** The last reminder the student added, so the card can say so ({ title, time, on }). */
+const lastReminder = () => { try { return JSON.parse(localStorage.getItem("sb-remind-added")) || null; } catch { return null; } };
+/** "Daily reminder": the phone's own calendar reminds the student every day at the time they pick.
+ *  general: a reminder for all their studying, when no course is open. */
+function reminderCard(p, { general = false } = {}) {
+  const title = general ? "my studies" : state.title || "My study set";
+  const added = el("p", { className: "rm-added", role: "status" });
+  const showAdded = () => {
+    const r = lastReminder();
+    added.hidden = !r;
+    if (r) added.textContent = `✓ You added a reminder for ${r.time} on ${plans.niceDate(r.on, { day: "numeric", month: "short" })}${r.title ? ` (${r.title})` : ""}. To change the time, add a new one and delete the old one in your calendar.`;
+  };
+  const note = (time) => { try { localStorage.setItem("sb-remind-added", JSON.stringify({ title: general ? "" : state.title || "", time, on: new Date().toLocaleDateString("en-CA") })); } catch { /* full */ } showAdded(); };
   const saved = localStorage.getItem("sb-remind-time");
   const time = el("input", { type: "time", value: reminder.goodTime(saved) ? saved : "18:00", className: "rm-time" });
   time.addEventListener("change", () => { if (reminder.goodTime(time.value)) localStorage.setItem("sb-remind-time", time.value); });
-  const opts = () => ({ title: state.title || "My study set", url: `${location.origin}/app`, time: reminder.goodTime(time.value) ? time.value : "18:00", plan: p });
+  const opts = () => ({ title, url: `${location.origin}/app`, time: reminder.goodTime(time.value) ? time.value : "18:00", plan: p });
   const google = el("button", { className: "btn btn-primary btn-sm", type: "button", textContent: "📅 Add to Google Calendar" });
   google.addEventListener("click", () => {
     window.open(reminder.googleLink(opts()), "_blank", "noopener");
+    note(opts().time);
     toast("In Google Calendar, tap Save. You'll get a notification every day at that time.", "🔔");
   });
   const other = el("button", { className: "btn btn-ghost btn-sm", type: "button", textContent: "⬇️ Other calendars (iPhone, Samsung, Outlook)" });
   other.addEventListener("click", () => {
     const blob = new Blob([reminder.icsFile(opts())], { type: "text/calendar;charset=utf-8" });
-    const a = el("a", { href: URL.createObjectURL(blob), download: `${(state.title || "study").replace(/[^\w\- ]+/g, "").replace(/\s+/g, " ").trim() || "study"} reminders.ics` });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `${(general ? "study" : state.title || "study").replace(/[^\w\- ]+/g, "").replace(/\s+/g, " ").trim() || "study"} reminders.ics` });
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    note(opts().time);
     toast("Open the downloaded file and add it to your calendar.", "🔔");
   });
   const until = p ? `every day until your exam (${plans.niceDate(p.examDate, { day: "numeric", month: "short" })})` : "every day for the next 30 days";
+  showAdded();
   return el("div", { className: "card rm-card" },
     el("h2", { textContent: "🔔 Daily reminder" }),
     el("p", { className: "rm-lead", textContent: `Your phone's calendar will remind you to study ${until}.` + (p ? " The file for other calendars lists each day's tasks from your plan." : "") }),
-    el("label", { className: "rm-row" }, el("span", { textContent: "Remind me at" }), time),
-    el("div", { className: "rm-btns" }, google, other),
-    el("p", { className: "rm-note", textContent: p ? "If you change your exam date, add the reminder again (and delete the old one in your calendar)." : "Make a study plan above to get reminders that list each day's tasks." }));
+    el("ol", { className: "rm-steps" },
+      el("li", {}, el("label", { className: "rm-row" }, el("span", { textContent: "Pick a time" }), time)),
+      el("li", {}, el("span", { className: "rm-step-t", textContent: "Add it to your calendar" }), el("div", { className: "rm-btns" }, google, other))),
+    added,
+    el("p", { className: "rm-note", textContent: `Your calendar sends the notification, so Study Buddy doesn't need notification permission or your phone number. ${p ? "If you change your exam date, add the reminder again." : general ? "Open a course and make a study plan to get reminders that list each day's tasks." : "Make a study plan above to get reminders that list each day's tasks."}` }));
 }
 
 /* ---------------- progress: streak, mastery, best score ---------------- */
@@ -1725,8 +1746,25 @@ function recapBox(questions, picks) {
 /** The small label under a tutor answer: which page of the notes it came from, or that it's general knowledge. */
 function sourceTag({ source, fromNotes }) {
   const text = fromNotes ? (/^your notes$/i.test(source) ? "From your notes" : `From your notes · ${source.replace(/^pages?/i, (w) => w.toLowerCase())}`) : "General knowledge, not from your notes";
-  return el("p", { className: `msg-src${fromNotes ? "" : " general"}`, textContent: text, title: fromNotes ? "Check this page in your notes" : "Your notes don't cover this, so check it with your lecturer or textbook" });
+  const pages = fromNotes ? tutor.notesPages(state?.text, source) : [];
+  if (!pages.length) return el("p", { className: `msg-src${fromNotes ? "" : " general"}`, textContent: text, title: fromNotes ? "Check this in your notes" : "Your notes don't cover this, so check it with your lecturer or textbook" });
+  const b = el("button", { type: "button", className: "msg-src-btn", textContent: `${text} · Open ${pages.length > 1 ? "pages" : "page"}` });
+  b.addEventListener("click", () => openNotesPages(pages));
+  return el("p", { className: "msg-src" }, b);
 }
+/** Shows the text of the cited pages, as the app read it from the student's notes. */
+function openNotesPages(pages) {
+  const one = pages.length === 1;
+  $("page-title").textContent = one ? `Page ${pages[0].page} of your notes` : `Pages ${pages.map((p) => p.page).join(", ")} of your notes`;
+  $("page-part").textContent = pages[0].part ? pages[0].part : state.title || "";
+  $("page-body").replaceChildren(...pages.map((p) => el("section", { className: "page-sec" },
+    one ? "" : el("h3", { textContent: `Page ${p.page}` }),
+    ...tutor.reflow(p.text).split("\n").filter(Boolean).map((para) => el("p", { textContent: para })))));
+  $("page-dlg").showModal();
+  $("page-body").scrollTop = 0;
+}
+$("page-close").addEventListener("click", () => $("page-dlg").close());
+$("page-dlg").addEventListener("click", (e) => { if (e.target === $("page-dlg")) $("page-dlg").close(); });
 function quizTopic(q) {
   const t = q.question.replace(/\s+/g, " ").trim();
   return t.length <= 110 ? t : `${t.slice(0, 106).replace(/\s+\S*$/, "")}…`;
@@ -2548,7 +2586,7 @@ var roomsPage = new RoomsPage($("view-rooms"), {
       const r = (await auth.rest(`shared_sets?id=eq.${encodeURIComponent(setId)}&select=*`, { failed: "Couldn't open the shared study set." }))?.[0];
       if (!r) throw new Error("This study set isn't shared any more.");
       const id = await library.add({ title: r.title, text: r.doc_text, pages: r.pages, set: r.study });
-      toast("Added to My study sets", "📚");
+      toast("Added to My courses", "📚");
       await openSaved(id, btn);
     } catch (e) {
       toast(e.message, "⚠️");

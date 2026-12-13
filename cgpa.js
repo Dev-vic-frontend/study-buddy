@@ -322,7 +322,9 @@ export class CgpaPage {
       this.updateResults();
     }).catch(() => {});
 
+    this.summary = el("div", { className: "card cg-summary", ariaLive: "polite" });
     panel.append(
+      this.summary,
       el("div", { className: "card cg-card" },
         el("h2", { textContent: "1. Your results so far" }),
         el("div", { className: "cg-grid3" },
@@ -506,6 +508,7 @@ export class CgpaPage {
       tile(cg == null ? "–" : cg.toFixed(2), Number(d.prevUnits) ? "New CGPA" : "CGPA", cg == null ? "" : degreeClass(cg, d.scale)),
       tile(String((Number(d.prevUnits) || 0) + sem.units), "Total units", ""));
     this.drawPredictions(sem);
+    this.drawSummary(sem, cg);
     if (!this.targetOut) return;
     const target = Number(d.target);
     const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
@@ -525,6 +528,27 @@ export class CgpaPage {
         el("p", { className: "cg-warn" }, "Even straight ", el("b", { textContent: SCALES[d.scale].grades[0][0] }), `'s this semester won't reach ${target.toFixed(2)} (you'd need ${n.need.toFixed(2)}).`),
         el("p", { textContent: n.extraSemesters ? `With straight ${SCALES[d.scale].grades[0][0]}'s, you could reach it in about ${n.extraSemesters + 1} semesters of ${units} units. Keep going, every good grade moves it up.` : "Try a slightly lower target for now. Every good grade moves your CGPA up." }));
     }
+  }
+
+  /** The three numbers a student comes for, at the top: CGPA now, after this semester, and the target. */
+  drawSummary(sem, cg) {
+    if (!this.summary) return;
+    const d = this.d;
+    const now = Number(d.prevCgpa) && Number(d.prevUnits) ? Number(d.prevCgpa) : null;
+    const target = Number(d.target) || null;
+    const units = d.courses.reduce((a, c) => a + (Number(c.units) || 0), 0);
+    const n = target && units && target <= MAX(d.scale) ? needed({ prevCgpa: d.prevCgpa, prevUnits: d.prevUnits, units, target, scale: d.scale }) : null;
+    const item = (label, big, small) => el("div", { className: "cgs-item" }, el("span", { textContent: label }), el("b", { textContent: big }), small ? el("small", { textContent: small }) : "");
+    const next = !target ? "Set a target in step 3"
+      : !n ? "Add this semester's units"
+        : n.need === 0 ? "You're already there"
+          : n.possible ? `Needs a ${n.need.toFixed(2)} GPA this semester` : "Not reachable this semester";
+    this.summary.replaceChildren(
+      item("CGPA now", now == null ? "–" : now.toFixed(2), now == null ? "Add it in step 1" : `${Number(d.prevUnits)} units`),
+      el("span", { className: "cgs-arrow", ariaHidden: "true", textContent: "→" }),
+      item("After this semester", cg == null ? "–" : cg.toFixed(2), cg == null ? "Add grades in step 2" : degreeClass(cg, d.scale)),
+      el("span", { className: "cgs-arrow", ariaHidden: "true", textContent: "→" }),
+      item("Your target", target ? target.toFixed(2) : "–", next));
   }
 
   /** "If you keep studying like this": GPA and CGPA with predicted grades, and the courses that need work. */

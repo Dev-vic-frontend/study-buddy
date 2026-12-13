@@ -1829,3 +1829,23 @@ test("tutor sources and quiz recap", async () => {
   assert.equal(quizRecap({ questions: qs, picks: [0, 0, 1] }).next.id, "exam");
   assert.equal(quizRecap({ questions: qs, picks: [1, 1, 1] }).next.id, "cards", "low score: flashcards, the same advice Nora gives");
 });
+
+test("tutor source pages open the right part of the notes", async () => {
+  const { notesPages } = await import("../tutor.js");
+  const one = "[Page 1]\nIntro text\n\n[Page 2]\nThe stroma is fluid.\n\n[Page 3]\nEnd.";
+  assert.deepEqual(notesPages(one, "page 2"), [{ page: 2, part: "", text: "The stroma is fluid." }]);
+  assert.deepEqual(notesPages(one, "pages 1 and 3").map((p) => p.page), [1, 3]);
+  assert.deepEqual(notesPages(one, "pages 1-2, plus general knowledge").map((p) => p.page), [1, 2]);
+  assert.deepEqual(notesPages(one, "page 9"), [], "a page that doesn't exist shows nothing");
+  assert.deepEqual(notesPages(one, "your notes"), []);
+  const course = "Part 1: Week 1\n\n[Page 1]\nCells.\n\nPart 2: Week 2\n\n[Page 1]\nTissues.\n\n[Page 2]\nOrgans.";
+  assert.deepEqual(notesPages(course, "Part 2, page 1"), [{ page: 1, part: "Week 2", text: "Tissues." }]);
+  assert.equal(notesPages(course, "page 1")[0].text, "Cells.");
+});
+
+test("source pages read as paragraphs, not PDF line breaks", async () => {
+  const { reflow } = await import("../tutor.js");
+  assert.equal(reflow("The Calvin cycle takes place in the stroma and does\nnot need light directly.\n4. What plants do\nGlucose is used\nfor energy."),
+    "The Calvin cycle takes place in the stroma and does not need light directly.\n4. What plants do\nGlucose is used for energy.");
+  assert.equal(reflow("One.\n\n\nTwo."), "One.\n\nTwo.");
+});

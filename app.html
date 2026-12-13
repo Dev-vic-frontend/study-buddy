@@ -351,6 +351,18 @@
   <button type="button" data-go="tutor"><span class="bn-i" aria-hidden="true">💬</span><span>Tutor</span></button>
   <button type="button" data-go="more" aria-haspopup="dialog" aria-controls="more-sheet"><span class="bn-i" aria-hidden="true">☰</span><span>More</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
 </nav>
+<dialog class="page-dlg" id="page-dlg" aria-labelledby="page-title">
+  <div class="page-head">
+    <div><h2 id="page-title">Page of your notes</h2><small id="page-part"></small></div>
+    <button type="button" class="rm-x" id="page-close" aria-label="Close">×</button>
+  </div>
+  <div class="page-body" id="page-body"></div>
+  <p class="page-foot">This is the text the app read from your notes, so tables and pictures may look different from your original file.</p>
+</dialog>
+<dialog class="rm-dlg" id="rm-dlg" aria-label="Daily reminder">
+  <button type="button" class="rm-x" id="rm-close" aria-label="Close">×</button>
+  <div id="rm-body"></div>
+</dialog>
 <dialog class="more-sheet" id="more-sheet" aria-label="More sections">
   <div class="ms-grid">
     <button type="button" data-go="courses"><span aria-hidden="true">📚</span><b>My Courses</b><small>Subjects and notes</small></button>
