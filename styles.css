@@ -385,6 +385,7 @@ button { font: inherit; }
 .know-yes { border-color: var(--good) !important; color: var(--good) !important; }
 .know-yes:hover { background: var(--good-soft) !important; }
 .know-no { border-color: var(--bad) !important; color: var(--bad) !important; }
+body.landing:not([data-theme="dark"]) .know-no, :root:not([data-theme="dark"]) body.landing .know-no { color: #b5303a !important; border-color: #b5303a !important; } /* readable on ivory */
 .know-no:hover { background: var(--bad-soft) !important; }
 .fc-done { text-align: center; padding: 40px 24px; }
 .fc-done .big { font-size: 52px; }
@@ -3057,3 +3058,9 @@ span.rm-badge.ok { cursor: default; }
 .try-reset { border: 0; background: none; padding: 2px 4px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent-ink, var(--ink)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .try-status { margin: 12px 0 0; min-height: 1.4em; font-size: .9rem; color: var(--muted); text-align: center; }
 .try-row .btn.pressed { transform: scale(.96); border-color: var(--accent-3, #b89a63); }
+
+/* scholarships: on phones all four tabs show, two to a row, instead of hiding off the edge */
+@media (max-width: 600px) {
+  .sc-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .sc-tabs .sc-tab { flex: 1 1 calc(50% - 6px); justify-content: center; min-width: 0; }
+}

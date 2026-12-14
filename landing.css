@@ -327,3 +327,11 @@ body.landing .anchor { display: block; position: relative; top: -90px; visibilit
 /* lecturer screenshots, in the lecturer section */
 body.landing .lect-shots { margin-top: 22px; }
 body.landing .lect-shots .ft-grid { margin-top: 0; }
+
+/* bigger tap targets for the profile links */
+body.landing .maker-links a { display: inline-block; padding: 8px 4px; margin: -8px 0; }
+
+/* dark mode: text on the gold surfaces is navy, so it stays readable */
+[data-theme="dark"] body.landing .front, [data-theme="dark"] body.landing .front .tag, [data-theme="dark"] body.landing .front .tap,
+[data-theme="dark"] body.landing .tab[aria-selected="true"], [data-theme="dark"] body.landing .g-btn[aria-selected="true"] { color: #101c2c; }
+[data-theme="dark"] body.landing .show-dots button[aria-pressed="true"] { color: #101c2c; }
