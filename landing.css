@@ -333,5 +333,4 @@ body.landing .maker-links a { display: inline-block; padding: 8px 4px; margin: -
 
 /* dark mode: text on the gold surfaces is navy, so it stays readable */
 [data-theme="dark"] body.landing .front, [data-theme="dark"] body.landing .front .tag, [data-theme="dark"] body.landing .front .tap,
-[data-theme="dark"] body.landing .tab[aria-selected="true"], [data-theme="dark"] body.landing .g-btn[aria-selected="true"] { color: #101c2c; }
 [data-theme="dark"] body.landing .show-dots button[aria-pressed="true"] { color: #101c2c; }
