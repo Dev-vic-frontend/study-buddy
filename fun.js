@@ -42,7 +42,9 @@ export function toast(text, icon = "✨") {
   const t = document.createElement("div");
   t.className = "toast";
   t.innerHTML = `<span class="t-ico"></span><span class="t-txt"></span>`;
-  t.querySelector(".t-ico").textContent = icon;
+  // an icon name ("party") draws the line icon; anything else is shown as given
+  if (/^[a-z-]+$/.test(icon) && window.sbIcon) t.querySelector(".t-ico").append(window.sbIcon(icon));
+  else t.querySelector(".t-ico").textContent = icon;
   t.querySelector(".t-txt").textContent = text;
   host.append(t);
   setTimeout(() => t.classList.add("out"), 2600);

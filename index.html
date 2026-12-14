@@ -614,7 +614,7 @@ const next = (knew, btn) => {
   if (rated === deck.length) {
     // the end of the deck: a short summary, then round again
     status(got === deck.length ? "You knew all 3. With your own notes, the cards you miss come back first." : `You knew ${got} of ${deck.length}. The ones marked "Still learning" would come back sooner.`);
-    if (got === deck.length) { confetti(); toast("You got all 3! Imagine this with your own notes.", "🎉"); }
+    if (got === deck.length) { confetti(); toast("You got all 3! Imagine this with your own notes.", "party"); }
     c = 0; got = 0; rated = 0;
     showCard();
     return;
@@ -656,7 +656,7 @@ const answer = (k, btn) => {
   if (!right) btn.classList.add("wrong");
   const res = document.createElement("div");
   res.className = "explain " + (right ? "good" : "bad");
-  res.innerHTML = `<strong>${right ? "✅ Correct! " : "❌ Not quite. "}</strong>`;
+  res.innerHTML = `<strong>${right ? '<svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg> Correct! ' : '<svg class="i i-cross i-bad" aria-hidden="true" focusable="false"><use href="/icons.svg#cross"></use></svg> Not quite. '}</strong>`;
   res.append(item.e + " ");
   if (qi + 1 === qs.length) res.append(`You scored ${score} out of ${qs.length}. `);
   const more = document.createElement("button");
@@ -668,7 +668,7 @@ const answer = (k, btn) => {
   });
   res.append(more);
   $("tq-res").replaceChildren(res);
-  if (qi + 1 === qs.length && score === qs.length) { const r = btn.getBoundingClientRect(); confetti({ origin: { x: r.left + r.width / 2, y: r.top } }); toast("3 out of 3! You're a natural.", "🏆"); }
+  if (qi + 1 === qs.length && score === qs.length) { const r = btn.getBoundingClientRect(); confetti({ origin: { x: r.left + r.width / 2, y: r.top } }); toast("3 out of 3! You're a natural.", "trophy"); }
 };
 $("tq-reset").addEventListener("click", () => { qi = 0; score = 0; showQ(); });
 showQ();
