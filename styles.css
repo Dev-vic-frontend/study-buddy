@@ -3064,3 +3064,81 @@ span.rm-badge.ok { cursor: default; }
   .sc-tabs { flex-wrap: wrap; overflow-x: visible; }
   .sc-tabs .sc-tab { flex: 1 1 calc(50% - 6px); justify-content: center; min-width: 0; }
 }
+
+/* ---------- Summary reads like a well-made study book ----------
+   A book serif for the reading text, quiet serif headings with a hairline
+   rule under them, plain numerals instead of filled tiles, a glossary-style
+   term list. Uses fonts already on the device: nothing extra to download. */
+#p-summary { --read: "Iowan Old Style", "Charter", "Bitstream Charter", Georgia, "Noto Serif", serif; }
+#p-summary .card > h2, #p-summary .ch-head h2, #sum-alt h2 {
+  font-family: var(--serif); font-weight: 400; font-size: 1.4rem; letter-spacing: -.005em; text-transform: none;
+  padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+#p-summary .ch-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 4px; }
+#p-summary .ch-head h2 { border: 0; padding: 0; margin: 0; }
+#p-summary .overview, #p-summary .ch-body > p, #p-summary .worked-q {
+  font-family: var(--read); font-size: 1.1rem; line-height: 1.72; color: var(--ink); hyphens: auto; text-wrap: pretty;
+}
+#p-summary .ch-body { display: block; padding: 2px 4px 18px 38px; }
+#p-summary .ch-body > p { margin: 0 0 12px; }
+/* chapters: a hairline between them instead of boxes, a small "Chapter" label */
+#p-summary .chapters { gap: 0; }
+#p-summary .chapter { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+#p-summary .chapter:first-child { border-top: 0; }
+#p-summary .chapter > summary { padding: 16px 4px; font-family: var(--serif); font-weight: 400; font-size: 1.22rem; align-items: baseline; }
+#p-summary .ch-num { width: auto; min-width: 1.6em; height: auto; border-radius: 0; background: none; color: var(--accent-ink); font-family: var(--serif); font-size: inherit; line-height: inherit; display: inline-block; }
+#p-summary .ch-num::after { content: "." !important; }
+#p-summary .chapter.reading { box-shadow: none; border-top-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+#p-summary .ch-toc a { border-radius: 8px; background: none; }
+/* key points: plain serif numerals */
+#p-summary .points { gap: 14px; }
+#p-summary .points li { line-height: 1.6; }
+#p-summary .points li::before { width: 26px; height: auto; border-radius: 0; background: none; color: var(--accent-ink); font-family: var(--serif); font-weight: 400; font-size: 1.25rem; line-height: 1.2; place-items: start; }
+/* key terms: a glossary, not a stack of boxes */
+#p-summary .terms { gap: 0; }
+#p-summary .terms div { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 11px 2px; }
+#p-summary .terms div:first-child { border-top: 0; padding-top: 2px; }
+#p-summary .terms dt { font-family: var(--serif); font-weight: 400; font-size: 1.08rem; color: var(--ink); }
+#p-summary .terms dd { font-size: .95rem; line-height: 1.55; }
+@media (max-width: 600px) {
+  #p-summary .ch-body { padding-left: 4px; }
+  #p-summary .overview, #p-summary .ch-body > p { font-size: 1.05rem; }
+}
+
+/* ---------- Small interactions that feel physical ----------
+   A real pressed state, an unmistakable selected tab, dialogs that ease in,
+   calm loading, and a clear "now playing" look on read-aloud buttons. */
+button, .btn { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .btn-ghost, .icon-btn, .listen, .ch-listen, .sum-mode button, .tab, .bottom-nav button, .side-nav button, .options button, .opt {
+    transition: transform .12s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease;
+  }
+  .btn:active:not(:disabled), .icon-btn:active, .listen:active, .ch-listen:active, .sum-mode button:active,
+  .tab:active, .bottom-nav button:active, .side-nav button:active, .options button:active:not(:disabled) {
+    transform: translateY(1px) scale(.97); box-shadow: none;
+  }
+  /* dialogs ease in and out instead of popping */
+  dialog { transition: opacity .18s ease, translate .18s ease, overlay .18s allow-discrete, display .18s allow-discrete; }
+  dialog:not([open]) { opacity: 0; translate: 0 10px; }
+  @starting-style { dialog[open] { opacity: 0; translate: 0 10px; } }
+  dialog::backdrop { transition: background-color .18s ease, overlay .18s allow-discrete, display .18s allow-discrete; }
+  @starting-style { dialog[open]::backdrop { background-color: transparent; } }
+  /* the flashcard lifts a touch as it turns */
+  .flip:active .flip-inner { scale: .985; }
+}
+/* calm loading: a slower, softer spinner */
+.spinner { animation-duration: 1.3s !important; animation-timing-function: cubic-bezier(.45, .05, .55, .95) !important; }
+/* selected place in the phone menu: a bar above it and a bold label */
+@media (max-width: 999px) {
+  .bottom-nav button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+  .bottom-nav button[aria-current="page"] { font-weight: 700; }
+}
+/* read-aloud buttons: clearly "now playing" while reading */
+.read-btn.on, .listen.on { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+.read-btn.on::after, .listen.on::after {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 6px; flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .read-btn.on::after, .listen.on::after { animation: playdot 1.4s ease-in-out infinite; }
+}
+@keyframes playdot { 50% { opacity: .3; } }

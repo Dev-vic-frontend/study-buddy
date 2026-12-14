@@ -40,7 +40,7 @@
     <a class="brand" href="index.html" aria-label="Study Buddy home"><img class="logo" src="favicon.svg" alt="" width="34" height="34"><span class="brand-word"> Study Buddy</span></a>
     <nav class="nav" aria-label="Main">
       <span class="quota-chip hide-sm" id="quota" hidden></span>
-      <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true">📲</span><span class="install-word"> Install app</span></button>
+      <button class="btn btn-sm btn-ghost install-btn" type="button" data-install aria-label="Install app" title="Install Study Buddy on this device" hidden><span aria-hidden="true"><svg class="i i-share" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg></span><span class="install-word"> Install app</span></button>
       <button class="btn btn-sm btn-ghost" id="account-btn" type="button" hidden>Sign in</button>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -51,21 +51,21 @@
 
 <!-- computers: the nine sections down the side -->
 <nav class="side-nav" id="side-nav" aria-label="Sections">
-  <button type="button" data-go="home"><span class="sn-i" aria-hidden="true">🏠</span>Home</button>
+  <button type="button" data-go="home"><span class="sn-i" aria-hidden="true"><svg class="i i-home" aria-hidden="true" focusable="false"><use href="/icons.svg#home"></use></svg></span>Home</button>
   <span class="sn-label" aria-hidden="true">Study</span>
-  <button type="button" data-go="tutor"><span class="sn-i" aria-hidden="true">💬</span>My Tutor</button>
-  <button type="button" data-go="courses"><span class="sn-i" aria-hidden="true">📚</span>My Courses</button>
-  <button type="button" data-go="learn"><span class="sn-i" aria-hidden="true">📖</span>Learn</button>
-  <button type="button" data-go="practice"><span class="sn-i" aria-hidden="true">✅</span>Practice</button>
-  <button type="button" data-go="together"><span class="sn-i" aria-hidden="true">👥</span>Study Together<i class="sn-dot" id="chat-new" title="New messages in your class chat" hidden></i></button>
+  <button type="button" data-go="tutor"><span class="sn-i" aria-hidden="true"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span>My Tutor</button>
+  <button type="button" data-go="courses"><span class="sn-i" aria-hidden="true"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span>My Courses</button>
+  <button type="button" data-go="learn"><span class="sn-i" aria-hidden="true"><svg class="i i-book" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg></span>Learn</button>
+  <button type="button" data-go="practice"><span class="sn-i" aria-hidden="true"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span>Practice</button>
+  <button type="button" data-go="together"><span class="sn-i" aria-hidden="true"><svg class="i i-users" aria-hidden="true" focusable="false"><use href="/icons.svg#users"></use></svg></span>Study Together<i class="sn-dot" id="chat-new" title="New messages in your class chat" hidden></i></button>
   <span class="sn-label" aria-hidden="true">Your activity</span>
-  <button type="button" data-go="progress"><span class="sn-i" aria-hidden="true">📊</span>My Progress</button>
-  <button type="button" data-go="achieve"><span class="sn-i" aria-hidden="true">🏆</span>Achievements</button>
-  <button type="button" data-go="planner"><span class="sn-i" aria-hidden="true">📅</span>My Planner</button>
+  <button type="button" data-go="progress"><span class="sn-i" aria-hidden="true"><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg></span>My Progress</button>
+  <button type="button" data-go="achieve"><span class="sn-i" aria-hidden="true"><svg class="i i-trophy" aria-hidden="true" focusable="false"><use href="/icons.svg#trophy"></use></svg></span>Achievements</button>
+  <button type="button" data-go="planner"><span class="sn-i" aria-hidden="true"><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></span>My Planner</button>
   <span class="sn-label" aria-hidden="true">Tools</span>
-  <button type="button" data-go="cgpa"><span class="sn-i" aria-hidden="true">🧮</span>CGPA calculator</button>
-  <button type="button" data-go="reminder"><span class="sn-i" aria-hidden="true">🔔</span>Daily reminder</button>
-  <button type="button" data-go="scholar"><span class="sn-i" aria-hidden="true">🎓</span>Scholarships</button>
+  <button type="button" data-go="cgpa"><span class="sn-i" aria-hidden="true"><svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg></span>CGPA calculator</button>
+  <button type="button" data-go="reminder"><span class="sn-i" aria-hidden="true"><svg class="i i-bell" aria-hidden="true" focusable="false"><use href="/icons.svg#bell"></use></svg></span>Daily reminder</button>
+  <button type="button" data-go="scholar"><span class="sn-i" aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></span>Scholarships</button>
 </nav>
 
 <dialog class="auth-dlg" id="auth-dlg" aria-labelledby="auth-title">
@@ -91,11 +91,11 @@
 
 <main class="wrap app-main">
   <div class="banner offline-banner" data-offline-note role="status" hidden>
-    <span aria-hidden="true">📴</span>
+    <span aria-hidden="true"><svg class="i i-wifi-off" aria-hidden="true" focusable="false"><use href="/icons.svg#wifi-off"></use></svg></span>
     <span><strong>You're offline.</strong> Your summary, flashcards, quizzes and saved study sets still work. Making a new study set, the tutor and AI marking need the internet.</span>
   </div>
   <div class="banner" id="demo-banner" role="note" hidden>
-    <span aria-hidden="true">🧪</span>
+    <span aria-hidden="true"><svg class="i i-flask" aria-hidden="true" focusable="false"><use href="/icons.svg#flask"></use></svg></span>
     <span><strong>Demo mode.</strong> No AI is connected yet, so results are built from sentences in your PDF instead of being written by AI. Everything else works exactly the same.</span>
   </div>
 
@@ -107,7 +107,7 @@
   <!-- 1. Upload -->
   <section id="view-upload" aria-labelledby="up-title">
     <div class="upload-wrap">
-      <span class="kicker">📚 My Courses</span>
+      <span class="kicker"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> My Courses</span>
       <h1 id="up-title">What are we <em class="serif">studying</em> today?</h1>
       <p>Upload your notes, a textbook chapter or a handout. You'll get a summary, flashcards, a quiz and a tutor to ask questions.</p>
       <label class="drop" id="drop" for="file">
@@ -120,21 +120,21 @@
         <input class="sr-only" type="file" id="file" accept="application/pdf,.pdf,image/*" multiple>
       </label>
       <label class="photo-btn" id="photo-btn" for="photos">
-        <span aria-hidden="true">📷</span>
+        <span aria-hidden="true"><svg class="i i-camera" aria-hidden="true" focusable="false"><use href="/icons.svg#camera"></use></svg></span>
         <span><b>Snap or pick photos of your notes</b><small>Handouts, textbook pages or handwriting · up to 50 photos</small></span>
         <input class="sr-only" type="file" id="photos" accept="image/*" multiple>
       </label>
       <p class="privacy-note privacy-up"><b>Before you upload:</b> the text of your notes is sent to Google Gemini to make your study set, and on the free plan Google may use it to improve its services. Please don't upload private or personal documents. <a href="privacy.html">Privacy and terms</a></p>
       <ul class="you-get" aria-label="What you get">
-        <li><span>📝</span>Summary</li><li><span>🎬</span>Video</li><li><span>🃏</span>Flashcards</li><li><span>✅</span>Quiz</li><li><span>📝</span>Exam</li><li><span>💬</span>AI tutor</li>
+        <li><span><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span>Summary</li><li><span><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></span>Video</li><li><span><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></span>Flashcards</li><li><span><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span>Quiz</li><li><span><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span>Exam</li><li><span><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span>AI tutor</li>
       </ul>
       <button class="sample-card lecturer-card" id="lecturer-btn" type="button">
-        <span class="sc-ico" aria-hidden="true">🎓</span>
+        <span class="sc-ico" aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></span>
         <span class="sc-txt"><b>Are you a lecturer?</b><small>Turn your rough notes into a professional lecture note</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
       <button class="sample-card" id="sample" type="button">
-        <span class="sc-ico" aria-hidden="true">🌿</span>
+        <span class="sc-ico" aria-hidden="true"><svg class="i i-leaf" aria-hidden="true" focusable="false"><use href="/icons.svg#leaf"></use></svg></span>
         <span class="sc-txt"><b>No PDF handy? Try a sample</b><small>Photosynthesis · 3-page study guide</small></span>
         <span class="sc-go" aria-hidden="true">→</span>
       </button>
@@ -142,13 +142,13 @@
 
       <section class="library" id="library" aria-labelledby="lib-title" hidden>
         <div class="due-today" id="due-today" hidden>
-          <span class="due-ico" aria-hidden="true">🔥</span>
+          <span class="due-ico" aria-hidden="true"><svg class="i i-flame i-fire" aria-hidden="true" focusable="false"><use href="/icons.svg#flame"></use></svg></span>
           <div><b id="due-count"></b><small id="due-sub"></small></div>
           <button class="btn" id="due-go" type="button">Start review</button>
         </div>
         <div class="lib-head"><h2 id="lib-title">My courses <span id="lib-count"></span></h2></div>
         <p class="lib-note">Saved to your account, so they're here on any phone or computer you sign in on.</p>
-        <p class="lib-note lib-offline" id="lib-offline" hidden>📴 You're offline. Sets you've opened on this device still work. Your progress is saved here and sent to your account when you're back online.</p>
+        <p class="lib-note lib-offline" id="lib-offline" hidden><svg class="i i-wifi-off" aria-hidden="true" focusable="false"><use href="/icons.svg#wifi-off"></use></svg> You're offline. Sets you've opened on this device still work. Your progress is saved here and sent to your account when you're back online.</p>
         <div class="lib-find" id="lib-find" hidden>
           <label class="sr-only" for="lib-q">Search my courses</label>
           <input type="search" id="lib-q" placeholder="Search by course or file name" autocomplete="off">
@@ -162,7 +162,7 @@
   <!-- 2. Working -->
   <section id="view-work" hidden aria-live="polite">
     <div class="progress">
-      <div class="prog-ico" aria-hidden="true">✨</div>
+      <div class="prog-ico" aria-hidden="true"><svg class="i i-sparkles" aria-hidden="true" focusable="false"><use href="/icons.svg#sparkles"></use></svg></div>
       <h2>Building your study set…</h2>
       <p class="file" id="work-file"></p>
       <ol>
@@ -187,23 +187,23 @@
 
   <section id="view-study" hidden>
     <div class="doc-head">
-      <div class="doc-ico" aria-hidden="true">📄</div>
+      <div class="doc-ico" aria-hidden="true"><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></div>
       <div class="doc-info">
         <h1 id="doc-title"></h1>
         <div class="meta" id="doc-meta"></div>
       </div>
       <div class="doc-btns">
-        <button class="btn btn-ghost btn-sm sec-learn" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course">📚 Add PDF</button>
-        <button class="btn btn-sm discuss-btn sec-tutor" id="discuss-btn" type="button" title="Open this course's class chat room">💬 Discuss with classmates</button>
-        <button class="btn btn-sm battle-btn sec-practice" id="battle-btn" type="button" title="Battle a friend or your study group live, and see this week's leaderboard">⚔️ Battle</button>
+        <button class="btn btn-ghost btn-sm sec-learn" id="add-doc" type="button" title="Add more PDFs to this study set, to make one course"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> Add PDF</button>
+        <button class="btn btn-sm discuss-btn sec-tutor" id="discuss-btn" type="button" title="Open this course's class chat room"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg> Discuss with classmates</button>
+        <button class="btn btn-sm battle-btn sec-practice" id="battle-btn" type="button" title="Battle a friend or your study group live, and see this week's leaderboard"><svg class="i i-swords" aria-hidden="true" focusable="false"><use href="/icons.svg#swords"></use></svg> Battle</button>
         <input class="sr-only" type="file" id="add-file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
       </div>
     </div>
 
     <div class="banner backup-banner" id="backup-banner" role="note" hidden>
-      <span aria-hidden="true">⚡</span>
+      <span aria-hidden="true"><svg class="i i-zap" aria-hidden="true" focusable="false"><use href="/icons.svg#zap"></use></svg></span>
       <div class="grow">
-        <strong id="backup-title">✅ Your summary is ready. The AI was busy, so the app made it itself.</strong>
+        <strong id="backup-title"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg> Your summary is ready. The AI was busy, so the app made it itself.</strong>
         <span id="backup-text">It's built from your PDF's own sentences. For a full AI study set, try again in a minute.</span>
         <span class="err" id="retry-msg" hidden></span>
       </div>
@@ -211,34 +211,34 @@
     </div>
 
     <div class="pstrip" aria-label="Your progress">
-      <div class="pstat"><span class="ps-ico streak-ico" aria-hidden="true">🔥</span><div><b id="ps-streak">0 days</b><small>Study streak</small></div></div>
-      <div class="pstat grow"><span class="ps-ico" aria-hidden="true">🧠</span><div class="ps-mastery"><div class="ps-row"><b id="ps-mastered">0 / 0</b><small>cards learned · <span id="ps-due"></span></small></div><div class="ps-bar"><i id="ps-bar"></i></div></div></div>
-      <div class="pstat"><span class="ps-ico" aria-hidden="true">🏆</span><div><b id="ps-best">–</b><small>Best score</small></div></div>
-      <button type="button" class="pstat xp-chip" id="ps-xp" aria-label="Your level and XP. Open your achievements."><span class="ps-ico" aria-hidden="true">⚡</span><div class="ps-mastery"><b class="xp-lv">Level 1 · 0 XP</b><div class="xp-bar"><i></i></div><small class="xp-next"></small></div></button>
+      <div class="pstat"><span class="ps-ico streak-ico" aria-hidden="true"><svg class="i i-flame i-fire" aria-hidden="true" focusable="false"><use href="/icons.svg#flame"></use></svg></span><div><b id="ps-streak">0 days</b><small>Study streak</small></div></div>
+      <div class="pstat grow"><span class="ps-ico" aria-hidden="true"><svg class="i i-brain" aria-hidden="true" focusable="false"><use href="/icons.svg#brain"></use></svg></span><div class="ps-mastery"><div class="ps-row"><b id="ps-mastered">0 / 0</b><small>cards learned · <span id="ps-due"></span></small></div><div class="ps-bar"><i id="ps-bar"></i></div></div></div>
+      <div class="pstat"><span class="ps-ico" aria-hidden="true"><svg class="i i-trophy" aria-hidden="true" focusable="false"><use href="/icons.svg#trophy"></use></svg></span><div><b id="ps-best">–</b><small>Best score</small></div></div>
+      <button type="button" class="pstat xp-chip" id="ps-xp" aria-label="Your level and XP. Open your achievements."><span class="ps-ico" aria-hidden="true"><svg class="i i-zap" aria-hidden="true" focusable="false"><use href="/icons.svg#zap"></use></svg></span><div class="ps-mastery"><b class="xp-lv">Level 1 · 0 XP</b><div class="xp-bar"><i></i></div><small class="xp-next"></small></div></button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Study tools">
-      <button class="tab" role="tab" id="tab-summary" aria-controls="p-summary" aria-selected="true"><span class="ti" aria-hidden="true">📝</span><span>Summary</span></button>
-      <button class="tab" role="tab" id="tab-map" aria-label="Learning map" aria-controls="p-map" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🗺️</span><span>Map</span></button>
-      <button class="tab" role="tab" id="tab-video" aria-controls="p-video" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🎬</span><span>Video</span></button>
-      <button class="tab" role="tab" id="tab-cards" aria-label="Flashcards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">🃏</span><span><span class="tl-long">Flashcards</span><span class="tl-short">Cards</span></span></button>
-      <button class="tab" role="tab" id="tab-quiz" aria-controls="p-quiz" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">✅</span><span>Quiz</span></button>
-      <button class="tab" role="tab" id="tab-exam" aria-controls="p-exam" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📝</span><span>Exam</span></button>
-      <button class="tab" role="tab" id="tab-past" aria-label="Past questions" aria-controls="p-past" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📄</span><span>Past Qs</span></button>
-      <button class="tab" role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">📅</span><span>Plan</span></button>
-      <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">💬</span><span>Tutor</span></button>
+      <button class="tab" role="tab" id="tab-summary" aria-controls="p-summary" aria-selected="true"><span class="ti" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><span>Summary</span></button>
+      <button class="tab" role="tab" id="tab-map" aria-label="Learning map" aria-controls="p-map" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-map" aria-hidden="true" focusable="false"><use href="/icons.svg#map"></use></svg></span><span>Map</span></button>
+      <button class="tab" role="tab" id="tab-video" aria-controls="p-video" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></span><span>Video</span></button>
+      <button class="tab" role="tab" id="tab-cards" aria-label="Flashcards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></span><span><span class="tl-long">Flashcards</span><span class="tl-short">Cards</span></span></button>
+      <button class="tab" role="tab" id="tab-quiz" aria-controls="p-quiz" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span><span>Quiz</span></button>
+      <button class="tab" role="tab" id="tab-exam" aria-controls="p-exam" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><span>Exam</span></button>
+      <button class="tab" role="tab" id="tab-past" aria-label="Past questions" aria-controls="p-past" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span><span>Past Qs</span></button>
+      <button class="tab" role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></span><span>Plan</span></button>
+      <button class="tab" role="tab" id="tab-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span><span>Tutor</span></button>
     </div>
 
     <div class="panel" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
       <div class="sum-top">
         <span class="sum-label" aria-hidden="true">Summary format</span>
         <div class="sum-mode" id="sum-mode" role="radiogroup" aria-label="Summary length">
-          <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1">📄 One-page</button>
-          <button type="button" role="radio" data-mode="normal" aria-checked="true">📘 Standard</button>
-          <button type="button" role="radio" data-mode="detailed" aria-checked="false" tabindex="-1">📚 Detailed</button>
-          <button type="button" role="radio" data-mode="local" aria-checked="false" tabindex="-1">🌍 My language</button>
+          <button type="button" role="radio" data-mode="sheet" aria-checked="false" tabindex="-1"><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg> One-page</button>
+          <button type="button" role="radio" data-mode="normal" aria-checked="true"><svg class="i i-book" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg> Standard</button>
+          <button type="button" role="radio" data-mode="detailed" aria-checked="false" tabindex="-1"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> Detailed</button>
+          <button type="button" role="radio" data-mode="local" aria-checked="false" tabindex="-1"><svg class="i i-globe" aria-hidden="true" focusable="false"><use href="/icons.svg#globe"></use></svg> My language</button>
         </div>
-        <div class="sum-actions"><button class="btn btn-sm read-btn sum-main" id="sum-listen" type="button">🔊 Read summary aloud</button><button class="btn btn-ghost btn-sm sum-second" id="sum-pdf" type="button">⬇️ Download summary as PDF</button></div>
+        <div class="sum-actions"><button class="btn btn-sm read-btn sum-main" id="sum-listen" type="button"><svg class="i i-volume" aria-hidden="true" focusable="false"><use href="/icons.svg#volume"></use></svg> Read summary aloud</button><button class="btn btn-ghost btn-sm sum-second" id="sum-pdf" type="button"><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download summary as PDF</button></div>
         <p class="sum-hint"><b>Tip:</b> highlight anything you don't understand and tap <b>Explain this</b>.</p>
         <p class="ai-note">Written by AI from your notes. Check important facts with your lecturer or textbook.</p>
       </div>
@@ -263,12 +263,12 @@
     </div>
 
     <div class="panel" id="p-cards" role="tabpanel" aria-labelledby="tab-cards" hidden>
-      <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="cards-listen" type="button">🎧 Listen to all cards</button><button class="btn btn-ghost btn-sm" id="cards-pdf" type="button">⬇️ Download flashcards as PDF</button></div>
+      <div class="sum-actions"><button class="btn btn-ghost btn-sm read-btn" id="cards-listen" type="button"><svg class="i i-headphones" aria-hidden="true" focusable="false"><use href="/icons.svg#headphones"></use></svg> Listen to all cards</button><button class="btn btn-ghost btn-sm" id="cards-pdf" type="button"><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download flashcards as PDF</button></div>
       <div class="fc-wrap" id="fc"></div>
     </div>
 
     <div class="panel" id="p-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
-      <div class="sum-actions"><button class="btn btn-sm battle-btn" id="quiz-battle" type="button">⚔️ Battle a friend live</button><button class="btn btn-sm ch-btn" id="quiz-challenge" type="button">📲 Challenge friends</button><button class="btn btn-ghost btn-sm" id="quiz-pdf" type="button">⬇️ Download quiz as PDF</button></div>
+      <div class="sum-actions"><button class="btn btn-sm battle-btn" id="quiz-battle" type="button"><svg class="i i-swords" aria-hidden="true" focusable="false"><use href="/icons.svg#swords"></use></svg> Battle a friend live</button><button class="btn btn-sm ch-btn" id="quiz-challenge" type="button"><svg class="i i-share" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg> Challenge friends</button><button class="btn btn-ghost btn-sm" id="quiz-pdf" type="button"><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download quiz as PDF</button></div>
       <div class="quiz-wrap"><div class="card" id="quiz"></div></div>
     </div>
 
@@ -289,7 +289,7 @@
         <div class="tutor-bar">
           <div class="tutor-head">
             <span class="tutor-label" id="tutor-label">How should I teach you?</span>
-            <button type="button" class="tutor-talk" id="tutor-talk">🎙️ Talk with Nora</button>
+            <button type="button" class="tutor-talk" id="tutor-talk"><svg class="i i-mic" aria-hidden="true" focusable="false"><use href="/icons.svg#mic"></use></svg> Talk with Nora</button>
             <button type="button" class="tutor-mem" id="tutor-mem" aria-expanded="false" aria-controls="tutor-mem-panel">What I remember</button>
           </div>
           <div class="tutor-styles" id="tutor-styles" role="radiogroup" aria-labelledby="tutor-label"></div>
@@ -298,8 +298,8 @@
         </div>
         <div class="msgs" id="msgs" aria-live="polite">
           <div class="empty-chat" id="chat-empty">
-            <div class="big" aria-hidden="true">🎓</div>
-            <p><strong>Your personal tutor</strong><br><span id="chat-hello">Ask me anything about your document.</span><br><span class="voice-tip">🎤 Send a voice note with the mic, or tap <b>Talk with Nora</b> for a spoken lesson, explain-it-back practice or a mock oral exam.</span></p>
+            <div class="big" aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></div>
+            <p><strong>Your personal tutor</strong><br><span id="chat-hello">Ask me anything about your document.</span><br><span class="voice-tip"><svg class="i i-mic" aria-hidden="true" focusable="false"><use href="/icons.svg#mic"></use></svg> Send a voice note with the mic, or tap <b>Talk with Nora</b> for a spoken lesson, explain-it-back practice or a mock oral exam.</span></p>
           </div>
         </div>
         <div class="chat-lang" id="chat-lang-box"></div>
@@ -336,11 +336,11 @@
 
 <!-- phones: app-style navigation at the bottom of the screen -->
 <nav class="bottom-nav" id="bottom-nav" aria-label="App">
-  <button type="button" data-go="home"><span class="bn-i" aria-hidden="true">🏠</span><span>Home</span></button>
-  <button type="button" data-go="learn"><span class="bn-i" aria-hidden="true">📖</span><span>Learn</span></button>
-  <button type="button" data-go="practice"><span class="bn-i" aria-hidden="true">✅</span><span>Practice</span></button>
-  <button type="button" data-go="tutor"><span class="bn-i" aria-hidden="true">💬</span><span>Tutor</span></button>
-  <button type="button" data-go="more" aria-haspopup="dialog" aria-controls="more-sheet"><span class="bn-i" aria-hidden="true">☰</span><span>More</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
+  <button type="button" data-go="home"><span class="bn-i" aria-hidden="true"><svg class="i i-home" aria-hidden="true" focusable="false"><use href="/icons.svg#home"></use></svg></span><span>Home</span></button>
+  <button type="button" data-go="learn"><span class="bn-i" aria-hidden="true"><svg class="i i-book" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg></span><span>Learn</span></button>
+  <button type="button" data-go="practice"><span class="bn-i" aria-hidden="true"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span><span>Practice</span></button>
+  <button type="button" data-go="tutor"><span class="bn-i" aria-hidden="true"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span><span>Tutor</span></button>
+  <button type="button" data-go="more" aria-haspopup="dialog" aria-controls="more-sheet"><span class="bn-i" aria-hidden="true"><svg class="i i-menu" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></span><span>More</span><i class="bn-dot" id="bn-chat-new" hidden></i></button>
 </nav>
 <dialog class="page-dlg" id="page-dlg" aria-labelledby="page-title">
   <div class="page-head">
@@ -356,25 +356,25 @@
 </dialog>
 <dialog class="more-sheet" id="more-sheet" aria-label="More sections">
   <div class="ms-grid">
-    <button type="button" data-go="courses"><span aria-hidden="true">📚</span><b>My Courses</b><small>Subjects and notes</small></button>
-    <button type="button" data-go="together"><span aria-hidden="true">👥</span><b>Study Together</b><small>Chat, rooms, battles</small></button>
-    <button type="button" data-go="progress"><span aria-hidden="true">📊</span><b>My Progress</b><small>How ready you are</small></button>
-    <button type="button" data-go="achieve"><span aria-hidden="true">🏆</span><b>Achievements</b><small>XP and badges</small></button>
-    <button type="button" data-go="planner"><span aria-hidden="true">📅</span><b>My Planner</b><small>Timetable, exams</small></button>
-    <button type="button" data-go="cgpa"><span aria-hidden="true">🧮</span><b>CGPA calculator</b><small>Your CGPA and target grades</small></button>
-    <button type="button" data-go="reminder"><span aria-hidden="true">🔔</span><b>Daily reminder</b><small>A study reminder on your phone</small></button>
-    <button type="button" data-go="scholar"><span aria-hidden="true">🎓</span><b>Scholarships</b><small>Deadlines to apply</small></button>
+    <button type="button" data-go="courses"><span aria-hidden="true"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span><b>My Courses</b><small>Subjects and notes</small></button>
+    <button type="button" data-go="together"><span aria-hidden="true"><svg class="i i-users" aria-hidden="true" focusable="false"><use href="/icons.svg#users"></use></svg></span><b>Study Together</b><small>Chat, rooms, battles</small></button>
+    <button type="button" data-go="progress"><span aria-hidden="true"><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg></span><b>My Progress</b><small>How ready you are</small></button>
+    <button type="button" data-go="achieve"><span aria-hidden="true"><svg class="i i-trophy" aria-hidden="true" focusable="false"><use href="/icons.svg#trophy"></use></svg></span><b>Achievements</b><small>XP and badges</small></button>
+    <button type="button" data-go="planner"><span aria-hidden="true"><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></span><b>My Planner</b><small>Timetable, exams</small></button>
+    <button type="button" data-go="cgpa"><span aria-hidden="true"><svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg></span><b>CGPA calculator</b><small>Your CGPA and target grades</small></button>
+    <button type="button" data-go="reminder"><span aria-hidden="true"><svg class="i i-bell" aria-hidden="true" focusable="false"><use href="/icons.svg#bell"></use></svg></span><b>Daily reminder</b><small>A study reminder on your phone</small></button>
+    <button type="button" data-go="scholar"><span aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></span><b>Scholarships</b><small>Deadlines to apply</small></button>
   </div>
   <button type="button" class="btn btn-ghost btn-sm ms-close" id="more-close">Close</button>
 </dialog>
 
 <div class="reader-bar" id="reader-bar" role="region" aria-label="Reading aloud" hidden>
-  <span class="rb-ico" aria-hidden="true">🔊</span>
+  <span class="rb-ico" aria-hidden="true"><svg class="i i-volume" aria-hidden="true" focusable="false"><use href="/icons.svg#volume"></use></svg></span>
   <span class="rb-text" id="rb-text" aria-live="polite">Reading aloud</span>
   <label class="rb-speed"><span class="sr-only">Reading speed</span>
     <select id="rb-speed"><option value="0.8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select>
   </label>
-  <button class="btn btn-sm" id="rb-stop" type="button">⏹ Stop</button>
+  <button class="btn btn-sm" id="rb-stop" type="button"><svg class="i i-stop" aria-hidden="true" focusable="false"><use href="/icons.svg#stop"></use></svg> Stop</button>
 </div>
 
 <script type="module" src="i18n.js"></script>

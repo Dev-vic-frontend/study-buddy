@@ -28,6 +28,7 @@
     "🧬": "dna", "☀": "sun", "🔄": "refresh", "⚗": "flask", "🧲": "magnet", "➗": "calculator", "⚖": "scale",
     "🏛": "landmark", "💻": "laptop", "🍎": "leaf", "🪜": "trend", "📗": "book", "📙": "book", "📕": "book",
     "📒": "notepad", "📓": "notepad", "📔": "notepad",
+    "☰": "menu", "↩": "reply", "↪": "reply", "★": "star", "☆": "star",
     "😏": "", "😩": "", "👇": "", "👉": "", "💪": "",
   };
   const keys = Object.keys(MAP).sort((a, b) => b.length - a.length)

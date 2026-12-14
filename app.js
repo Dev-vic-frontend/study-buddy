@@ -2097,6 +2097,11 @@ if (!voice.canSpeak) $("sum-listen").hidden = $("cards-listen").hidden = true;
 function syncReadButtons() {
   $("sum-listen").textContent = reading?.kind === "summary" ? "⏹ Stop reading" : "🔊 Read summary aloud";
   $("cards-listen").textContent = reading?.kind === "cards" ? "⏹ Stop listening" : "🎧 Listen to all cards";
+  // a clear "playing" look on the button that is reading right now
+  for (const [id, kind] of [["sum-listen", "summary"], ["cards-listen", "cards"]]) {
+    $(id).classList.toggle("on", reading?.kind === kind);
+    $(id).setAttribute("aria-pressed", String(reading?.kind === kind));
+  }
   for (const b of document.querySelectorAll(".ch-listen")) {
     const on = reading?.kind === `chapter-${b.dataset.i}`;
     b.textContent = on ? "⏹" : "🔊";
