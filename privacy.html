@@ -33,25 +33,29 @@
 </header>
 
 <main class="wrap legal">
-  <span class="kicker">Last updated 10 December 2026</span>
+  <span class="kicker">Last updated 14 December 2026</span>
   <h1>Privacy and <em class="serif">terms</em></h1>
   <p class="lead-in">Study Buddy turns a PDF into a summary, flashcards, a quiz and an AI tutor. This page explains, in plain words, what happens to your information.</p>
 
   <h2>What we collect</h2>
   <ul>
     <li><strong>Your account.</strong> When you sign in with Google or with email, we store your email address and a sign-in record. If you use Google, we only ask Google for your name, email address and profile picture.</li>
+    <li><strong>What you study.</strong> Your study sets (the document's title and text, and the summary, cards and questions made from it), your progress, and the planner, CGPA and exam prep details you enter are saved to your account, so they're there on any device. You can delete a study set at any time.</li>
+    <li><strong>What you post in Study Together.</strong> Your chat name, your messages in class chat and study rooms, and any reports, so classmates can read them and misuse can be dealt with.</li>
     <li><strong>How much you use the AI.</strong> We count how many study sets and tutor questions you use each day, to keep the free daily limit fair.</li>
     <li><strong>Nothing else.</strong> No ads, no tracking cookies, and we never sell your data.</li>
   </ul>
 
   <h2>Your PDFs</h2>
-  <p>Your PDF is read inside your own browser. Only its text is sent to our server, which passes it straight to our AI provider, Google Gemini, to make your study set or answer your question. We don't save your PDF or its text on our servers. Your study set, flashcard progress and chat stay in your browser on your device.</p>
-  <p>On the free plan, Google may keep and use text sent to Gemini to improve its products, and people at Google may review it. <strong>Please don't upload private, personal or confidential documents.</strong></p>
+  <p>Your PDF is read inside your own browser, and the file itself is never uploaded or kept. Its text is sent to our server, which passes it to our AI provider, Google Gemini, to make your study set or answer your question. Photos and scans (of notes, handwriting or a course form) are sent as pictures, and voice notes as audio, in the same way. If Gemini is busy, the request may go to a backup AI service instead. The text and the study set made from it are saved to your account, as described above.</p>
+  <p>Free AI services may keep and use what is sent to them to improve their products, and their staff may review it. <strong>Please don't upload private, personal or confidential documents.</strong></p>
 
   <h2>Who we share it with</h2>
   <ul>
-    <li><strong>Supabase</strong> stores accounts and daily usage counts.</li>
-    <li><strong>Google Gemini</strong> processes the document text to create study material.</li>
+    <li><strong>Supabase</strong> stores accounts, study sets, progress, Study Together messages and daily usage counts.</li>
+    <li><strong>Google Gemini</strong> processes document text, photos and voice notes to create study material and answers.</li>
+    <li><strong>Backup AI services</strong> (Mistral, Groq or OpenRouter) may process a request when Gemini is busy, if they are switched on.</li>
+    <li><strong>Fish Audio</strong> turns what Nora and Kai say into speech, when natural voices are switched on. Only their words are sent, not your documents.</li>
     <li><strong>Vercel</strong> hosts the website.</li>
   </ul>
 

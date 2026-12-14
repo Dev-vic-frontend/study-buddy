@@ -111,7 +111,7 @@
     </div>
     <div class="try">
       <div class="try-card reveal">
-        <div class="try-head"><b>Flashcards</b><small id="tc-count">1 / 3</small></div>
+        <div class="try-head"><b>Flashcards</b><small id="tc-count">1 / 3</small><button type="button" class="try-reset" id="tc-reset" hidden>Start over</button></div>
         <button class="flip" id="tc-flip" type="button" aria-label="Flip the card">
           <div class="flip-inner">
             <div class="face front"><span class="tag">Question</span><div class="txt" id="tc-front"></div><span class="tap">Tap to flip</span></div>
@@ -122,9 +122,10 @@
           <button class="btn btn-ghost know-no" id="tc-no" type="button">↺ Still learning</button>
           <button class="btn btn-ghost know-yes" id="tc-yes" type="button">✓ Got it</button>
         </div>
+        <p class="try-status" id="tc-status" aria-live="polite">Tap the card to see the answer, then tell me if you knew it.</p>
       </div>
       <div class="try-card reveal">
-        <div class="try-head"><b>Quick quiz</b><small id="tq-count">Question 1 of 3</small></div>
+        <div class="try-head"><b>Quick quiz</b><small id="tq-count">Question 1 of 3</small><button type="button" class="try-reset" id="tq-reset" hidden>Start over</button></div>
         <p class="q-text" id="tq-q"></p>
         <div class="options" id="tq-opts"></div>
         <div class="try-result" id="tq-res" aria-live="polite"></div>
@@ -166,7 +167,7 @@
       <div class="step2 reveal"><span class="num">02</span><h3>AI builds your study set</h3><p>The AI reads it and writes your summary, flashcards, quiz and a practice exam.</p></div>
       <div class="step2 reveal"><span class="num">03</span><h3>Study your way</h3><p>Flip cards, take exams, follow your plan and ask questions until it clicks. Your sets are saved to your account.</p></div>
     </div>
-    <p class="sub">No random internet answers. Everything is made from the notes, slides or past papers you upload. These are real screenshots of the app.</p>
+    <p class="sub">Your study materials are the starting point: summaries, questions and explanations are built around the notes, slides or past papers you upload. These are real screenshots of the app.</p>
     <div class="ft-panel" id="ft-students">
       <div class="ft-grid">
         <article class="ft-card reveal">
@@ -342,7 +343,7 @@
           <div class="g-head"><span class="g-big" aria-hidden="true">🧮</span><div><h3>CGPA and exam timetable</h3><p>Your CGPA, the grades you need, and a revision timetable for all your courses.</p></div></div>
           <p class="g-where"><span>Where:</span> Upload page → 🧮 CGPA and exam timetable (or 🧮 CGPA in My courses)</p>
           <ol class="g-steps"><li>On <b>📊 My CGPA</b>, choose your grading scale and enter your CGPA and units so far (leave them empty in your first semester).</li><li>Add this semester's courses with their units and the grade you got or expect. Your GPA, new CGPA and class of degree update as you type.</li><li>Type <b>the CGPA you want</b> to see the GPA you need this semester, for example "A in at least 6 of your 20 units, and B in the rest".</li><li>On <b>📅 Exam timetable</b>, add each exam date and how ready you feel, then pick how much time you have each day.</li><li>Your timetable shows every day up to the last exam, with a final review the day before each exam. Link a study set to a course to open it straight from the timetable, or download the timetable as a PDF.</li></ol>
-          <p class="g-tip">💡 Everything stays on your device and works offline. Grading scales differ between schools, so check your handbook.</p>
+          <p class="g-tip">💡 It's saved to your account and works offline. Grading scales differ between schools, so check your handbook.</p>
           <div class="g-foot"><a class="btn btn-sm" href="app.html#cgpa">Open CGPA and timetable →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="lecturer">Next: For lecturers →</button></div>
         </div><div class="g-panel" role="tabpanel" id="g-p-lecturer" aria-labelledby="g-t-lecturer" hidden>
           <div class="g-head"><span class="g-big" aria-hidden="true">🎓</span><div><h3>For lecturers</h3><p>Turn rough notes into a professional lecture note.</p></div></div>
@@ -390,10 +391,10 @@
     <div class="faq">
       <details open><summary>Is it free?</summary><p>Yes. With a free account you get 20 AI study sets and 60 AI questions a day. The sample works without an account.</p></details>
       <details><summary>What kind of PDF works?</summary><p>Lecture notes, slides saved as PDF, book chapters, handouts, scans and photos of handwriting, up to 50 pages or photos at a time. Clear, bright photos work best.</p></details>
-      <details><summary>Do you keep my files?</summary><p>We don't keep the file. Only its text is sent to Google Gemini to make your study set, and the result is saved to your account so you can open it anywhere. On the free plan Google may use that text to improve its services, so don't upload private or personal documents. You can delete a set any time.</p></details>
+      <details><summary>Do you keep my files?</summary><p>We don't keep the file. Its text (or, for photos and scans, the pictures) is sent to Google Gemini to make your study set; if Gemini is busy, a backup AI service may be used instead. Voice notes are sent the same way to be written down. The text and your study set are saved to your account so you can open them anywhere. Free AI services may use what you send to improve them, so don't upload private or personal documents. You can delete a set any time.</p></details>
       <details><summary>Does it work without internet?</summary><p>Yes, for studying. Install it on your phone and any study set you've opened works offline. Making new sets and asking the tutor need the internet. Offline progress is saved when you reconnect.</p></details>
-      <details><summary>Can it work out my CGPA?</summary><p>Yes. Open <b>My Planner</b> in the app, pick your university, course and level, and your courses fill in (check them against your course form). Then pick grades to see your GPA, CGPA and the grades you need. It works on the 5-point and 4-point scales and stays on your device.</p></details>
-      <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. <b>Study Together</b> has a chat room for each course at your school, study rooms with a shared timer, and live quiz battles. Your email is never shown, and you can report or block anyone.</p></details>
+      <details><summary>Can it work out my CGPA?</summary><p>Yes. Open <b>My Planner</b> in the app and pick your country, university, course of study and level. For Nigerian universities the core courses fill in (check them against your course form); anywhere else, scan your course form or type your courses. Then pick grades to see your GPA or average and the grades you need. It knows the common grading scales in each country, including percentage marks, and is saved to your account.</p></details>
+      <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. <b>Study Together</b> has a class group for your course of study and level, a chat room for each course at your school, study rooms with a shared timer, and live quiz battles. Your email is never shown, and you can report or block anyone.</p></details>
       <details><summary>Can I trust the answers?</summary><p>Answers come from your own notes, but AI can still get things wrong. Double-check important facts with your lecturer or textbook.</p></details>
     </div>
   </section>
@@ -589,23 +590,42 @@ const deck = [
   ["Where does the Calvin cycle take place?", "In the stroma of the chloroplast."],
   ["Why do leaves look green?", "Chlorophyll reflects green light instead of absorbing it."],
 ];
-let c = 0, got = 0;
+let c = 0, got = 0, rated = 0;
 const flip = $("tc-flip");
+const status = (t) => { $("tc-status").textContent = t; };
 const showCard = () => {
   flip.classList.remove("flipped");
+  flip.setAttribute("aria-label", "Flip the card to see the answer");
   $("tc-front").textContent = deck[c][0];
   $("tc-back").textContent = deck[c][1];
   $("tc-count").textContent = `${c + 1} / ${deck.length}`;
 };
-flip.addEventListener("click", () => flip.classList.toggle("flipped"));
-const next = (knew) => {
+flip.addEventListener("click", () => {
+  const back = flip.classList.toggle("flipped");
+  flip.setAttribute("aria-label", back ? `Answer: ${deck[c][1]} Flip back to the question` : "Flip the card to see the answer");
+});
+const restart = () => { c = 0; got = 0; rated = 0; $("tc-reset").hidden = true; status("Tap the card to see the answer, then tell me if you knew it."); showCard(); };
+const next = (knew, btn) => {
   if (knew) got++;
-  c = (c + 1) % deck.length;
-  if (c === 0) { if (got === deck.length) { confetti(); toast("You got all 3! Imagine this with your own notes.", "🎉"); } got = 0; }
+  rated++;
+  $("tc-reset").hidden = false;
+  btn.classList.add("pressed");
+  setTimeout(() => btn.classList.remove("pressed"), 350);
+  if (rated === deck.length) {
+    // the end of the deck: a short summary, then round again
+    status(got === deck.length ? "You knew all 3. With your own notes, the cards you miss come back first." : `You knew ${got} of ${deck.length}. The ones marked "Still learning" would come back sooner.`);
+    if (got === deck.length) { confetti(); toast("You got all 3! Imagine this with your own notes.", "🎉"); }
+    c = 0; got = 0; rated = 0;
+    showCard();
+    return;
+  }
+  status(knew ? `Nice. ${got} known so far.` : "No problem. That card would come back sooner.");
+  c++;
   showCard();
 };
-$("tc-yes").addEventListener("click", () => next(true));
-$("tc-no").addEventListener("click", () => next(false));
+$("tc-yes").addEventListener("click", (e) => next(true, e.currentTarget));
+$("tc-no").addEventListener("click", (e) => next(false, e.currentTarget));
+$("tc-reset").addEventListener("click", restart);
 showCard();
 
 const qs = [
@@ -619,6 +639,7 @@ const showQ = () => {
   $("tq-count").textContent = `Question ${qi + 1} of ${qs.length}`;
   $("tq-q").textContent = item.q;
   $("tq-res").replaceChildren();
+  $("tq-reset").hidden = qi === 0;
   $("tq-opts").replaceChildren(...item.o.map((text, k) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "opt";
@@ -637,6 +658,7 @@ const answer = (k, btn) => {
   res.className = "explain " + (right ? "good" : "bad");
   res.innerHTML = `<strong>${right ? "✅ Correct! " : "❌ Not quite. "}</strong>`;
   res.append(item.e + " ");
+  if (qi + 1 === qs.length) res.append(`You scored ${score} out of ${qs.length}. `);
   const more = document.createElement("button");
   more.type = "button"; more.className = "linklike";
   more.textContent = qi + 1 < qs.length ? "Next question →" : "Play again ↺";
@@ -648,6 +670,7 @@ const answer = (k, btn) => {
   $("tq-res").replaceChildren(res);
   if (qi + 1 === qs.length && score === qs.length) { const r = btn.getBoundingClientRect(); confetti({ origin: { x: r.left + r.width / 2, y: r.top } }); toast("3 out of 3! You're a natural.", "🏆"); }
 };
+$("tq-reset").addEventListener("click", () => { qi = 0; score = 0; showQ(); });
 showQ();
 </script>
 </body>
