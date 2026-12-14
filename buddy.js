@@ -176,14 +176,20 @@ class Buddy {
   /** The device's own speech voice (no internet needed). */
   deviceSpeak(text) {
     if (!("speechSynthesis" in window)) return;
-    const u = new SpeechSynthesisUtterance(text);
+    // One sentence at a time: some browsers cut off a long single utterance part-way.
+    const parts = text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) || [text];
     const v = this.pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
-    u.rate = 0.98; u.pitch = devicePitch(getGender(), v);
-    u.onstart = () => this.root.classList.add("speaking");
-    u.onend = u.onerror = () => { if (this.utter === u) { this.utter = null; this.root.classList.remove("speaking"); } };
-    this.utter = u;
-    speechSynthesis.speak(u);
+    let u;
+    for (const part of parts) {
+      u = new SpeechSynthesisUtterance(part);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+      u.rate = 0.98; u.pitch = devicePitch(getGender(), v);
+      u.onstart = () => this.root.classList.add("speaking");
+      speechSynthesis.speak(u);
+    }
+    const last = u;
+    last.onend = last.onerror = () => { if (this.utter === last) { this.utter = null; this.root.classList.remove("speaking"); } };
+    this.utter = last;
   }
   stopVoice() {
     this.gen = (this.gen || 0) + 1;
@@ -210,13 +216,16 @@ class Buddy {
     if (!this.root) { this.early = [text, { mood, ms, actions, force }]; return; } // shown once she's on the page
     if (this.quiet && !force) { this.mood(mood); this.fallback?.(text); return; }
     // Two moments at once (a streak and a quiz score): give the first a few seconds before the next.
+    // A message that is still being spoken is never cut off by the next one.
+    const talkTime = (t) => Math.max(4500, t.length * 80);
     const wait = (this.busyUntil || 0) - Date.now();
-    if (wait > 0 && !force) {
-      this.busyUntil += 4500;
-      setTimeout(() => this.show(text, mood, ms, actions), wait);
+    if ((wait > 0 || this.utter) && !force) {
+      this.busyUntil = Math.max(this.busyUntil || 0, Date.now()) + talkTime(text);
+      const later = () => (this.utter ? setTimeout(later, 500) : this.show(text, mood, ms, actions));
+      setTimeout(later, Math.max(wait, 0));
       return;
     }
-    this.busyUntil = Date.now() + 4500;
+    this.busyUntil = Date.now() + talkTime(text);
     this.show(text, mood, ms, actions);
   }
 
@@ -238,7 +247,12 @@ class Buddy {
     if (actions.length) ms = Math.max(ms, 15000); // time to read it and tap the button
     this.speak(text);
     this.ms = ms;
-    if (ms) this.timer = setTimeout(() => this.hide(), ms);
+    if (ms) {
+      // Close the bubble when its time is up, but let her finish speaking first (at most 30s more).
+      const until = Date.now() + ms + 30000;
+      const close = () => (this.utter && Date.now() < until ? (this.timer = setTimeout(close, 500)) : this.hide());
+      this.timer = setTimeout(close, ms);
+    }
   }
 
   hide() {
