@@ -322,7 +322,7 @@ body.landing .ways-together a { color: var(--ink); font-weight: 600; }
 
 /* ---------- from one PDF: the three steps lead into the screenshots ---------- */
 body.landing .steps-in { margin: 28px 0 34px; }
-body.landing .anchor { display: block; position: relative; top: -90px; visibility: hidden; }
+body.landing .anchor { display: block; position: relative; top: -150px; visibility: hidden; }
 
 /* lecturer screenshots, in the lecturer section */
 body.landing .lect-shots { margin-top: 22px; }
