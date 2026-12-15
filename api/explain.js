@@ -89,7 +89,7 @@ export async function POST(request) {
   ].filter(Boolean).join("\n\n");
   try {
     const out = await geminiStudySet(INSTRUCTIONS, SCHEMA, b.title, str(b.text) ? b.text : "(The document isn't available. Use the question and the correct answer.)",
-      cleanExplain, ask, 50_000);
+      cleanExplain, ask, 50_000, true);
     await quota.record();
     return json(out);
   } catch (error) {

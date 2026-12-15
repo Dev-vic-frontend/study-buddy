@@ -2,7 +2,7 @@
 // Used when GEMINI_API_KEY is set and ANTHROPIC_API_KEY is not.
 
 import { fixLatex } from "./_math.js";
-import { backupChat, backupJson, backupReadPages, backupTranscribe, backupVisionJson, hasBackup } from "./_backup.js";
+import { backupChat, backupJson, backupReadPages, backupTranscribe, backupVisionJson, hasBackup, hasVisionBackup } from "./_backup.js";
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // "gemini-flash-latest" always points at Google's current Flash model, which has a free tier.
 // Set GEMINI_MODEL in Vercel to pin a specific model instead.
@@ -37,8 +37,9 @@ const gone = new Set(); // models that don't exist (any more) for this key
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // budget: how long to keep waiting for a free model. timeout: the longest one answer may take.
+// start: the longest to wait for an answer to begin (it may then take up to timeout to finish).
 // deadline: the moment the whole call must be over, so the server function never runs out of time.
-async function call(path, body, first = model(), { budget = 30_000, timeout = 90_000, deadline = Date.now() + 100_000 } = {}) {
+async function call(path, body, first = model(), { budget = 30_000, timeout = 90_000, start = 0, deadline = Date.now() + 100_000 } = {}) {
   const end = Math.min(Date.now() + budget, deadline - 15_000);
   const models = [...new Set([first, ...CHAIN()])];
   let last;
@@ -46,18 +47,22 @@ async function call(path, body, first = model(), { budget = 30_000, timeout = 90
     for (const m of models) {
       if (gone.has(m)) continue;
       const left = deadline - Date.now();
-      if (left < 15_000) break;
+      if (left < 15_000 || (start && last && Date.now() > end)) break;
+      const slow = new AbortController();
+      const timer = start ? setTimeout(() => slow.abort(new DOMException("no answer yet", "TimeoutError")), start) : 0;
       let res;
       try {
         res = await fetch(`${BASE}/${m}:${path}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(Math.min(timeout, left)),
+          signal: AbortSignal.any([slow.signal, AbortSignal.timeout(Math.min(timeout, left))]),
         });
       } catch (e) {
         last = new GeminiError(504, `${m}: ${e.name === "TimeoutError" ? "took too long" : e.message}`);
         continue; // network trouble or too slow: try the next model
+      } finally {
+        clearTimeout(timer);
       }
       if (res.ok) {
         if (round || m !== first) console.error(`gemini: answered by ${m} (round ${round + 1})`);
@@ -103,7 +108,7 @@ export function parseJsonReply(raw) {
  * (responseJsonSchema) so the reply has the exact shape; tries twice, the second time
  * on the lighter model, and logs why a reply was unusable.
  */
-export async function geminiStudySet(instructions, schema, title, text, check, ask = "Create my study set for this document.", time = 240_000) {
+export async function geminiStudySet(instructions, schema, title, text, check, ask = "Create my study set for this document.", time = 240_000, pick = false) {
   const end = Date.now() + time;
   if (!hasBackup()) return geminiStudySetOnly(instructions, schema, title, text, check, ask, time);
   // With backup AIs set up, Gemini gets about half the time and the backups the rest.
@@ -113,7 +118,7 @@ export async function geminiStudySet(instructions, schema, title, text, check, a
     if (e instanceof GeminiError && e.status === 422) throw e; // blocked: another AI shouldn't try either
     console.error("gemini failed, trying the backup AIs:", e.message.slice(0, 200));
     try {
-      return await backupJson(instructions, schema, title, text, check, ask, end);
+      return await backupJson(instructions, schema, title, text, check, ask, end, pick);
     } catch (b) {
       console.error("backup AIs failed too:", b.message.slice(0, 200));
       throw e;
@@ -163,7 +168,7 @@ export async function geminiChat(instructions, title, text, messages, write) {
   let res;
   try {
     res = await call("streamGenerateContent?alt=sse", body, model(), hasBackup()
-      ? { budget: 25_000, timeout: 120_000, deadline: start + 140_000 }
+      ? { budget: 12_000, start: 15_000, timeout: 120_000, deadline: start + 140_000 }
       : { budget: 45_000, timeout: 150_000, deadline: start + 280_000 });
   } catch (e) {
     if (!hasBackup() || (e instanceof GeminiError && e.status === 422)) throw e;
@@ -245,7 +250,7 @@ const PAGES_SCHEMA = {
  */
 export async function geminiReadPages(images, title) {
   const start = Date.now();
-  const vision = hasBackup() && Boolean(process.env.MISTRAL_API_KEY || process.env.OPENROUTER_API_KEY);
+  const vision = hasVisionBackup(images.length);
   const prompt = readPrompt(images, title);
   let data;
   try {
@@ -328,7 +333,7 @@ export function geminiErrorMessage(error) {
  */
 export async function geminiVisionJson(images, prompt, schema, check, ask) {
   const start = Date.now();
-  const vision = hasBackup() && Boolean(process.env.MISTRAL_API_KEY || process.env.OPENROUTER_API_KEY);
+  const vision = hasVisionBackup(images.length);
   const body = {
     systemInstruction: { parts: [{ text: prompt }] },
     contents: [{

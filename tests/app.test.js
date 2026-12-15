@@ -573,6 +573,72 @@ test("if the backup AIs fail too, the app still makes its own quick summary", as
   }
 });
 
+// A long document: 60 pages, with the answer on page 41 only.
+const LONG = Array.from({ length: 60 }, (_, i) => `[Page ${i + 1}]\n${i === 40 ? "Osmosis is the movement of water across a partially permeable membrane. " : ""}${`General notes about revision number ${i + 1} and how to read. `.repeat(40)}`).join("\n\n");
+
+test("Groq: a chat about a long document sends only the matching pages and fits its limit", async () => {
+  process.env.GROQ_API_KEY = "g-key";
+  try {
+    await withFakeGemini((url) => (url.includes("groq.com")
+      ? Response.json({ choices: [{ message: { content: "Water moving. Source: page 41" } }] })
+      : new Response("busy", { status: 503 })), async (calls) => {
+      const { POST } = await import("../api/chat.js");
+      const { tokens } = await import("../api/_backup.js");
+      const res = await POST(post({ title: "P", text: LONG, messages: [{ role: "user", content: "What is osmosis across a membrane?" }] }));
+      assert.match(await res.text(), /page 41/);
+      const sent = JSON.parse(calls.find((c) => c.url.includes("groq.com")).init.body);
+      const system = sent.messages[0].content;
+      assert.match(system, /\[Page 41\]\nOsmosis is the movement/);
+      assert.ok(tokens(system) + sent.max_completion_tokens < 8000, "fits in Groq's tokens a minute");
+      assert.equal(sent.messages.at(-1).content, "What is osmosis across a membrane?");
+      assert.equal(sent.reasoning_effort, "low");
+    });
+  } finally {
+    delete process.env.GROQ_API_KEY;
+  }
+});
+
+test("Groq: short notes get a study set, its next model is tried when one is busy, and a long PDF is never cut short", async () => {
+  let asked = 0;
+  process.env.GROQ_API_KEY = "g-key";
+  try {
+    await withFakeGemini((url) => (url.includes("groq.com")
+      ? (++asked === 1 ? new Response("limit", { status: 429 }) : Response.json({ choices: [{ message: { content: JSON.stringify(MINI_SET) } }] }))
+      : new Response("busy", { status: 503 })), async (calls) => {
+      const { POST } = await import("../api/study.js");
+      const groq = () => calls.filter((c) => c.url.includes("groq.com")).map((c) => JSON.parse(c.init.body));
+      const set = await (await POST(post({ title: "P", text: TEXT }))).json();
+      assert.equal(set.backup, undefined, "a real study set");
+      assert.deepEqual(groq().map((b) => b.model), ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+      assert.ok(groq().every((b) => b.max_completion_tokens < 8000));
+      const long = await (await POST(post({ title: "P", text: LONG }))).json();
+      assert.equal(long.backup, true, "the app's own quick summary of the whole PDF");
+      assert.equal(groq().length, 2, "Groq isn't asked for something that can't fit");
+    });
+  } finally {
+    delete process.env.GROQ_API_KEY;
+  }
+});
+
+test("Groq reads one or two photos, and leaves bigger batches to Gemini", async () => {
+  process.env.GROQ_API_KEY = "g-key";
+  try {
+    const { hasVisionBackup } = await import("../api/_backup.js");
+    assert.equal(hasVisionBackup(1), true);
+    assert.equal(hasVisionBackup(4), false);
+    await withFakeGemini((url) => (url.includes("groq.com")
+      ? Response.json({ choices: [{ message: { content: JSON.stringify({ pages: ["Cell theory"] }) } }] })
+      : new Response("busy", { status: 503 })), async (calls) => {
+      const { geminiReadPages } = await import("../api/_gemini.js");
+      assert.deepEqual(await geminiReadPages([{ data: "AAAA", mimeType: "image/jpeg" }], "Bio"), ["Cell theory"]);
+      const sent = JSON.parse(calls.find((c) => c.url.includes("groq.com")).init.body);
+      assert.equal(sent.model, "qwen/qwen3.8-27b");
+    });
+  } finally {
+    delete process.env.GROQ_API_KEY;
+  }
+});
+
 test("chat falls back to a backup AI when Gemini is busy", async () => {
   process.env.OPENROUTER_API_KEY = "o-key";
   try {

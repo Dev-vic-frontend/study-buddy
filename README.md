@@ -49,7 +49,7 @@ Optional backup AIs, used when every Gemini model is busy (each has a free plan;
 | Key | Service | Used for |
 |---|---|---|
 | `MISTRAL_API_KEY` | Mistral (console.mistral.ai) | study sets, exams, chat, photos and scans |
-| `GROQ_API_KEY` | Groq (console.groq.com) | study sets (shorter PDFs), exams, chat, voice notes |
+| `GROQ_API_KEY` | Groq (console.groq.com) | chat, voice notes, explaining mistakes, study sets and exams from short notes (a few pages), one or two photos |
 | `OPENROUTER_API_KEY` | OpenRouter (openrouter.ai) | study sets, exams, chat, photos and scans |
 
 If no AI is available at all, the app still works: it builds a quick study set from the PDF's own sentences, and reads photos and scans on the student's device.
