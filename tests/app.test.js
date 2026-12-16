@@ -2047,3 +2047,23 @@ test("courses of study: every Nigerian degree and world faculties, no duplicates
   const { PROGRAMME_GROUPS, PROGRAMMES } = await import("../region.js");
   assert.ok(Object.keys(PROGRAMME_GROUPS).length >= 10 && PROGRAMMES.includes("Computer Science") && PROGRAMMES.includes("Medicine"));
 });
+
+test("public pages: every picture, page link and section link works", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const root = new URL("../", import.meta.url);
+  const pages = ["index.html", "lecturers.html", "help.html", "privacy.html"];
+  const html = Object.fromEntries(pages.map((p) => [p, readFileSync(new URL(p, root), "utf8")]));
+  const ids = (p) => new Set([...html[p].matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const p of pages) {
+    for (const [, src] of html[p].matchAll(/(?:src|srcset)="(images\/[^"]+)"/g)) assert.ok(existsSync(new URL(src, root)), `${p}: ${src}`);
+    for (const [, href] of html[p].matchAll(/<a[^>]*href="([^"]+)"/g)) {
+      if (/^https?:/.test(href)) continue;
+      const [file, hash] = href.split("#");
+      const to = file || p;
+      assert.ok(existsSync(new URL(to, root)), `${p}: ${href}`);
+      // #guide-x on the help page opens one part of the guide
+      if (hash && html[to]) assert.ok(ids(to).has(/^guide-/.test(hash) ? hash.replace("guide-", "g-t-") : hash), `${p}: ${href}`);
+    }
+  }
+  assert.match(html["index.html"], /Nora is an AI study mentor, not a real person/);
+});

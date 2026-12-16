@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Old links to parts of this page that now have their own page.
+(function () {
+  const h = location.hash;
+  if (/^#(guide(-\w+)?|tour|install)$/.test(h)) location.replace("help.html" + h);
+  else if (/^#(for-)?lecturers$/.test(h)) location.replace("lecturers.html");
+})();
+</script>
 <title>Study Buddy: turn any PDF into flashcards, quizzes and a tutor</title>
 <meta name="description" content="Upload your notes, a textbook chapter or a past paper and get a clear summary, flashcards, quizzes, practice exams and an AI tutor. Lecturers can turn rough notes into lecture notes and exam papers.">
 <link rel="canonical" href="https://study-buddy-nu-rose.vercel.app/">
@@ -15,7 +23,7 @@
 <meta property="og:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Study Buddy: upload your notes, get exam-ready. A screenshot of the app showing a study guide.">
+<meta property="og:image:alt" content="Study Buddy: upload your notes, get exam-ready. A screenshot of the app's home screen.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Study Buddy: study smarter, not longer">
 <meta name="twitter:description" content="Turn any PDF or photo of your notes into a summary, flashcards, quizzes, practice exams and an AI tutor.">
@@ -23,7 +31,6 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
-<meta name="theme-color" content="#101c2c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Caveat:wght@500;600&display=swap">
@@ -32,7 +39,6 @@
 <script src="theme.js"></script>
 <script src="/icons.js"></script>
 <script src="pwa.js" defer></script>
-<script src="reel.js" defer></script>
 <script type="module" src="i18n.js"></script>
 </head>
 <body class="landing">
@@ -42,11 +48,11 @@
   <div class="wrap top-inner">
     <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
     <nav class="nav" aria-label="Main">
-      <a class="link hide-sm" href="#ways" data-i18n="nav.features">Features</a>
-      <a class="link hide-sm" href="#how" data-i18n="nav.how">How it works</a>
-      <a class="link hide-sm" href="#lecturers">For lecturers</a>
+      <a class="link hide-sm" href="#how" data-i18n="nav.features">Features</a>
+      <a class="link hide-sm" href="#ways" data-i18n="nav.how">How it works</a>
+      <a class="link hide-sm" href="lecturers.html">For lecturers</a>
       <a class="link hide-sm" href="#maker">About</a>
-      <a class="link hide-sm" href="#faq">FAQ</a>
+      <a class="link hide-sm" href="help.html">Help</a>
       <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -56,43 +62,23 @@
 </header>
 
 <main>
-  <!-- HERO -->
-  <section class="hero3 wrap">
+  <!-- 1. HERO: what it does, with the real app right under it -->
+  <section class="hero3 hero4 wrap">
     <div class="hero-copy">
-      <span class="kicker hero-eyebrow reveal">A study companion made with students in mind</span>
       <h1 class="reveal">Studying shouldn't feel like <em class="serif">starting all over again.</em></h1>
       <p class="lead reveal" data-i18n="hero.lead">Turn your notes into clear summaries, flashcards and exam practice, and ask your tutor anything in the language you think in.</p>
-      <p class="hand hand-hero reveal" aria-hidden="true">start here, it takes about a minute <svg viewBox="0 0 60 40" width="46" height="30"><path d="M4 6c14 2 30 8 40 24M44 30l-9-2M44 30l1-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
       <div class="hero-actions reveal">
         <a class="btn btn-lg" href="app.html">Upload a PDF <span aria-hidden="true">→</span></a>
         <a class="btn btn-ghost btn-lg" href="app.html#sample">Try the sample</a>
       </div>
-      <ul class="ticks reveal" aria-label="Highlights">
-        <li>Made from your own notes</li><li>Works on your phone</li><li>Free</li>
-      </ul>
+      <p class="hero-fine reveal">Free. Works on your phone. Made from your own notes.</p>
     </div>
-    <div class="showcase reveal">
-      <div class="show-browser">
-        <div class="show-bar" aria-hidden="true"><i></i><i></i><i></i><span>study-buddy-nu-rose.vercel.app/app</span></div>
-        <div class="show-screens" id="show-screens">
-          <figure class="show-slide on"><img class="th-l" src="images/shots/hero-summary-light.webp" alt="The app showing a study guide on photosynthesis: the summary, study streak, cards learned and the study tools" width="2560" height="1600" fetchpriority="high"><img class="th-d" src="images/shots/hero-summary-dark.webp" alt="The app showing a study guide on photosynthesis: the summary, study streak, cards learned and the study tools" width="2560" height="1600" fetchpriority="high" loading="lazy"></figure>
-          <figure class="show-slide"><img class="th-l" src="images/shots/hero-quiz-light.webp" alt="The quiz: a wrong answer, with the AI explaining the mistake and giving a similar question" width="2560" height="1600" loading="lazy" decoding="async"><img class="th-d" src="images/shots/hero-quiz-dark.webp" alt="The quiz: a wrong answer, with the AI explaining the mistake and giving a similar question" width="2560" height="1600" loading="lazy" decoding="async"></figure>
-          <figure class="show-slide"><img class="th-l" src="images/shots/hero-progress-light.webp" alt="The progress page: study streak, cards learned, exams taken and a chart of exam scores over time" width="2560" height="1600" loading="lazy" decoding="async"><img class="th-d" src="images/shots/hero-progress-dark.webp" alt="The progress page: study streak, cards learned, exams taken and a chart of exam scores over time" width="2560" height="1600" loading="lazy" decoding="async"></figure>
-        </div>
-      </div>
-      <div class="show-phone"><img class="th-l" src="images/shots/phone-cards-light.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high"><img class="th-d" src="images/shots/phone-cards-dark.webp" alt="The app on a phone, showing a flashcard" width="1170" height="2532" fetchpriority="high" loading="lazy"></div>
-      <div class="show-dots" role="group" aria-label="Choose a screenshot">
-        <button type="button" aria-pressed="true">Summary</button><button type="button" aria-pressed="false">Quiz</button><button type="button" aria-pressed="false">Progress</button>
-      </div>
-    </div>
+    <figure class="app-shot reveal">
+      <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/app-home-phone-light.webp"><img src="images/shots/app-home-light.webp" alt="The Study Buddy home screen: the course you are studying, a four-step learning journey and today's goals" width="1920" height="1200" fetchpriority="high"></picture>
+      <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/app-home-phone-dark.webp"><img src="images/shots/app-home-dark.webp" alt="The Study Buddy home screen: the course you are studying, a four-step learning journey and today's goals" width="1920" height="1200" loading="lazy"></picture>
+    </figure>
   </section>
 
-  <dialog class="ft-zoom" id="ft-zoom" aria-label="Screenshot">
-    <form method="dialog"><button class="btn btn-ghost btn-sm ft-close" aria-label="Close">✕</button></form>
-    <img alt="">
-  </dialog>
-
-  <!-- REACH: real counts from the app's own data -->
   <section class="wrap reach" aria-label="Where Study Buddy works">
     <ul class="reach-list">
       <li><b>29</b><span data-i18n="reach.exams">exams to practise for</span><small data-i18n="reach.exams.line">in 10 regions, from JAMB and KCSE to A Levels and the SAT</small></li>
@@ -102,7 +88,7 @@
     <p class="reach-note" data-i18n="reach.note">The app's menus and buttons are in English for now.</p>
   </section>
 
-  <!-- TRY IT LIVE -->
+  <!-- 2. TRY IT LIVE -->
   <section class="section wrap" id="try">
     <div class="center-head">
       <span class="kicker">Try it right here</span>
@@ -133,17 +119,47 @@
     </div>
   </section>
 
-  <!-- FEATURE REEL: plays like a video, one feature after another (reel.js) -->
-  <section class="section wrap band" id="tour">
-    <div class="center-head">
-      <span class="kicker">See it in action</span>
-      <h2>Here's everything it does.</h2>
-      <p class="sub" style="margin:14px auto 30px">Sit back and watch, or tap ‹ › to move at your own pace.</p>
+  <!-- 3. WHAT YOUR NOTES BECOME: real screens, one at a time -->
+  <section class="section wrap" id="how">
+    <span id="features" class="anchor" aria-hidden="true"></span>
+    <span class="kicker">From one PDF</span>
+    <h2>What your notes become.</h2>
+    <p class="sub">Upload your notes, slides or photos of your handwriting. A minute or so later you have all of this. These are real screens from the app.</p>
+    <div class="become reveal">
+      <div class="become-tabs" role="tablist" aria-label="What your notes become">
+        <button type="button" role="tab" id="bt-summary" aria-controls="bp-summary" aria-selected="true"><b>Summary</b><span>The big picture first, then chapter by chapter. Read it, or have it read to you.</span></button>
+        <button type="button" role="tab" id="bt-cards" aria-controls="bp-cards" aria-selected="false" tabindex="-1"><b>Flashcards</b><span>Each card comes back just before you'd forget it.</span></button>
+        <button type="button" role="tab" id="bt-quiz" aria-controls="bp-quiz" aria-selected="false" tabindex="-1"><b>Quiz</b><span>Get one wrong and it explains why, in simple words.</span></button>
+        <button type="button" role="tab" id="bt-exam" aria-controls="bp-exam" aria-selected="false" tabindex="-1"><b>Mock exam</b><span>Timed and marked, so the real one feels familiar.</span></button>
+        <button type="button" role="tab" id="bt-tutor" aria-controls="bp-tutor" aria-selected="false" tabindex="-1"><b>Tutor</b><span>Ask anything about your notes, by typing or by voice.</span></button>
+      </div>
+      <div class="become-view">
+        <figure role="tabpanel" id="bp-summary" aria-labelledby="bt-summary">
+          <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/phone-summary-light.webp"><img src="images/shots/big-summary-light.webp" alt="A summary of a photosynthesis study guide, with the big picture first and then each chapter" width="1290" height="878" loading="lazy" decoding="async"></picture>
+          <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/phone-summary-dark.webp"><img src="images/shots/big-summary-dark.webp" alt="A summary of a photosynthesis study guide, with the big picture first and then each chapter" width="1290" height="878" loading="lazy" decoding="async"></picture>
+        </figure>
+        <figure role="tabpanel" id="bp-cards" aria-labelledby="bt-cards" hidden>
+          <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/phone-cards-light.webp"><img src="images/shots/big-cards-light.webp" alt="A flashcard asking where the Calvin cycle takes place" width="1290" height="878" loading="lazy" decoding="async"></picture>
+          <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/phone-cards-dark.webp"><img src="images/shots/big-cards-dark.webp" alt="A flashcard asking where the Calvin cycle takes place" width="1290" height="878" loading="lazy" decoding="async"></picture>
+        </figure>
+        <figure role="tabpanel" id="bp-quiz" aria-labelledby="bt-quiz" hidden>
+          <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/phone-quiz-light.webp"><img src="images/shots/big-quiz-light.webp" alt="A quiz question answered wrongly, with the right answer marked and the mistake explained" width="1290" height="878" loading="lazy" decoding="async"></picture>
+          <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/phone-quiz-dark.webp"><img src="images/shots/big-quiz-dark.webp" alt="A quiz question answered wrongly, with the right answer marked and the mistake explained" width="1290" height="878" loading="lazy" decoding="async"></picture>
+        </figure>
+        <figure role="tabpanel" id="bp-exam" aria-labelledby="bt-exam" hidden>
+          <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/phone-exam-light.webp"><img src="images/shots/big-exam-light.webp" alt="A timed mock exam question with a countdown clock" width="1290" height="878" loading="lazy" decoding="async"></picture>
+          <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/phone-exam-dark.webp"><img src="images/shots/big-exam-dark.webp" alt="A timed mock exam question with a countdown clock" width="1290" height="878" loading="lazy" decoding="async"></picture>
+        </figure>
+        <figure role="tabpanel" id="bp-tutor" aria-labelledby="bt-tutor" hidden>
+          <picture class="th-l"><source media="(max-width: 700px)" srcset="images/shots/phone-tutor-light.webp"><img src="images/shots/big-tutor-light.webp" alt="A chat with the tutor about why leaves look green" width="1290" height="878" loading="lazy" decoding="async"></picture>
+          <picture class="th-d"><source media="(max-width: 700px)" srcset="images/shots/phone-tutor-dark.webp"><img src="images/shots/big-tutor-dark.webp" alt="A chat with the tutor about why leaves look green" width="1290" height="878" loading="lazy" decoding="async"></picture>
+        </figure>
+      </div>
     </div>
-    <div class="reel reveal" id="reel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Every feature of Study Buddy"></div>
+    <p class="ways-together">There's more inside: past questions solved, video lessons, a study plan, a CGPA calculator, scholarships and study rooms. <a href="help.html#tour">See everything it does</a>.</p>
   </section>
 
-  <!-- JOURNEY: the same four steps as the dashboard, joined by a gold line -->
+  <!-- 4. JOURNEY: the same four steps as the dashboard, joined by a gold line -->
   <section class="section wrap" id="ways">
     <span class="kicker">How it helps</span>
     <h2>Understand, practise, remember, grow.</h2>
@@ -154,49 +170,10 @@
       <li><a class="tool reveal" href="app.html#sample"><span class="tool-tag"><i>03</i>Remember</span><h3 data-i18n="journey.remember.title">Keep it for exam day</h3><p data-i18n="journey.remember.line">Flashcards that come back just before you'd forget them, plus a one-page revision sheet.</p><span class="tool-go" data-i18n="journey.remember.go">Try the flashcards →</span></a></li>
       <li><a class="tool reveal" href="app.html"><span class="tool-tag"><i>04</i>Grow</span><h3 data-i18n="journey.grow.title">See yourself improve</h3><p data-i18n="journey.grow.line">Track your scores, plan your revision and work out the grades you need.</p><span class="tool-go" data-i18n="journey.grow.go">Plan my revision →</span></a></li>
     </ol>
-    <p class="ways-together">Studying with friends? Class chat, study rooms and live quiz battles are in <b>Study Together</b> inside the app. Teaching a class? <a href="#lecturers">See the lecturer tools</a>.</p>
+    <p class="ways-together">Studying with friends? Class chat, study rooms and live quiz battles are in <b>Study Together</b> inside the app. Teaching a class? <a href="lecturers.html">See the lecturer page</a>.</p>
   </section>
 
-  <!-- FEATURES: real screenshots, for students and for lecturers -->
-  <section class="section wrap" id="features">
-    <span id="how" class="anchor" aria-hidden="true"></span>
-    <span class="kicker">From one PDF</span>
-    <h2>One PDF in. A full study set out.</h2>
-    <div class="steps2 steps-in">
-      <div class="step2 reveal"><span class="num">01</span><h3>Upload your PDF</h3><p>Notes, slides saved as PDF, or a book chapter. Your browser pulls out the text, then sends it securely to our AI provider to build your study set.</p></div>
-      <div class="step2 reveal"><span class="num">02</span><h3>AI builds your study set</h3><p>The AI reads it and writes your summary, flashcards, quiz and a practice exam.</p></div>
-      <div class="step2 reveal"><span class="num">03</span><h3>Study your way</h3><p>Flip cards, take exams, follow your plan and ask questions until it clicks. Your sets are saved to your account.</p></div>
-    </div>
-    <p class="sub">Your study materials are the starting point: summaries, questions and explanations are built around the notes, slides or past papers you upload. These are real screenshots of the app.</p>
-    <div class="ft-panel" id="ft-students">
-      <div class="ft-grid">
-        <article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Smart summary"><img class="th-l" src="images/shots/f-summary-light.webp" alt="A summary of a photosynthesis study guide, chapter by chapter" width="1560" height="1520" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-summary-dark.webp" alt="A summary of a photosynthesis study guide, chapter by chapter" width="1560" height="1520" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Smart summary</h3><p>The big picture, then chapter by chapter, with the key points and terms. Listen to it read aloud or save it as a PDF.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Flashcards that remember"><img class="th-l" src="images/shots/f-cards-light.webp" alt="A flashcard with buttons to show the answer and shuffle" width="1560" height="1148" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-cards-dark.webp" alt="A flashcard with buttons to show the answer and shuffle" width="1560" height="1148" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Flashcards that remember</h3><p>Spaced repetition shows each card again just before you'd forget it, so revision sticks.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Quizzes that explain mistakes"><img class="th-l" src="images/shots/f-quiz-light.webp" alt="A quiz question answered wrongly, with an explanation and a similar question" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-quiz-dark.webp" alt="A quiz question answered wrongly, with an explanation and a similar question" width="1560" height="1800" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Quizzes that explain mistakes</h3><p>Get one wrong and the AI explains why in simple words, then gives you a similar question to try.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Past questions, solved"><img class="th-l" src="images/shots/f-past-light.webp" alt="A past exam question with its step-by-step solution" width="1560" height="1640" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-past-dark.webp" alt="A past exam question with its step-by-step solution" width="1560" height="1640" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Past questions, solved</h3><p>Upload an old exam paper. Get every question solved step by step, plus new questions to practise.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Your own AI tutor"><img class="th-l" src="images/shots/f-chat-light.webp" alt="A chat with the AI tutor about why leaves look green" width="1560" height="1400" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-chat-dark.webp" alt="A chat with the AI tutor about why leaves look green" width="1560" height="1400" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Your own AI tutor</h3><p>Ask anything, by typing or with your voice, and get clear answers based on your own notes.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: See your progress"><img class="th-l" src="images/shots/f-progress-light.webp" alt="The progress page with exam scores over time and topics to work on" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-progress-dark.webp" alt="The progress page with exam scores over time and topics to work on" width="1560" height="1800" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>See your progress</h3><p>Your exam scores over time, the topics you miss most, and all your courses on one page.</p></div>
-        </article>
-      </div>
-      <ul class="ft-more" aria-label="And also">
-        <li>Exam practice: JAMB, WAEC, KCSE, A Levels, SAT, JEE, IB and more</li><li>Scholarships, checked on official sites</li><li>1-page revision sheet</li><li>Explain any part you highlight</li><li>CGPA calculator and exam timetable</li><li>Video lessons</li><li>Timed practice exams</li><li>Study plan and reminders</li><li>Read aloud</li><li>Check your handwritten working</li><li>Combine PDFs into one course</li><li>Saved privately to your account</li><li>Works on your phone, with dark mode</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- FOR LECTURERS -->
+  <!-- 5. NORA -->
   <section class="section wrap" id="meet-buddy">
     <div class="mb-grid">
       <div class="mb-stage reveal">
@@ -207,6 +184,7 @@
         <span class="kicker" id="mb-kicker">Meet Nora</span>
         <h2>A study mentor who <em class="serif">keeps you going.</em></h2>
         <p class="mb-lead" id="mb-lead">Nora lives in the corner of the app, and she talks. She welcomes you when you sign in, and speaks up at the moments that matter: a finished quiz, a tough score, a streak about to break. Then she gets out of your way.</p>
+        <p class="mb-ai" id="mb-ai">Nora is an AI study mentor, not a real person. The same goes for Kai.</p>
         <div class="mb-moments" role="tablist" aria-label="See how Nora reacts">
           <button type="button" role="tab" aria-selected="true" data-mood="wave" data-text="Good morning, welcome! I'm Nora, and I'll be studying with you. You have 12 flashcards to review today.">Welcomes you</button>
           <button type="button" role="tab" aria-selected="false" data-mood="cheer" data-text="90% on the quiz! That's real understanding. Come back in a few days to lock it in.">Cheers you on</button>
@@ -220,143 +198,7 @@
     </div>
   </section>
 
-  <section class="section wrap" id="lecturers">
-    <div class="lect reveal">
-      <div>
-        <span class="kicker">For lecturers too</span>
-        <h2>Rough notes in. A clean lecture note out.</h2>
-        <p class="sub">Upload your handwritten or typed notes and the course details. You get a clear, well-structured lecture note with learning objectives, worked examples, figure placeholders, a summary and tutorial questions with answers, ready to edit and share as a PDF. Then turn it into an exam paper with a marking scheme in one tap.</p>
-        <a class="btn btn-lg" href="app.html#lecturer">Make a lecture note →</a>
-      </div>
-      <ul class="lect-list">
-        <li>Learning objectives and a course header</li>
-        <li>Your content, rewritten clearly, in your order</li>
-        <li>Worked examples with full steps</li>
-        <li>Tutorial questions, with answers on a separate page</li>
-        <li>Exam questions with a full marking scheme</li>
-        <li>A list of anything you should double-check</li>
-        <li>Edit anything before you share, as clean PDFs without our branding</li>
-        <li>Turn your note into a study set for your class</li>
-      </ul>
-    </div>
-    <div class="lect-shots" id="for-lecturers">
-      <div class="ft-grid">
-        <article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Rough notes in, lecture note out"><img class="th-l" src="images/shots/f-note-light.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-note-dark.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Rough notes in, lecture note out</h3><p>Upload typed notes, scans or photos of handwriting. Get objectives, clear sections, worked examples and tutorial questions.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Exam papers in minutes"><img class="th-l" src="images/shots/f-paper-light.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-paper-dark.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>Exam papers in minutes</h3><p>Multiple choice, short answer and theory questions from your note, with instructions and marks.</p></div>
-        </article><article class="ft-card reveal">
-          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: A full marking scheme"><img class="th-l" src="images/shots/f-scheme-light.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-scheme-dark.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"></button>
-          <div class="ft-body"><h3>A full marking scheme</h3><p>The answer key, model answers and the points to award marks for, as a separate PDF.</p></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- GUIDE: how to use every part of the app -->
-  <section class="section wrap" id="guide">
-    <span class="kicker">Guide</span>
-    <h2>How to use it</h2>
-    <p class="sub">Pick a part of the app to see where to find it and what to tap. New here? Start with <b>Getting started</b>.</p>
-    <div class="guide reveal">
-      <div class="g-nav" role="tablist" aria-label="Parts of the app"><button type="button" role="tab" class="g-btn" id="g-t-start" aria-controls="g-p-start" aria-selected="true"><span class="g-ico" aria-hidden="true"><svg class="i i-rocket" aria-hidden="true" focusable="false"><use href="/icons.svg#rocket"></use></svg></span><span>Getting started</span></button><button type="button" role="tab" class="g-btn" id="g-t-sets" aria-controls="g-p-sets" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span><span>My courses</span></button><button type="button" role="tab" class="g-btn" id="g-t-progress" aria-controls="g-p-progress" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg></span><span>My progress</span></button><button type="button" role="tab" class="g-btn" id="g-t-summary" aria-controls="g-p-summary" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><span>Summary</span></button><button type="button" role="tab" class="g-btn" id="g-t-video" aria-controls="g-p-video" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></span><span>Video lesson</span></button><button type="button" role="tab" class="g-btn" id="g-t-cards" aria-controls="g-p-cards" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></span><span>Flashcards</span></button><button type="button" role="tab" class="g-btn" id="g-t-quiz" aria-controls="g-p-quiz" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span><span>Quiz</span></button><button type="button" role="tab" class="g-btn" id="g-t-exam" aria-controls="g-p-exam" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><span>Practice exam</span></button><button type="button" role="tab" class="g-btn" id="g-t-past" aria-controls="g-p-past" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span><span>Past questions</span></button><button type="button" role="tab" class="g-btn" id="g-t-plan" aria-controls="g-p-plan" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></span><span>Study plan</span></button><button type="button" role="tab" class="g-btn" id="g-t-ask" aria-controls="g-p-ask" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span><span>Ask the tutor</span></button><button type="button" role="tab" class="g-btn" id="g-t-cgpa" aria-controls="g-p-cgpa" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg></span><span>CGPA and timetable</span></button><button type="button" role="tab" class="g-btn" id="g-t-lecturer" aria-controls="g-p-lecturer" aria-selected="false" tabindex="-1"><span class="g-ico" aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></span><span>For lecturers</span></button></div>
-      <div class="g-body"><div class="g-panel" role="tabpanel" id="g-p-start" aria-labelledby="g-t-start">
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-rocket" aria-hidden="true" focusable="false"><use href="/icons.svg#rocket"></use></svg></span><div><h3>Getting started</h3><p>Make your first study set in about a minute.</p></div></div>
-          <p class="g-where"><span>Where:</span> Home page → Start studying</p>
-          
-          <ol class="g-steps"><li>Tap <b>Start studying</b> at the top of this page (or <b>Upload a PDF</b>).</li><li>Create a free account with your email or Google. Your study sets are then saved to your account.</li><li>Choose your file: a PDF, <b>several PDFs at once</b> for a whole course, or <b>photos</b> of your notes (handwriting works too).</li><li>Wait while the AI reads it. Your study set opens on the <b>Summary</b> tab.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Everything lives in the row of tabs at the top of your study set. On a phone, swipe the tabs sideways to see them all.</p>
-          <p class="g-tip"><svg class="i i-share" aria-hidden="true" focusable="false"><use href="/icons.svg#share"></use></svg> On a phone, <a href="#install">install the app</a> to your home screen. Study sets you've opened then work with no internet.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="sets">Next: My courses →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-sets" aria-labelledby="g-t-sets" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg></span><div><h3>My courses</h3><p>Find every study set you've made, on any phone or computer.</p></div></div>
-          <p class="g-where"><span>Where:</span> Upload page → My courses</p>
-          
-          <ol class="g-steps"><li>Tap <b>＋ New PDF</b> inside a study set to go back to the upload page.</li><li>Scroll down to <b>My courses</b>. Each set shows its pages, cards learned and exam date.</li><li>Tap <b>Open</b> to carry on where you stopped. Flashcards due today are shown at the top.</li><li>Got next week's notes? Open the set and tap <b><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> Add PDF</b> to add them to the same course.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Sign in with the same account on your phone and laptop and your sets, progress and plan follow you.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="progress">Next: My progress →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-progress" aria-labelledby="g-t-progress" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg></span><div><h3>My progress</h3><p>All your courses, scores and weak topics on one page.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg> Progress, or My courses → <svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg> My progress</p>
-          <ol class="g-steps"><li>Tap <b><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg> Progress</b> at the top of any study set.</li><li>See your <b>streak</b>, flashcards learned, exams taken and the days to your next exam.</li><li>The chart shows your <b>practice exam scores over time</b>, one line per course. Tap a dot to see that exam.</li><li><b>Topics to work on</b> lists what you miss most across all your exams. Tap <b>Ask the tutor →</b> to get it explained.</li><li>Under <b>Your courses</b>, tap <b>Open →</b> to jump back into one.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Take a practice exam every few days: the more exams you take, the clearer your weak topics become.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="summary">Next: Summary →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-summary" aria-labelledby="g-t-summary" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><div><h3>Summary</h3><p>Your whole document explained simply, chapter by chapter.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg> Summary</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt on"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Pick a length at the top: <b><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg> 1-page sheet</b> for the night before the exam, <b><svg class="i i-book" aria-hidden="true" focusable="false"><use href="/icons.svg#book"></use></svg> Normal</b>, or <b><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> Detailed</b> for hard topics, with real-life examples, common mistakes and exam tips.</li><li>Read <b>In a nutshell</b> first for the big picture.</li><li>Tap a chapter name to jump to it. Each chapter has an explanation, key points and worked examples.</li><li>Scroll down for the <b>Key points</b>, the <b>Formula sheet</b> and <b>Key terms</b>.</li><li>Tap <b><svg class="i i-volume" aria-hidden="true" focusable="false"><use href="/icons.svg#volume"></use></svg> Read summary aloud</b> to listen, or the <svg class="i i-volume" aria-hidden="true" focusable="false"><use href="/icons.svg#volume"></use></svg> on one chapter to hear just that chapter.</li><li>Tap <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download summary as PDF</b> to save or print it.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Don't understand a sentence or formula? Highlight it and tap <b>Explain this</b> to get it in simpler words, with an everyday example.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="video">Next: Video lesson →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-video" aria-labelledby="g-t-video" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></span><div><h3>Video lesson</h3><p>A teacher explains your summary out loud, slide by slide.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg> Video</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt on"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Open the <b>Video</b> tab and press <b>play</b>.</li><li>Each slide shows a part of your summary while it is explained.</li><li>Pause any time, or skip back to hear a slide again.</li><li>Change the <b>speed</b> and the <b>voice</b> under the video.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> It uses your device's own voice, so it's free and doesn't use your daily AI limit.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="cards">Next: Flashcards →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-cards" aria-labelledby="g-t-cards" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></span><div><h3>Flashcards</h3><p>Remember it for the exam with smart review.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg> Flashcards</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt on"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Read the question and think of the answer.</li><li>Tap the card (or press Space) to see the answer.</li><li>Tap how well you knew it: <b>Again</b>, <b>Hard</b>, <b>Good</b> or <b>Easy</b>.</li><li>Come back when cards are due. Hard cards come back soon and easy ones much later.</li><li>Tap <b><svg class="i i-headphones" aria-hidden="true" focusable="false"><use href="/icons.svg#headphones"></use></svg> Listen to all cards</b> to study hands-free: each question, a pause to think, then the answer.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download flashcards as PDF</b> prints them with the answer under each question.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="quiz">Next: Quiz →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-quiz" aria-labelledby="g-t-quiz" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span><div><h3>Quiz</h3><p>Quick multiple-choice questions to test yourself.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg> Quiz</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt on"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Pick an answer. You see straight away if it's right, with an explanation.</li><li>Got it wrong? Tap <b><svg class="i i-help" aria-hidden="true" focusable="false"><use href="/icons.svg#help"></use></svg> Explain my mistake</b>: the AI explains it simply, then gives you a <b>similar question</b> to try.</li><li>Tap <b>Next question →</b> to go on.</li><li>At the end, see your score and <b>retry only the ones you got wrong</b>.</li><li>Tap <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download quiz as PDF</b> to answer it on paper, with the answer key on the last page.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Finishing the quiz ticks it off in your study plan by itself.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="exam">Next: Practice exam →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-exam" aria-labelledby="g-t-exam" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></span><div><h3>Practice exam</h3><p>A timed mock exam, like the real thing.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg> Exam</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt on"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Choose how many questions (10, 20 or 30) and the time, then start.</li><li>Answer multiple-choice, true/false and short written questions. The clock counts down.</li><li>Submit. The AI marks your written answers and explains what was missing.</li><li>See your score and the <b>topics to revise</b>. Tap <b><svg class="i i-help" aria-hidden="true" focusable="false"><use href="/icons.svg#help"></use></svg> Explain my mistake</b> under any answer you missed.</li><li>Every exam is saved: tap <b>Review →</b> on an old one to see it again, or <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download as PDF</b>.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Your exam history shows if your score is going up.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="past">Next: Past questions →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-past" aria-labelledby="g-t-past" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></span><div><h3>Past questions</h3><p>Upload an old exam paper and get every question solved.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg> Past Qs</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt on"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Tap <b><svg class="i i-upload" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"></use></svg> Upload a past paper</b> (PDF or photos), or <b><svg class="i i-keyboard" aria-hidden="true" focusable="false"><use href="/icons.svg#keyboard"></use></svg> Type the questions</b>.</li><li><b>Solutions</b>: every question solved step by step, with the answer and a tip.</li><li><b>Practise</b>: new questions in the same style. Solve them, then tap <b>Show solution</b>.</li><li>Solved one on paper? Tap <b><svg class="i i-camera" aria-hidden="true" focusable="false"><use href="/icons.svg#camera"></use></svg> Check my working</b> and take a photo. The AI marks it out of 10 and shows where it went wrong.</li><li>Tap <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download as PDF</b> to print the paper with all solutions.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Take the photo in good light, with the whole page in view.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="plan">Next: Study plan →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-plan" aria-labelledby="g-t-plan" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></span><div><h3>Study plan</h3><p>A plan for every day until your exam.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg> Plan</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt on"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Pick your exam date and tap <b>Make my plan</b>.</li><li>Each day shows your tasks: chapters to read, flashcards, the quiz and practice exams.</li><li>Tap <b>Go →</b> on a task to go straight to it. Most tasks tick off by themselves when you do them.</li><li>Under <b><svg class="i i-bell" aria-hidden="true" focusable="false"><use href="/icons.svg#bell"></use></svg> Daily reminder</b>, pick a time and tap <b>Add to Google Calendar</b> (or the file for iPhone and other calendars). Your phone reminds you every day.</li><li>Exam moved? Tap <b>Change date</b>. The tasks you've done are kept.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> The countdown also shows under the study set's title and in My courses.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="ask">Next: Ask the tutor →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-ask" aria-labelledby="g-t-ask" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></span><div><h3>Ask the tutor</h3><p>Stuck? Ask anything about your document.</p></div></div>
-          <p class="g-where"><span>Where:</span> Study set → <svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg> Ask</p>
-          <div class="g-tabs" aria-hidden="true"><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Summary</span><span class="gt"><i><svg class="i i-video" aria-hidden="true" focusable="false"><use href="/icons.svg#video"></use></svg></i>Video</span><span class="gt"><i><svg class="i i-cards" aria-hidden="true" focusable="false"><use href="/icons.svg#cards"></use></svg></i>Cards</span><span class="gt"><i><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></i>Quiz</span><span class="gt"><i><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg></i>Exam</span><span class="gt"><i><svg class="i i-file" aria-hidden="true" focusable="false"><use href="/icons.svg#file"></use></svg></i>Past Qs</span><span class="gt"><i><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg></i>Plan</span><span class="gt on"><i><svg class="i i-chat" aria-hidden="true" focusable="false"><use href="/icons.svg#chat"></use></svg></i>Ask</span></div>
-          <ol class="g-steps"><li>Type your question, or tap a suggestion like <b>Explain the main idea like I'm 12</b>.</li><li>Or tap <svg class="i i-mic" aria-hidden="true" focusable="false"><use href="/icons.svg#mic"></use></svg> and send a <b>voice note</b>. The tutor replies in writing.</li><li>Tap <b><svg class="i i-volume" aria-hidden="true" focusable="false"><use href="/icons.svg#volume"></use></svg> Listen</b> under an answer to hear it.</li><li>Ask follow-ups: the tutor remembers the conversation.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> From your exam results, <b>Ask the tutor about it</b> sends your weak topics here for you.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html">Open the app →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="cgpa">Next: CGPA and timetable →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-cgpa" aria-labelledby="g-t-cgpa" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg></span><div><h3>CGPA and exam timetable</h3><p>Your CGPA, the grades you need, and a revision timetable for all your courses.</p></div></div>
-          <p class="g-where"><span>Where:</span> Upload page → <svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg> CGPA and exam timetable (or <svg class="i i-calculator" aria-hidden="true" focusable="false"><use href="/icons.svg#calculator"></use></svg> CGPA in My courses)</p>
-          <ol class="g-steps"><li>On <b><svg class="i i-chart" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"></use></svg> My CGPA</b>, choose your grading scale and enter your CGPA and units so far (leave them empty in your first semester).</li><li>Add this semester's courses with their units and the grade you got or expect. Your GPA, new CGPA and class of degree update as you type.</li><li>Type <b>the CGPA you want</b> to see the GPA you need this semester, for example "A in at least 6 of your 20 units, and B in the rest".</li><li>On <b><svg class="i i-calendar" aria-hidden="true" focusable="false"><use href="/icons.svg#calendar"></use></svg> Exam timetable</b>, add each exam date and how ready you feel, then pick how much time you have each day.</li><li>Your timetable shows every day up to the last exam, with a final review the day before each exam. Link a study set to a course to open it straight from the timetable, or download the timetable as a PDF.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> It's saved to your account and works offline. Grading scales differ between schools, so check your handbook.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html#cgpa">Open CGPA and timetable →</a><button class="btn btn-ghost btn-sm g-next" type="button" data-next="lecturer">Next: For lecturers →</button></div>
-        </div><div class="g-panel" role="tabpanel" id="g-p-lecturer" aria-labelledby="g-t-lecturer" hidden>
-          <div class="g-head"><span class="g-big" aria-hidden="true"><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg></span><div><h3>For lecturers</h3><p>Turn rough notes into a professional lecture note.</p></div></div>
-          <p class="g-where"><span>Where:</span> Upload page → <svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg> Are you a lecturer?</p>
-          <ol class="g-steps"><li>Open the app and tap <b><svg class="i i-cap" aria-hidden="true" focusable="false"><use href="/icons.svg#cap"></use></svg> Are you a lecturer?</b> under the upload box.</li><li>Fill in the course code, title and level (your name, institution and the topic are optional).</li><li>Choose <b>Standard</b> or <b>Detailed</b>, and whether to add <b>tutorial questions with answers</b>.</li><li>Tap <b><svg class="i i-upload" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"></use></svg> Choose your notes</b>: PDFs, scans or photos of handwritten notes. Then tap <b><svg class="i i-sparkles" aria-hidden="true" focusable="false"><use href="/icons.svg#sparkles"></use></svg> Make my lecture note</b>.</li><li>Read the note. Check the <b><svg class="i i-alert i-warn" aria-hidden="true" focusable="false"><use href="/icons.svg#alert"></use></svg> Please check</b> list, tap <b><svg class="i i-pencil" aria-hidden="true" focusable="false"><use href="/icons.svg#pencil"></use></svg> Edit text</b> to change anything, then <b><svg class="i i-download" aria-hidden="true" focusable="false"><use href="/icons.svg#download"></use></svg> Download as PDF</b> for your students.</li><li>Tap <b><svg class="i i-notepad" aria-hidden="true" focusable="false"><use href="/icons.svg#notepad"></use></svg> Make exam questions</b> for a question paper (multiple choice, short answer and theory) with a full <b>marking scheme</b>, each as its own PDF.</li></ol>
-          <p class="g-tip"><svg class="i i-bulb" aria-hidden="true" focusable="false"><use href="/icons.svg#bulb"></use></svg> Tap <b><svg class="i i-library" aria-hidden="true" focusable="false"><use href="/icons.svg#library"></use></svg> Make a study set from it</b> to get a summary, flashcards and a quiz from your own lecture note, and see what students will see.</p>
-          <div class="g-foot"><a class="btn btn-sm" href="app.html#lecturer">Open the lecturer page →</a></div>
-        </div></div>
-    </div>
-    <p class="g-limits">Free every day: <b>20</b> AI study sets (a PDF, a course or a past paper each) and <b>60</b> AI questions (tutor answers, exams and photo checks). Reading aloud, the video and flashcards are always free.</p>
-  </section>
-
-  <!-- MAKER: who built this and why -->
+  <!-- 6. MAKER: who built this and why -->
   <section class="section wrap" id="maker">
     <div class="maker reveal">
       <div class="maker-side">
@@ -381,12 +223,13 @@
     </div>
   </section>
 
-  <!-- FAQ -->
-  <section class="section wrap faq-wrap" id="faq">
+  <!-- 7. FAQ, install and the last button -->
+  <section class="section wrap" id="faq">
+    <div class="faq-wrap">
     <div>
       <span class="kicker">FAQ</span>
       <h2>Things people ask me</h2>
-      <p class="sub">Anything else? Message me on <a href="https://www.linkedin.com/in/victor-okafor-9ba556402">LinkedIn</a>, or open the app and ask the tutor how it works.</p>
+      <p class="sub">Anything else? Message me on <a href="https://www.linkedin.com/in/victor-okafor-9ba556402">LinkedIn</a>, or read <a href="help.html">how to use it</a>.</p>
     </div>
     <div class="faq">
       <details open><summary>Is it free?</summary><p>Yes. With a free account you get 20 AI study sets and 60 AI questions a day. The sample works without an account.</p></details>
@@ -397,35 +240,12 @@
       <details><summary>Can I talk to my classmates in the app?</summary><p>Yes. <b>Study Together</b> has a class group for your course of study and level, a chat room for each course at your school, study rooms with a shared timer, and live quiz battles. Your email is never shown, and you can report or block anyone.</p></details>
       <details><summary>Can I trust the answers?</summary><p>Answers come from your own notes, but AI can still get things wrong. Double-check important facts with your lecturer or textbook.</p></details>
     </div>
-  </section>
-
-  <!-- INSTALL -->
-  <section class="section wrap" id="install">
-    <div class="install-band reveal">
-      <div class="install-art" aria-hidden="true"><img src="images/icons/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
-      <div>
-        <span class="kicker">On your phone</span>
-        <h2>Low on data? Install it.</h2>
-        <p class="sub">Add Study Buddy to your home screen and open it with one tap. Study sets you've opened before work with no internet: the summary, flashcards, quizzes and practice exams. Progress you make offline is saved to your account when you're back online.</p>
-        <div class="install-cta">
-          <button class="btn btn-lg" type="button" data-install hidden>Install Study Buddy</button>
-          <p class="install-installed" data-installed hidden><svg class="i i-check i-ok" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg> Study Buddy is installed on this device.</p>
-        </div>
-        <ul class="install-how">
-          <li><b>Android:</b> open the site in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
-          <li><b>iPhone:</b> open the site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
-          <li><b>Computer:</b> in Chrome or Edge, click the install icon at the right of the address bar.</li>
-        </ul>
-      </div>
     </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="wrap">
     <div class="cta2 reveal">
       <h2>Got an exam coming up?</h2>
       <p>Turn tonight's reading into something you actually remember.</p>
       <a class="btn btn-lg btn-white" href="app.html">Start studying, it's free →</a>
+      <p class="cta-install">Low on data? <a href="help.html#install">Put it on your phone</a> and study offline.</p>
     </div>
   </section>
 </main>
@@ -437,78 +257,46 @@
       <p class="foot-line">A little more clarity. A lot more confidence.</p>
       <p>A study tool built around the way students actually study. Always check important facts with your lecturer or textbook.</p>
     </div>
-    <div><h4>Product</h4><a href="app.html">Open the app</a><a href="#ways">Features</a><a href="#how">How it works</a><a href="#lecturers">For lecturers</a><a href="#maker">About</a></div>
-    <div><h4>Help</h4><a href="#guide">How to use it</a><a href="#faq">FAQ</a><a href="privacy.html">Privacy and terms</a><a href="https://github.com/Dev-vic-frontend/study-buddy">Source code</a></div>
+    <div><h4>Product</h4><a href="app.html">Open the app</a><a href="#how">Features</a><a href="#ways">How it works</a><a href="lecturers.html">For lecturers</a><a href="#maker">About</a></div>
+    <div><h4>Help</h4><a href="help.html">How to use it</a><a href="help.html#install">Install the app</a><a href="#faq">FAQ</a><a href="privacy.html">Privacy and terms</a><a href="https://github.com/Dev-vic-frontend/study-buddy">Source code</a></div>
   </div>
   <div class="wrap foot-bottom"><span>© <span data-year>2026</span> Study Buddy · Made by <a href="#maker">Victor Okafor</a></span><span><a href="https://github.com/Dev-vic-frontend/study-buddy">Open source</a> · <a href="privacy.html">Privacy</a></span></div>
 </footer>
 
 <script>
-// Hero showcase: cycle the app screenshots, or follow the user's choice.
+// Fade sections in as they scroll into view.
 (function () {
-  const slides = [...document.querySelectorAll(".show-slide")], dots = [...document.querySelectorAll(".show-dots button")];
-  let i = 0, timer;
-  const show = (n) => { i = n; slides.forEach((s, k) => s.classList.toggle("on", k === n)); dots.forEach((d, k) => d.setAttribute("aria-pressed", k === n)); };
-  const auto = () => { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show((i + 1) % slides.length), 4500); };
-  dots.forEach((d, k) => d.addEventListener("click", () => { show(k); auto(); }));
-  const box = document.querySelector(".showcase");
-  box?.addEventListener("mouseenter", () => clearInterval(timer));
-  box?.addEventListener("mouseleave", auto);
-  auto();
-  // Fade sections in as they scroll into view.
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .08 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-
-  // Tap a screenshot to see it bigger.
-  const zoom = document.getElementById("ft-zoom"), big = zoom.querySelector("img");
-  document.querySelectorAll(".ft-shot").forEach((b) => b.addEventListener("click", () => {
-    const img = [...b.querySelectorAll("img")].find((x) => getComputedStyle(x).display !== "none");
-    big.src = img.currentSrc || img.src;
-    big.alt = img.alt;
-    zoom.showModal();
-  }));
-  zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
 })();
 </script>
-<script>document.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });</script>
 <script>
-// Guide: one part of the app at a time (tabs, with arrow keys and "Next").
+// What your notes become: one screen at a time (tabs, with arrow keys).
 (function () {
-  const btns = [...document.querySelectorAll(".g-btn")];
-  const pick = (id, focus) => {
-    btns.forEach((b) => {
-      const on = b.id === "g-t-" + id;
-      b.setAttribute("aria-selected", on);
-      b.tabIndex = on ? 0 : -1;
-      document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
-      if (on) {
-        if (focus) b.focus();
-        const nav = b.parentElement;
-        if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
-        const bar = document.getElementById("g-p-" + id).querySelector(".g-tabs");
-        const t = bar?.querySelector(".gt.on");
-        if (t && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
-      }
+  const tabs = [...document.querySelectorAll(".become-tabs button")];
+  const pick = (b, focus) => {
+    tabs.forEach((t) => {
+      const on = t === b;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
     });
+    const row = b.parentElement;
+    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    if (focus) b.focus();
   };
-  btns.forEach((b, i) => {
-    b.addEventListener("click", () => pick(b.id.slice(4)));
+  tabs.forEach((b, i) => {
+    b.addEventListener("click", () => pick(b));
     b.addEventListener("keydown", (e) => {
       const d = ["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : ["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : 0;
       if (!d) return;
       e.preventDefault();
-      pick(btns[(i + d + btns.length) % btns.length].id.slice(4), true);
+      pick(tabs[(i + d + tabs.length) % tabs.length], true);
     });
   });
-  document.querySelectorAll(".g-next").forEach((n) => n.addEventListener("click", () => {
-    pick(n.dataset.next, true);
-    document.querySelector(".guide").scrollIntoView({ behavior: "smooth", block: "start" });
-  }));
-  // index.html#guide-plan opens that part straight away
-  const m = location.hash.match(/^#guide-(\w+)$/);
-  if (m && document.getElementById("g-t-" + m[1])) { pick(m[1]); document.getElementById("guide").scrollIntoView(); }
 })();
 </script>
+<script>document.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });</script>
 <script type="module">
 // "Meet Nora": the mentor, her reactions you can tap through, and her voice.
 import { MENTORS, art } from "./buddy.js";
@@ -564,6 +352,7 @@ if (stage) {
     document.getElementById("mb-swap").textContent = who === "male" ? `Prefer a female mentor? Meet ${other.name}` : `Prefer a male mentor? Meet ${other.name}`;
     const She = m.she[0].toUpperCase() + m.she.slice(1);
     document.getElementById("mb-lead").textContent = `${m.name} lives in the corner of the app, and ${m.she} talks. ${She} welcomes you when you sign in, and speaks up at the moments that matter: a finished quiz, a tough score, a streak about to break. Then ${m.she} gets out of your way.`;
+    document.getElementById("mb-ai").textContent = `${m.name} is an AI study mentor, not a real person. The same goes for ${other.name}.`;
     document.getElementById("mb-quiet").textContent = `Prefer quiet? One tap turns off ${m.hers} voice or ${m.hers} messages.`;
     document.querySelector(".mb-moments").setAttribute("aria-label", `See how ${m.name} reacts`);
     pick(at);

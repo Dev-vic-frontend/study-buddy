@@ -52,6 +52,7 @@ async function run(expr) {
 
 let theme = "light";
 const STYLE = `#demo-banner, .toast, #reader-bar { display: none !important; }
+  #buddy .bd-bubble, .bd-bubble { display: none !important; }
   *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; caret-color: transparent !important; }`;
 async function open(path) {
   await send("Page.navigate", { url: BASE + path });
@@ -91,7 +92,7 @@ async function shot(name, selector = null, { maxH = 900, pad = 0, keep = false, 
 const DAY = 86400000;
 const CHAT = [
   { role: "user", content: "Why do leaves look green?" },
-  { role: "assistant", content: "Chlorophyll absorbs **red and blue** light very well, but it reflects **green** light. The green light bounces back to your eyes, so the leaf looks green.\n\nThink of chlorophyll as a sponge that soaks up every colour except green. 🌿" },
+  { role: "assistant", content: "Chlorophyll absorbs **red and blue** light very well, but it reflects **green** light. The green light bounces back to your eyes, so the leaf looks green.\n\nThink of chlorophyll as a sponge that soaks up every colour except green." },
   { role: "user", content: "Quiz me on that" },
   { role: "assistant", content: "Sure! Which colours of light does chlorophyll absorb best?\n\n1. Green and yellow\n2. Red and blue\n3. Only white light\n\nReply with 1, 2 or 3." },
 ];
@@ -199,43 +200,68 @@ const QUIZ_EXPLAIN = `const real = window.fetch;
     document.querySelector("#quiz .xm-btn")?.click();
     await new Promise(r => setTimeout(r, 900));`;
 
+/** Goes to a section of the app (the buttons down the side, also there on phones but hidden). */
+const section = (name) => run(`document.querySelector('#side-nav [data-go="${name}"]').click(); await new Promise(r => setTimeout(r, 900));`);
+
+/** Opens one activity from the Practice page ("Flashcards", "Quiz", "Mock exam"). */
+const practise = async (title) => {
+  await section("practice");
+  await run(`[...document.querySelectorAll("#view-hub button, #view-hub a")].find((b) => b.textContent.trim().startsWith(${JSON.stringify(title)})).click(); await new Promise(r => setTimeout(r, 900));`);
+};
+
+/** Part of the app, cut to the same shape each time so the pictures line up. The page background fills any gap. */
+async function area(name, selector, ratio, { width = 0, pad = 16 } = {}) {
+  const r = await run(`document.querySelectorAll(".bottom-nav, .buddy").forEach((e) => { e.style.display = "none"; });
+    window.scrollTo(0, 0); const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return { x: b.left, y: b.top + scrollY, w: b.width };`);
+  await sleep(250);
+  const w = width || r.w + pad * 2;
+  const clip = { x: Math.max(0, r.x + r.w / 2 - w / 2), y: Math.max(0, r.y - pad), width: w, height: Math.round(w * ratio), scale: 1 };
+  const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 80, captureBeyondViewport: true, clip });
+  writeFileSync(new URL(`${name}-${theme}.webp`, OUT), Buffer.from(data, "base64"));
+  console.log("saved", `${name}-${theme}.webp`);
+}
+
+const START_EXAM = `[...document.querySelectorAll("#p-exam button")].find((b) => /start/i.test(b.textContent) && !b.disabled)?.click();
+  for (let k = 0; k < 40 && !document.querySelector("#p-exam .opt, #p-exam textarea"); k++) await new Promise(r => setTimeout(r, 200));
+  // the questions come in a random order: show the first multiple choice one
+  for (let k = 0; k < 9 && !document.querySelector("#p-exam .opt"); k++) { [...document.querySelectorAll("#p-exam button")].find((b) => /^Next/.test(b.textContent.trim()))?.click(); await new Promise(r => setTimeout(r, 200)); }
+  await new Promise(r => setTimeout(r, 500));`;
+
+/** The five things one PDF becomes, in the order the home page shows them. */
+async function steps(size, ratio, width) {
+  const o = { width };
+  await section("learn");
+  await run(`if (document.getElementById("view-study").hidden) [...document.querySelectorAll("#view-hub button, #view-hub a")].find((b) => /summary/i.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 900));`);
+  await area(`${size}-summary`, "#p-summary .card", ratio);
+  await practise("Flashcards");
+  await area(`${size}-cards`, "#p-cards .flip", ratio, { ...o, pad: 24 });
+  await practise("Quiz");
+  await run(QUIZ_EXPLAIN);
+  await area(`${size}-quiz`, "#quiz", ratio, { ...o, pad: 8 });
+  await practise("Mock exam");
+  await run(START_EXAM);
+  await area(`${size}-exam`, "#p-exam .card", ratio, o);
+  await section("tutor");
+  await run(`const c = document.querySelector("#p-chat .chat"); c.style.height = "${size === "big" ? 700 : 760}px"; c.style.maxHeight = "none";
+    await new Promise(r => setTimeout(r, 300)); const m = document.getElementById("msgs"); m.scrollTop = 0;`);
+  await area(`${size}-tutor`, "#msgs", ratio);
+}
+
 async function studentShots() {
-  // Big screenshots for the top of the home page (a laptop-sized window).
-  await viewport(1280, 800, 2);
+  // The app's own Home screen, for the top of the page: a laptop, and a phone.
+  await viewport(1280, 800, 1.5);
   await loadStudent();
-  await tab("summary");
-  await shot("hero-summary");
-  await tab("quiz");
-  await run(QUIZ_EXPLAIN);
-  await shot("hero-quiz");
-  await run(`document.getElementById("progress-btn").click(); await new Promise(r => setTimeout(r, 900));`);
-  await shot("hero-progress");
-
-  // Feature cards: a narrower window, so the text is bigger in the small cards.
-  await viewport(820, 1000, 2);
-  await open("/app.html");
-  await tab("summary");
-  await shot("f-summary", "#p-summary", { maxH: 760 });
-  await tab("cards");
-  await shot("f-cards", "#p-cards", { maxH: 640 });
-  await tab("quiz");
-  await run(QUIZ_EXPLAIN);
-  await shot("f-quiz", "#p-quiz", { maxH: 900 });
-  await tab("past");
-  await run(`const b = [...document.querySelectorAll("#past button")].find(b => /Open|BIO 101/.test(b.textContent)); b?.click(); await new Promise(r => setTimeout(r, 400));
-    const s = [...document.querySelectorAll("#past button")].find(b => /Show solution/.test(b.textContent)); s?.click(); await new Promise(r => setTimeout(r, 900));`);
-  await shot("f-past", "#p-past", { maxH: 820 });
-  await tab("chat");
-  await shot("f-chat", "#p-chat", { maxH: 700 });
-  await run(`document.getElementById("progress-btn").click(); await new Promise(r => setTimeout(r, 900));`);
-  await shot("f-progress", "#view-progress", { maxH: 900 });
-
-  // phone
-  await viewport(390, 844, 3, true);
-  await open("/app.html");
-  await tab("cards");
-  await run(`const t = document.querySelector("[role=tablist]"); window.scrollTo(0, t.getBoundingClientRect().top + scrollY - 84);`);
-  await shot("phone-cards", null, { keep: true });
+  await shot("app-home");
+  await viewport(1180, 1250, 1.5);
+  await loadStudent();
+  await steps("big", .68, 860);
+  await viewport(390, 844, 2, true);
+  await loadStudent();
+  await shot("app-home-phone");
+  await viewport(390, 1200, 2, true);
+  await loadStudent();
+  await steps("phone", 1.3, 390);
 }
 
 async function lecturerShots() {
@@ -243,7 +269,10 @@ async function lecturerShots() {
   await open("/app.html");
   await run(`localStorage.setItem("sb-lectures", ${JSON.stringify(JSON.stringify(LECTURES))});`);
   await open("/app.html");
-  await run(`document.getElementById("lecturer-btn").click(); await new Promise(r => setTimeout(r, 400));`);
+  await open("/app.html#lecturer");
+  await send("Page.reload");
+  await sleep(2500);
+  await run(`const s = document.createElement("style"); s.textContent = ".toast, .buddy, .bottom-nav { display: none !important; }"; document.head.append(s);`);
   await run(`[...document.querySelectorAll("#view-lecture button")].find(b => b.textContent.includes("Open")).click(); await new Promise(r => setTimeout(r, 1200));`);
   await shot("f-note", ".ln-doc", { maxH: 900 });
   await run(`[...document.querySelectorAll("#view-lecture button")].find(b => b.textContent.includes("Exam questions")).click(); await new Promise(r => setTimeout(r, 1200));`);

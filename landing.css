@@ -1,6 +1,6 @@
 /* =========================================================
    Home page look: warm paper, deep green bands, an editorial serif.
-   Loaded only by index.html, after styles.css, so the app keeps its own look.
+   Loaded by the home, lecturer, help and privacy pages, after styles.css, so the app keeps its own look.
    ========================================================= */
 body.landing {
   --bg: #f4f0e6;
@@ -334,3 +334,87 @@ body.landing .maker-links a { display: inline-block; padding: 8px 4px; margin: -
 /* dark mode: text on the gold surfaces is navy, so it stays readable */
 [data-theme="dark"] body.landing .front, [data-theme="dark"] body.landing .front .tag, [data-theme="dark"] body.landing .front .tap,
 [data-theme="dark"] body.landing .show-dots button[aria-pressed="true"] { color: #101c2c; }
+
+/* =========================================================
+   The short home page: the app on the first screen, then
+   seven sections.
+   ========================================================= */
+body.landing .section { padding-top: clamp(72px, 8vw, 112px); }
+body.landing .hero4 { padding: 40px 0 28px; gap: 34px; }
+body.landing .hero4 .hero-copy { max-width: 900px; }
+body.landing .hero4 h1 { font-size: clamp(2.45rem, 4.7vw, 3.9rem); line-height: 1.06; margin: 0 0 14px; text-wrap: balance; }
+body.landing .hero4 .lead { font-size: 1.1rem; max-width: 38em; margin-bottom: 20px; }
+body.landing .hero-fine { margin: 14px 0 0; color: var(--muted); font-size: .92rem; font-weight: 500; }
+body.landing .app-shot { margin: 0; width: min(1080px, 100%); border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; background: var(--card); box-shadow: var(--shadow-lg); }
+body.landing .app-shot picture, body.landing .become-view picture { display: block; }
+body.landing .app-shot img, body.landing .become-view img { display: block; width: 100%; height: auto; }
+body.landing .hero-page { padding: 64px 0 44px; }
+body.landing .page-h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.06; margin: 0 0 14px; }
+body.landing .page-top { padding-top: 48px; }
+body.landing .page-end { height: 72px; }
+body.landing .nav a.link[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+body.landing .section > h2, body.landing .faq-wrap h2 { max-width: 26ch; text-wrap: balance; }
+body.landing .hero-fine, body.landing .sub { text-wrap: pretty; }
+body.landing .lect-list li { border: 0; border-bottom: 1px solid var(--line); padding: 13px 0; background: none; }
+body.landing .lect-list li::before { background: var(--mark); }
+
+/* What your notes become */
+body.landing .become { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 32px; margin-top: 34px; align-items: start; }
+body.landing .become-tabs { display: grid; }
+body.landing .become-tabs button { display: grid; gap: 3px; padding: 15px 4px 15px 20px; text-align: left; font: inherit; color: var(--muted); background: none; border: 0; border-left: 3px solid var(--line-2); cursor: pointer; transition: border-color .2s, color .2s; }
+body.landing .become-tabs b { font-family: var(--serif); font-weight: 400; font-size: 1.4rem; line-height: 1.15; }
+body.landing .become-tabs span { font-size: .93rem; line-height: 1.45; }
+body.landing .become-tabs button:hover { border-left-color: var(--faint); color: var(--ink); }
+body.landing .become-tabs button[aria-selected="true"] { border-left-color: var(--mark); }
+body.landing .become-tabs button[aria-selected="true"] b { color: var(--ink); }
+body.landing .become-tabs button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+body.landing .become-view figure { margin: 0; border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
+
+body.landing .mb-ai { margin: -10px 0 22px; padding-left: 14px; border-left: 3px solid var(--mark); color: var(--ink); font-weight: 600; font-size: .98rem; }
+body.landing .cta2 { margin: 72px 0 64px; }
+body.landing .cta2 .cta-install { margin: 20px 0 0; font-size: .95rem; }
+body.landing .cta-install a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 860px) {
+  body.landing .become { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  body.landing .become-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; position: relative; padding-bottom: 2px; }
+  body.landing .become-tabs button { flex: none; padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 999px; min-height: 44px; align-items: center; }
+  body.landing .become-tabs button:hover { border-left-color: var(--line-2); }
+  body.landing .become-tabs b { font-family: inherit; font-weight: 600; font-size: .95rem; }
+  body.landing .become-tabs span { display: none; }
+  body.landing .become-tabs button[aria-selected="true"] { background: var(--band); border-color: var(--band); }
+  body.landing .become-tabs button[aria-selected="true"] b { color: var(--band-ink); }
+}
+@media (max-width: 700px) {
+  body.landing .app-shot { width: min(330px, 100%); border-radius: 26px; }
+  body.landing .app-shot img { aspect-ratio: 390 / 560; object-fit: cover; object-position: top; }
+  body.landing .become-view figure { width: min(360px, 100%); margin: 0 auto; }
+}
+@media (max-width: 560px) {
+  body.landing .section { padding-top: 64px; }
+  body.landing .hero4 { padding: 22px 0 18px; gap: 24px; }
+  body.landing .hero4 .lead { font-size: 1.02rem; margin-bottom: 16px; }
+  body.landing .hero4 .hero-actions { flex-wrap: nowrap; gap: 8px; }
+  body.landing .hero4 .hero-actions .btn { padding: 13px 18px; font-size: .98rem; white-space: nowrap; }
+  body.landing .hero-fine { text-wrap: balance; }
+  body.landing .hero-page { padding: 36px 0 32px; }
+  /* the figures stay on one line, and the four steps become a short list */
+  body.landing .reach-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 0; }
+  body.landing .reach-list li { display: block; padding: 0 8px; text-align: center; }
+  body.landing .reach-list li + li { border-top: 0; border-left: 1px solid var(--line); }
+  body.landing .reach-list span { display: block; margin-top: 4px; font-size: .8rem; line-height: 1.3; }
+  body.landing .reach-list small { display: none; }
+  body.landing .ways-jr { gap: 10px; margin-top: 24px; }
+  body.landing .ways-jr .tool { padding: 16px 18px; gap: 4px; }
+  body.landing .ways-jr .tool-go { padding-top: 4px; margin-top: 4px; }
+  body.landing .mb-char { width: 150px; height: 160px; }
+  body.landing .mb-stage { padding: 24px 18px; }
+}
+
+/* dark mode: the chosen tab is gold, so it stands out from the others */
+[data-theme="dark"] body.landing .mb-moments button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #101c2c; }
+@media (max-width: 860px) {
+  [data-theme="dark"] body.landing .become-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); }
+  [data-theme="dark"] body.landing .become-tabs button[aria-selected="true"] b { color: #101c2c; }
+}

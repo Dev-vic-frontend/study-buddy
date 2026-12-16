@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Buddy for lecturers: rough notes to lecture notes and exam papers</title>
+<meta name="description" content="Turn typed or handwritten notes into a clear lecture note, then an exam paper with a full marking scheme. Edit everything before you share it. Free.">
+<link rel="canonical" href="https://study-buddy-nu-rose.vercel.app/lecturers">
+<meta name="theme-color" content="#101c2c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Study Buddy">
+<meta property="og:url" content="https://study-buddy-nu-rose.vercel.app/lecturers">
+<meta property="og:title" content="Study Buddy for lecturers: rough notes to lecture notes and exam papers">
+<meta property="og:description" content="Turn typed or handwritten notes into a clear lecture note, then an exam paper with a full marking scheme. Edit everything before you share it. Free.">
+<meta property="og:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Study Buddy: upload your notes, get exam-ready. A screenshot of the app's home screen.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Study Buddy for lecturers: rough notes to lecture notes and exam papers">
+<meta name="twitter:description" content="Turn typed or handwritten notes into a clear lecture note, then an exam paper with a full marking scheme. Edit everything before you share it. Free.">
+<meta name="twitter:image" content="https://study-buddy-nu-rose.vercel.app/images/og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Caveat:wght@500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
+<script src="theme.js"></script>
+<script src="/icons.js"></script>
+<script src="pwa.js" defer></script>
+<script type="module" src="i18n.js"></script>
+</head>
+<body class="landing">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
+    <nav class="nav" aria-label="Main">
+      <a class="link hide-sm" href="index.html#how" data-i18n="nav.features">Features</a>
+      <a class="link hide-sm" href="index.html#ways" data-i18n="nav.how">How it works</a>
+      <a class="link hide-sm" href="lecturers.html" aria-current="page">For lecturers</a>
+      <a class="link hide-sm" href="index.html#maker">About</a>
+      <a class="link hide-sm" href="help.html">Help</a>
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch to dark mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <a class="btn btn-sm" href="app.html">Start studying</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero3 hero4 hero-page wrap">
+    <div class="hero-copy">
+      <span class="kicker reveal">For lecturers</span>
+      <h1 class="reveal">Rough notes in. <br><em class="serif">A clean lecture note out.</em></h1>
+      <p class="lead reveal">Upload your typed or handwritten notes and the course details. You get a structured lecture note to edit and share, then an exam paper with a marking scheme from the same note.</p>
+      <div class="hero-actions reveal">
+        <a class="btn btn-lg" href="app.html#lecturer">Make a lecture note <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="hero-fine reveal">Free. Your content, in your order. You check it before anyone sees it.</p>
+    </div>
+  </section>
+
+  <dialog class="ft-zoom" id="ft-zoom" aria-label="Screenshot">
+    <form method="dialog"><button class="btn btn-ghost btn-sm ft-close" aria-label="Close">✕</button></form>
+    <img alt="">
+  </dialog>
+
+  <section class="wrap" aria-label="What you get">
+    <div class="lect-shots" id="for-lecturers">
+      <div class="ft-grid">
+        <article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Rough notes in, lecture note out"><img class="th-l" src="images/shots/f-note-light.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-note-dark.webp" alt="A professional lecture note on photosynthesis with a course header, overview and objectives" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3>Rough notes in, lecture note out</h3><p>Upload typed notes, scans or photos of handwriting. Get objectives, clear sections, worked examples and tutorial questions.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: Exam papers in minutes"><img class="th-l" src="images/shots/f-paper-light.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-paper-dark.webp" alt="An exam question paper with instructions and multiple choice questions" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3>Exam papers in minutes</h3><p>Multiple choice, short answer and theory questions from your note, with instructions and marks.</p></div>
+        </article><article class="ft-card reveal">
+          <button type="button" class="ft-shot" aria-label="Enlarge the screenshot: A full marking scheme"><img class="th-l" src="images/shots/f-scheme-light.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"><img class="th-d" src="images/shots/f-scheme-dark.webp" alt="A marking scheme with an answer key and a table of points and marks" width="1560" height="1800" loading="lazy" decoding="async"></button>
+          <div class="ft-body"><h3>A full marking scheme</h3><p>The answer key, model answers and the points to award marks for, as a separate PDF.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <span class="kicker">How it works</span>
+    <h2>Three steps, and you stay in charge.</h2>
+    <div class="steps2 steps-in">
+      <div class="step2 reveal"><span class="num">01</span><h3>Add your notes</h3><p>PDFs, scans or photos of handwriting, with the course code, title and level. Pick Standard or Detailed.</p></div>
+      <div class="step2 reveal"><span class="num">02</span><h3>Read and correct</h3><p>The AI lists anything you should double-check. Edit the text until it says what you want to teach.</p></div>
+      <div class="step2 reveal"><span class="num">03</span><h3>Share or set the exam</h3><p>Download a clean PDF without our branding, or make an exam paper and its marking scheme, each as its own PDF.</p></div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="lect reveal">
+      <div>
+        <span class="kicker">What you get</span>
+        <h2>Ready for your class.</h2>
+        <p class="sub">AI can still get things wrong, so please read the note through before you share it.</p>
+        <a class="btn btn-lg" href="app.html#lecturer">Make a lecture note →</a>
+      </div>
+      <ul class="lect-list">
+        <li>A course header and learning objectives</li>
+        <li>Your content, rewritten clearly, in your order</li>
+        <li>Worked examples with full steps</li>
+        <li>Places marked for your figures, and a summary</li>
+        <li>Tutorial questions, with answers on a separate page</li>
+        <li>A study set made from your note, for your class to practise with</li>
+      </ul>
+    </div>
+    <p class="ways-together">Need help finding it? See <a href="help.html#guide-lecturer">the lecturer part of the guide</a>.</p>
+  </section>
+  <div class="page-end"></div>
+</main>
+
+<footer class="foot2">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="index.html"><img class="logo" src="favicon.svg" alt="" width="34" height="34"> Study Buddy</a>
+      <p class="foot-line">A little more clarity. A lot more confidence.</p>
+      <p>A study tool built around the way students actually study. Always check important facts with your lecturer or textbook.</p>
+    </div>
+    <div><h4>Product</h4><a href="app.html">Open the app</a><a href="index.html#how">Features</a><a href="index.html#ways">How it works</a><a href="lecturers.html">For lecturers</a><a href="index.html#maker">About</a></div>
+    <div><h4>Help</h4><a href="help.html">How to use it</a><a href="help.html#install">Install the app</a><a href="index.html#faq">FAQ</a><a href="privacy.html">Privacy and terms</a><a href="https://github.com/Dev-vic-frontend/study-buddy">Source code</a></div>
+  </div>
+  <div class="wrap foot-bottom"><span>© <span data-year>2026</span> Study Buddy · Made by <a href="index.html#maker">Victor Okafor</a></span><span><a href="https://github.com/Dev-vic-frontend/study-buddy">Open source</a> · <a href="privacy.html">Privacy</a></span></div>
+</footer>
+
+<script>
+// Fade sections in as they scroll into view.
+(function () {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .08 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+})();
+</script>
+<script>
+// Tap a screenshot to see it bigger.
+(function () {
+  const zoom = document.getElementById("ft-zoom"), big = zoom.querySelector("img");
+  document.querySelectorAll(".ft-shot").forEach((b) => b.addEventListener("click", () => {
+    const img = [...b.querySelectorAll("img")].find((x) => getComputedStyle(x).display !== "none");
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt;
+    zoom.showModal();
+  }));
+  zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
+})();
+</script>
+<script>document.querySelectorAll("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });</script>
+</body>
+</html>

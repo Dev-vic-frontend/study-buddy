@@ -3,36 +3,32 @@
 <head>
 <meta charset="utf-8">
 <title>Study Buddy link preview</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&family=Figtree:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=DM+Serif+Display:ital@0;1&display=swap">
 <style>
   /* The 1200 x 630 picture shown when a Study Buddy link is shared. Taken by tools/screenshots.mjs og. */
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body {
-    font-family: "Figtree", system-ui, sans-serif; color: #1d1c18; background: #fbf8ea;
-    display: grid; grid-template-columns: 540px 1fr; gap: 24px; padding: 60px 0 0 64px;
-    border-bottom: 14px solid #0d4a3f;
+    font-family: "Inter", system-ui, sans-serif; color: #f4f0e6; background: #101c2c;
+    display: grid; grid-template-columns: 500px 1fr; gap: 44px; padding: 64px 0 0 64px;
   }
   .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 28px; }
-  .brand img { width: 54px; height: 54px; border-radius: 13px; display: block; }
-  h1 { font-family: "EB Garamond", Georgia, serif; font-weight: 500; font-size: 74px; line-height: 1.02; letter-spacing: -.015em; margin: 46px 0 22px; }
-  h1 em { font-style: italic; color: #0d4a3f; background: linear-gradient(transparent 58%, #ffd75e 58%, #ffd75e 92%, transparent 92%); padding: 0 6px; }
-  p { font-size: 24px; line-height: 1.42; color: #57544b; max-width: 500px; }
-  .ticks { display: flex; gap: 22px; margin-top: 30px; font-weight: 600; font-size: 20px; color: #0d4a3f; }
-  .ticks span::before { content: "✓ "; }
-  .shot { margin-top: 22px; border-radius: 16px 0 0 0; overflow: hidden; border: 2px solid #1d1c18; border-right: 0; border-bottom: 0; background: #fffdf3; box-shadow: -10px -10px 0 #0d4a3f; }
-  .bar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #f1ecd6; border-bottom: 1px solid #d6d0b5; }
-  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d6d0b5; }
-  .shot img { display: block; width: 1100px; }
+  .brand img { width: 54px; height: 54px; border-radius: 13px; display: block; border: 1px solid #35445a; }
+  h1 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 76px; line-height: 1.04; letter-spacing: -.01em; margin: 44px 0 24px; }
+  h1 em { font-style: italic; color: #e3d3ae; }
+  p { font-size: 25px; line-height: 1.42; color: #c9d0d9; font-weight: 500; }
+  .fine { margin-top: 30px; font-weight: 600; font-size: 20px; color: #e3d3ae; }
+  .shot { margin-top: 8px; border-radius: 18px 0 0 0; overflow: hidden; background: #f4f0e6; }
+  .shot img { display: block; width: 1010px; }
 </style>
 </head>
 <body>
   <div>
     <div class="brand"><img src="../favicon.svg" alt=""> Study Buddy</div>
-    <h1>Upload your notes.<br><em>Get exam-ready.</em></h1>
-    <p>Summaries, flashcards, quizzes, practice exams and a tutor from your own PDF.</p>
-    <div class="ticks"><span>Free</span><span>For students</span><span>For lecturers</span></div>
+    <h1>Upload your notes. <em>Get exam-ready.</em></h1>
+    <p>Summaries, flashcards, quizzes, mock exams and a tutor, made from your own PDF.</p>
+    <div class="fine">Free for students and lecturers</div>
   </div>
-  <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="../images/shots/hero-summary-light.webp" alt=""></div>
+  <div class="shot"><img src="../images/shots/app-home-light.webp" alt=""></div>
 </body>
 </html>
